@@ -11,7 +11,14 @@
      - end of a loop pass: pause, unless inside a "run without screen refresh" My Block (then only after 500 ms)
      - after a wait block: always pause          - after a block that made the script wait (glide, ask, broadcast and wait): pause
      - every block counts: after 5000 blocks, or 10 ms, pause (not inside "run without screen refresh")
-   Stage 2.1-2.2: values, variables and lists as real code. Stage 2.3 (28 Nov, lane A night run): leaner made code, see "stage 2.3" below. */
+   Stage 2.1-2.2: values, variables and lists as real code. Stage 2.3 (28 Nov, lane A night run): leaner made code, see "stage 2.3" below.
+   Stage 2.4 (29 Nov, lane A mission "beat TurboWarp"): HOT LOOPS (see the writer) - a repeat / repeat until whose inside is only made
+   set / change / list / if blocks runs as a plain JavaScript loop on its own locals, inside run without screen refresh and, outside it,
+   while no other script runs and no redraw was asked (Scratch's own rule for going on inside one frame); from its 2nd pass on, variables
+   known to hold numbers are used as numbers. Also: mod by a plain positive number without a division, the length of a join without
+   making the text, the length of a number's text without making it, typed letter / maths / compares, days since 2000 as made code,
+   My Block code written when the run starts. app.html: the timer moves once per frame like Scratch's (Engine.clockNow).
+   Off switches: GW_FAST_HOT, GW_FAST_KINDS, GW_FAST_MODP, GW_FAST_JOINLEN, GW_FAST_NLEN, GW_FAST_NCMP, GW_FAST_PRE_MAKE, GW_TIMER_FRAME = false */
 (() => {
   'use strict';
   const GW = window.GW; if (!GW) return;
@@ -68,6 +75,14 @@
     if (!W) { const G = window.GW; if (G.__redraw || window.GW_FAST_SOLO === false || !G.__frameAt || !alone(th)) return true; if ((++rt.solo & 63) === 0 && performance.now() - G.__frameAt > (G.__work || 12)) return true; return false; }
     if ((++rt.solo & 63) === 0 && performance.now() - rt.start > R.WARP_MS) { R.heavy(th, rt.start); return true; } return false;
   };
+  // hot loops (29 Nov): true = this frame's warp time is used up (the normal loop then takes over and pauses like before)
+  rt.hot = () => performance.now() - rt.start > R.WARP_MS;
+  // not warp: may a loop go on inside this frame without a pause? (the same rules as rt.pass: no redraw asked, no other script running)
+  rt.solo1 = th => { const G = window.GW; return window.GW_FAST_SOLO !== false && !!G.__frameAt && !G.__redraw && alone(th); };
+  // not warp: this frame's script time (or this turn's 10 ms) is used up
+  rt.soloUp = () => { const t = performance.now(), G = window.GW; return t - G.__frameAt > (G.__work || 12) || t - rt.start > R.FRAME_MS; };
+  // a hot loop stopped for time: pause now (warp: the same note as the block counter gives)
+  rt.pause = (th, W) => { if (W) R.heavy(th, rt.start); return true; };
   // a condition: 1 true, 0 false, 2 not ready yet
   rt.cond = (th, b) => { b.__thread = th; try { return R.cond(th, b) ? 1 : 0; } catch (e) { if (e && e === R.RETRY()) return 2; return 0; } };
   // how often a repeat block runs; null = not ready yet (28 Nov: was -1, the same as "repeat (-1)", which then never went on: bug 12)
@@ -123,13 +138,14 @@
   rt.pre = (th, b, vals) => { const parts = GW.ownParts(b).cmd, lit = new Set(); for (let k = 0; k < parts.length; k++) { const p = parts[k][1]; if (!p || vals[k] === undefined) continue; const sv = String(vals[k] ?? ''); lit.add(sv); if (!p.__gwSh) shadow(p); if (p.__gwSh) p.__gwv = sv; else if (p.__gwv !== sv || p.value !== sv) { p.__gwv = sv; p.value = sv; } } th.__gwSynced = b; th.__gwLit = lit; };
   rt.fv = (th, b, t) => { b.__thread = th; try { return GW.__fastVar(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
   rt.fl = (th, b, t) => { b.__thread = th; try { return GW.__fastList(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
-  const PURE = { literal: 1, get_var: 1, op_add: 1, op_sub: 1, op_mul: 1, op_div: 1, op_mod: 1, op_gt: 1, op_lt: 1, op_eq: 1, op_and: 1, op_or: 1, op_not: 1, op_join: 1, op_round: 1, list_item: 1, list_length: 1, op_mathop: 1, parameter: 1, op_length: 1, op_letter: 1, timer: 1 };
+  const PURE = { literal: 1, get_var: 1, op_add: 1, op_sub: 1, op_mul: 1, op_div: 1, op_mod: 1, op_gt: 1, op_lt: 1, op_eq: 1, op_and: 1, op_or: 1, op_not: 1, op_join: 1, op_round: 1, list_item: 1, list_length: 1, op_mathop: 1, parameter: 1, op_length: 1, op_letter: 1, timer: 1, days_since_2000: 1 };
   const S = v => JSON.stringify(v);
   // a number as JavaScript text (negative numbers in brackets, so "a - -1" stays right)
   const NL = n => (Object.is(n, -0) ? '(-0)' : n === Infinity ? 'Infinity' : n === -Infinity ? '(-Infinity)' : n !== n ? 'NaN' : n < 0 ? '(' + String(n) + ')' : String(n));
   const numOf = v => { const x = Number(v); return x !== x ? 0 : x; };          // the same rule as GW9.fastK.num
   /* the made code's names for where variables, lists and My Block inputs live (set while a script is being written) */
   let REF = null;
+  let HOT = null;                                  // while a hot loop is being written (see 'HOT LOOPS' in the writer)
   /* a value: { c: JavaScript text, t: kind, k: the value when it is a typed constant }. Kinds: 'n' a number that is never NaN,
      'N' a number that may be NaN, 's' text, 'b' true / false, 'a' anything. null = this tree cannot be made into code. */
   const V = (c, t, k) => ({ c, t, k });
@@ -146,19 +162,24 @@
     const cmp = (x, y, op) => { // op: '>' '<' '==='
       if (x.t === 'n' && y.t === 'n') return V(`(${x.c}${op}${y.c})`, 'b');
       const kx = KN(x), ky = KN(y);
+      /* 29 Nov: a number that may be NaN against a plain number: NaN is compared as the text "NaN" in Scratch, so its answer is worked out
+         now (G9.fastK.cmp, the same compare) and the check becomes one line with no call */
+      if (ky !== undefined && kx === undefined && x.t === 'N' && window.GW_FAST_NCMP !== false) { const r = window.GW9.fastK.cmp(NaN, ky), nan = op === '>' ? r > 0 : op === '<' ? r < 0 : r === 0; return V(`${op === '>' ? 'gtN' : op === '<' ? 'ltN' : 'eqN'}(${x.c},${NL(ky)},${nan})`, 'b'); }
       if (ky !== undefined && kx === undefined) return x.t === 'n' ? V(`(${x.c}${op}${NL(ky)})`, 'b') : V(`${op === '>' ? 'gtc' : op === '<' ? 'ltc' : 'eqc'}(${x.c},${NL(ky)})`, 'b');
       if (kx !== undefined && ky === undefined) return y.t === 'n' ? V(`(${NL(kx)}${op}${y.c})`, 'b') : V(`${op === '>' ? 'ltc' : op === '<' ? 'gtc' : 'eqc'}(${y.c},${NL(kx)})`, 'b');
       return V(`(cmp(${x.c},${y.c})${op === '===' ? '===' : op}0)`, 'b');
     };
     switch (t) {
       case 'literal': { const v = nd.value ?? ''; return typeof v === 'number' ? V(NL(v), v === v ? 'n' : 'N', v) : V(S(v), 's', v); }
-      case 'get_var': { const n = nd.name || 'my variable'; return V(REF ? REF.rd(n) : `vg(th,${S(n)})`, 'a'); }
+      case 'get_var': { const n = nd.name || 'my variable'; return V(REF ? REF.rd(n) : `vg(th,${S(n)})`, (HOT && HOT.ty && HOT.ty.get(n)) || 'a'); }
       case 'parameter': { const n = nd.name || 'arg1'; return V(REF ? `pr(${REF.p(n)},${S(n)})` : `F.parameter(th,${S({ name: n })})`, 'a'); }
       case 'op_add': return two((x, y) => V(`(${N_(x)}+${N_(y)})`, 'N'));
       case 'op_sub': return two((x, y) => V(`(${N_(x)}-${N_(y)})`, 'N'));
       case 'op_mul': return two((x, y) => V(`(${N_(x)}*${N_(y)})`, 'N'));
       case 'op_div': return two((x, y) => V(`(${N_(x)}/${N_(y)})`, 'N'));
-      case 'op_mod': return two((x, y) => V(`mod(${N_(x)},${N_(y)})`, 'N'));
+      // 29 Nov: by a plain positive number (the usual case: mod 3, mod 360) Scratch's rule "result / divisor < 0" is the same as "result < 0":
+      // no division needed
+      case 'op_mod': return two((x, y) => { const ky = KN(y); return ky !== undefined && ky > 0 && ky !== Infinity && window.GW_FAST_MODP !== false ? V(`modp(${N_(x)},${NL(ky)})`, 'N') : V(`mod(${N_(x)},${N_(y)})`, 'N'); });
       case 'op_gt': return two((x, y) => cmp(x, y, '>'));
       case 'op_lt': return two((x, y) => cmp(x, y, '<'));
       case 'op_eq': return two((x, y) => cmp(x, y, '==='));
@@ -167,23 +188,28 @@
       case 'op_not': return one(x => V(`(!${B_(x)})`, 'b'));
       case 'op_join': return two((x, y) => V(`(${S_(x)}+${S_(y)})`, 's'));
       case 'op_round': return one(x => V(`Math.round(${N_(x)})`, 'n'));
-      case 'op_mathop': return one(x => { const F1 = { sin: ['R10(Math.sin(N0(X)*DG))', 'N'], cos: ['R10(Math.cos(N0(X)*DG))', 'N'], abs: ['Math.abs(N0(X))', 'n'], floor: ['Math.floor(N0(X))', 'n'], ceiling: ['Math.ceil(N0(X))', 'n'], sqrt: ['Math.sqrt(N0(X))', 'N'] }[nd.op]; return F1 && window.GW_FAST_MATHOP !== false ? V(F1[0].replace('X', () => x.c), F1[1]) : V(`mathop(${x.c},${S(nd.op)})`, 'a'); });
-      case 'op_length': return one(x => V(`${S_(x)}.length`, 'n'));
-      case 'op_letter': return two((x, y) => V(`letter(${x.c},${y.c})`, 's'));
+      case 'op_mathop': return one(x => { const F1 = { sin: ['R10(Math.sin(N0(X)*DG))', 'N'], cos: ['R10(Math.cos(N0(X)*DG))', 'N'], abs: ['Math.abs(N0(X))', 'n'], floor: ['Math.floor(N0(X))', 'n'], ceiling: ['Math.ceil(N0(X))', 'n'], sqrt: ['Math.sqrt(N0(X))', 'N'] }[nd.op]; return F1 && window.GW_FAST_MATHOP !== false ? V(x.t === 'n' || x.t === 'N' ? F1[0].replace('N0(X)', () => `(${x.c}||0)`) : F1[0].replace('X', () => x.c), F1[1]) : V(`mathop(${x.c},${S(nd.op)})`, 'a'); });
+      /* 29 Nov: the length of a join is the sum of the two lengths (a word in the block has a known length): no new text is made */
+      case 'op_length': { const j = nd.args && nd.args[0]; if (j && j.type === 'op_join' && window.GW9.fastFN0 && window.GW9.fastFN.op_join === window.GW9.fastFN0.op_join && window.GW_FAST_JOINLEN !== false) { const p = ex(j.args && j.args[0]), q = ex(j.args && j.args[1]); if (p !== null && q !== null) { const L = e => (e.k !== undefined ? String(String(e.k).length) : (e.t === 'n' || e.t === 'N') && window.GW_FAST_NLEN !== false ? `nlen(${e.c})` : `${S_(e)}.length`); return V(`(${L(p)}+${L(q)})`, 'n'); } } return one(x => V((x.t === 'n' || x.t === 'N') && x.k === undefined && window.GW_FAST_NLEN !== false ? `nlen(${x.c})` : `${S_(x)}.length`, 'n')); }
+      // a position known to be a number: no text-to-number step (nz: NaN is 0, like the old nf); the same letter as before
+      case 'op_letter': return two((x, y) => x.t === 'n' || x.t === 'N' ? V(`lt(${N_(x)}-1,${S_(y)})`, 's') : V(`letter(${x.c},${y.c})`, 's'));
       case 'list_length': return V(`${REF ? REF.la(nd.name) : `LA(null,${S(nd.name)})`}.length`, 'n');
       case 'list_item': { const i = ex(nd.index); return i === null ? null : V(`item(${REF ? REF.la(nd.name) : `LA(null,${S(nd.name)})`},${i.c})`, 'a'); }
       case 'timer': return V('tmr()', 'n');
+      // 29 Nov: the same sum as the old evaluator (app.html, case 'days_since_2000'); 946684800000 = Date.UTC(2000, 0, 1)
+      case 'days_since_2000': return V('((Date.now()-946684800000)/86400000)', 'n');
     }
     return null;
   }
   // the old interface (tests and older callers): JavaScript text of a value, or null
   function expr(nd, bool) { if (!nd) return bool ? 'false' : '""'; const e = ex(nd); return e === null ? null : bool ? B_(e) : e.c; }
-  const PRE = 'const G=window.GW,G9=window.GW9,ENG=window.Engine,F=G9.fastFN0,{num,cmp,mathop,nf}=G9.fastK,FR=window.GW_FAST_RT,vh=FR.vh,lh=FR.lh,ph=FR.ph,bool=FR.bool,idx=FR.idx,EMPTY=[];' +
-    'const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
-    'LA=(h,n)=>(h!==null?h[n]:ENG.lists?.[n])||EMPTY,LG=FR.LG,pr=(h,n)=>h!==null?h[n]:0,tmr=()=>(performance.now()-(ENG.timerStarted||performance.now()))/1000,' +
+  const PRE = 'const G=window.GW,G9=window.GW9,ENG=window.Engine,F=G9.fastFN0,{num,cmp,mathop,nf}=G9.fastK,FR=window.GW_FAST_RT,cn=FR.cn,vh=FR.vh,lh=FR.lh,ph=FR.ph,bool=FR.bool,idx=FR.idx,EMPTY=[];' +
+    'const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
+    'LA=(h,n)=>(h!==null?h[n]:ENG.lists?.[n])||EMPTY,LG=FR.LG,pr=(h,n)=>h!==null?h[n]:0,tmr=()=>{const n=ENG.clockNow?ENG.clockNow():performance.now();return (n-(ENG.timerStarted||n))/1000;},' +
     'gtc=(x,c)=>typeof x==="number"&&x===x?x>c:cmp(x,c)>0,ltc=(x,c)=>typeof x==="number"&&x===x?x<c:cmp(x,c)<0,eqc=(x,c)=>typeof x==="number"&&x===x?x===c:cmp(x,c)===0,' +
     'DG=Math.PI/180,R10=r=>Number.isFinite(r)?Math.round(r*1e10)/1e10:r,N0=x=>Number(x)||0,rd=(o,th,n)=>{if(o){const v=o[n];if(v!==undefined)return v;}return vg(th,n);},vg=(th,n)=>{const o=vh(th,n);if(!o)return G9.scopedValue(th,n);const v=o[n];return v===undefined?G9.scopedValue(th,n):v;},' +
-    'letter=(x,y)=>{const i=(nf(x)||0)-1,st=String(y);return i<0||i>=st.length?"":st.charAt(i);};';
+    'letter=(x,y)=>{const i=(nf(x)||0)-1,st=String(y);return i<0||i>=st.length?"":st.charAt(i);},lt=(i,st)=>i<0||i>=st.length?"":st.charAt(i),' +
+    'nlen=x=>{if(x===Math.floor(x)&&x>-1e15&&x<1e15){const a=x<0?-x:x;return (x<0?1:0)+(a<10?1:a<100?2:a<1e3?3:a<1e4?4:a<1e5?5:a<1e6?6:a<1e7?7:a<1e8?8:a<1e9?9:a<1e10?10:a<1e11?11:a<1e12?12:a<1e13?13:a<1e14?14:15);}return String(x).length;};';
 
   /* ---------- the writer: blocks -> JavaScript text ---------- */
   /* 28 Nov (stage 2.3, speed): variables are kept in the made function's own JavaScript locals between "sync points" and written back
@@ -207,21 +233,126 @@
     let CA = null;                                                         // name -> bit of the variables kept in locals (null: none)
     const name = (m, p) => n => { if (!m.has(n)) m.set(n, p + m.size); return m.get(n); };
     const vN = name(VN, 'V'), lN = name(LN, 'L'), lbit = k => { const i = +k.slice(1); return window.GW_FAST_CACHE === false || i >= 30 ? 0 : 1 << i; };
-    REF = window.GW_FAST_VREF === false ? null : { v: vN, l: lN, p: name(PN, 'P'),
-      rd: n => { const k = vN(n), q = S(n), B = CA && CA.get(n); if (!B) return `rd(${k},th,${q})`; const x = 'X' + k.slice(1); return `(cm&${B}?${x}:(${x}=rd(${k},th,${q}),cm|=${k}!==null?${B}:0,${x}))`; },
+    const pN = name(PN, 'P');
+    REF = window.GW_FAST_VREF === false ? null : { v: vN, l: lN, p: n => { const k = pN(n); if (HOT) HOT.x.add(k); return k; },
+      rd: n => { const k = vN(n), q = S(n), B = CA && CA.get(n); if (!B) { if (HOT) HOT.x.add(k); return `rd(${k},th,${q})`; } if (HOT) return HOT.uv(n, k, B, false); const x = 'X' + k.slice(1); return `(cm&${B}?${x}:(${x}=rd(${k},th,${q}),cm|=${k}!==null?${B}:0,${x}))`; },
       // a list read (may be the shared empty list) and a list to change (made when missing); both kept in a local until the next sync point
-      la: n => { const k = lN(n), q = S(n), B = lbit(k); return B ? `(lm&${B}?A${k.slice(1)}:(A${k.slice(1)}=LA(${k},${q}),lm|=${B},A${k.slice(1)}))` : `LA(${k},${q})`; },
-      lw: n => { const k = lN(n), q = S(n), B = lbit(k); return B ? `(lm&${B}&&A${k.slice(1)}!==EMPTY?A${k.slice(1)}:(A${k.slice(1)}=LG(${k},${q}),lm|=${B},A${k.slice(1)}))` : `LG(${k},${q})`; } };
+      la: n => { const k = lN(n), q = S(n), B = lbit(k); if (HOT) { if (B) return HOT.ul(n, k, B, false); HOT.x.add(k); } return B ? `(lm&${B}?A${k.slice(1)}:(A${k.slice(1)}=LA(${k},${q}),lm|=${B},A${k.slice(1)}))` : `LA(${k},${q})`; },
+      lw: n => { const k = lN(n), q = S(n), B = lbit(k); if (HOT) { if (B) return HOT.ul(n, k, B, true); HOT.x.add(k); } return B ? `(lm&${B}&&A${k.slice(1)}!==EMPTY?A${k.slice(1)}:(A${k.slice(1)}=LG(${k},${q}),lm|=${B},A${k.slice(1)}))` : `LG(${k},${q})`; } };
     const seq = list => list.map(stmt).join('\n');
     const body = c => seq(c ? R.kids(c) : []);
+    // the worked-out values of a set / change / list block: { vals, nm }, or null when they cannot be made into code
+    function madeVals(b, t, isVar) {
+      if (window.GW_FAST_ARGS === false || b.dataset.gw9MenuExpr || !(isVar ? GW.__fastVar && GW.__menuValue : GW.__fastList)) return null;
+      const sel = b.querySelector('.block-select'), parts = GW.ownParts ? GW.ownParts(b).cmd : null;
+      const n = t === 'list_replace' || t === 'list_insert' ? 2 : 1;
+      let vals = null;
+      if (sel && parts && parts.length === n) {
+        vals = parts.map(([slot, inp]) => { if (slot && slot.getAttribute('data-expr')) return slotEx(b, slot); const el = inp || (slot && slot.querySelector('.block-input')); if (!el) return null; const st = String(el.value ?? ''); return isVar ? null : V(S(st), 's', st); });
+        if (!vals.every(x => x !== null)) vals = null;
+      }
+      // a typed value in set / change: the same rules as the old fast path (GW.__fastVar), worked out once
+      if (!vals && isVar && sel && window.GW_FAST_TYPED !== false) {
+        const slot = [...b.querySelectorAll('.gw-input-slot[data-slot-index="0"]')].find(el => el.closest('.scratch-block') === b) || null;
+        const inp = slot ? (!slot.getAttribute('data-expr') ? slot.querySelector('.block-input') : null) : ([...b.querySelectorAll('.block-input')].find(el => el.closest('.scratch-block') === b) || null);
+        if (inp && slot === b.querySelector('.gw-input-slot[data-slot-index="0"]')) {
+          const st = String(inp.value ?? '').trim(), x = Number(st), GV = window.Engine && window.Engine.variables;
+          if (st !== '' && Number.isFinite(x) && !(GV && hasOwn.call(GV, st))) vals = [t === 'set_var' ? V(S(st), 's', st) : V(NL(x), 'n', x)];
+          else if (SB3 && t === 'change_var' && window.GW_CHANGE_INF !== false) vals = [V(NL(numOf(st)), 'n', numOf(st))];
+        }
+      }
+      if (!vals) return null;
+      const sel2 = b.querySelector('.block-select');
+      return { vals, nm: isVar ? rt.nm(sel2) : ((window.GW_MENU_CACHE === false || !GW.__menuValue) ? sel2.value : GW.__menuValue(sel2)) || '' };
+    }
+    /* 29 Nov (lane A mission, speed): HOT LOOPS. A "repeat" inside "run without screen refresh" whose inside is only made set / change /
+       list / if / if else blocks runs as a plain JavaScript loop on its own locals. Inside such a loop nothing else can run or look at the
+       variables (warp: no pause at the end of a pass, and none of these blocks can pause), so the checks the normal loop makes before every
+       block (code area changed, typing, run without screen refresh, the block counter) are made once before the loop. The clock is still
+       checked every 4096 passes: after 500 ms the normal loop takes over and pauses exactly like before. Same answers as the normal loop.
+       Off: window.GW_FAST_HOT = false */
+    HOT = null;
+    const hotNew = () => ({ v: new Map(), l: new Map(), x: new Set(), wt: new Map(), ty: null,
+      w2(n, t) { const o = this.wt.get(n); this.wt.set(n, o === undefined ? t : o === t ? t : (o === 'n' || o === 'N') && (t === 'n' || t === 'N') ? 'N' : 'x'); },
+      uv(n, k, B, w) { const o = this.v.get(n); if (o) o.w = o.w || w; else this.v.set(n, { k, B, w }); return 'H' + k.slice(1); },
+      ul(n, k, B, w) { const o = this.l.get(n); if (o) o.w = o.w || w; else this.l.set(n, { k, B, w }); return 'HA' + k.slice(1); } });
+    function hbody(c) { const ks = c ? R.kids(c) : []; let s = ''; for (const k of ks) { const x = hstmt(k); if (x === null) { if (window.GW_FAST_DEBUG) console.log('[hot] stmt no', k.dataset.type); return null; } s += x; } return s; }
+    function hstmt(b) {
+      const t = b.dataset.type || '';
+      if (t === 'if' || t === 'if_else') {
+        if (b.getAttribute('data-condition')) return null;
+        const sl = GW.ownParts(b).bool, x = sl ? slotEx(b, sl) : null; if (x === null) return null;
+        const a = hbody(R.thenBody(b)); if (a === null) return null;
+        if (t === 'if') return `if(${B_(x)}){${a}}`;
+        const c = hbody(R.elseBody(b)); return c === null ? null : `if(${B_(x)}){${a}}else{${c}}`;
+      }
+      const isVar = t === 'set_var' || t === 'change_var', isList = t === 'list_add' || t === 'list_replace' || t === 'list_delete' || t === 'list_insert';
+      if (!isVar && !isList) return null;
+      let m; try { m = madeVals(b, t, isVar); } catch (e) { if (window.GW_FAST_DEBUG) console.log('[hot] madeVals threw', String(e && e.stack || e).slice(0, 300)); throw e; } if (!m) { if (window.GW_FAST_DEBUG) console.log('[hot] madeVals null'); return null; } const { vals, nm } = m;
+      if (isVar) { const k = REF.v(nm), B = CA.get(nm); if (!B) { if (window.GW_FAST_DEBUG) console.log('[hot] no bit', nm, [...CA.keys()].join('|')); return null; } const h = HOT.uv(nm, k, B, true), x = vals[0];
+        if (t === 'set_var') { HOT.w2(nm, x.t === 'n' || x.t === 'N' ? x.t : 'x'); return `${h}=${x.c};`; }
+        const c = x.k !== undefined && x.t === 'n' && !Object.is(numOf(x.k), -0) && Number.isFinite(numOf(x.k)), ty = HOT.ty && HOT.ty.get(nm);
+        HOT.w2(nm, c ? 'n' : 'N');
+        // change by: Scratch's number of the variable (text "Infinity" is Infinity, other text and NaN are 0). (+v||0) is the same number
+        // when the amount is a plain number other than -0; a variable known to hold a number is used as it is (NaN still counts as 0)
+        return ty === 'n' ? `${h}=${h}+${N_(x)};` : ty === 'N' ? `${h}=nz(${h})+${N_(x)};` : c && window.GW_CHANGE_INF !== false ? `${h}=(+${h}||0)+${N_(x)};` : `${h}=cn(${h})+${N_(x)};`; }
+      const a = REF.lw(nm); if (!/^HA\d+$/.test(a)) return null; const e = ref(b), ix = x => (x.k !== undefined ? S_(x) : x.c);
+      if (t === 'list_replace' && vals[0].k === undefined && (vals[0].t === 'n' || vals[0].t === 'N')) return `{const k=Math.floor(${vals[0].c});if(k>=1&&k<=${a}.length)${a}[k-1]=${S_(vals[1])};}`;
+      return t === 'list_add' ? `${a}.push(${S_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${S_(vals[1])});`
+        : t === 'list_delete' ? `rt.ld(th,${e},${a},${ix(vals[0])});` : `rt.li(th,${e},${a},${S_(vals[0])},${ix(vals[1])});`;
+    }
+    // the variables a list of blocks surely sets or changes on every way through it (if else: both sides; if: none)
+    function defW(c) { const out = new Set(); for (const k of (c ? R.kids(c) : [])) { const t = k.dataset.type || '';
+      if (t === 'set_var' || t === 'change_var') { const m = madeVals(k, t, true); if (m) out.add(m.nm); }
+      else if (t === 'if_else') { const a = defW(R.thenBody(k)), b = defW(R.elseBody(k)); for (const n of a) if (b.has(n)) out.add(n); } } return out; }
+    /* { cond, code } of the hot version of a loop, or null. kind 'r' = repeat (v counts the passes left), 'u' = repeat until (afterwards
+       v is 1 when the condition came true, 2 when the loop stopped for time). The loop itself is a plain function next to the made script
+       (not inside the script's pausing function), because the browser only turns long-running loops in plain functions into its fastest
+       machine code; its values go in and out through one small object. It runs in chunks of 4096 passes and checks the clock between them:
+       inside "run without screen refresh" the 500 ms rule, else this frame's script time (and only while no other script runs and no
+       redraw was asked, the same rule as the normal loop's end of a pass). */
+    let HF = [];
+    function hotLoop(b, kind, v) {
+      if (window.GW_FAST_HOT === false || !REF || !CA) return null;
+      const kids = R.kids(R.thenBody(b)); if (!kids.length) return null;
+      HOT = hotNew(); let hb = null, hc = null, H = null;
+      let hb2 = null, hc2 = null;
+      const hcond = () => { const sl = GW.ownParts(b).bool, x = sl && !b.getAttribute('data-condition') ? slotEx(b, sl) : null; return x === null ? null : B_(x); };
+      try { hb = hbody(R.thenBody(b));
+        if (hb !== null && kind === 'u') { hc = hcond(); if (hc === null) hb = null; }
+        /* from the 2nd pass on, a variable that every way through the inside sets or changes to a number holds a number: the fast passes
+           use it as one (pass 1 runs the plain version, so the starting value can be anything). Off: window.GW_FAST_KINDS = false */
+        if (hb !== null && window.GW_FAST_KINDS !== false) { const ty = new Map(); for (const n of defW(R.thenBody(b))) { const t = HOT.wt.get(n); if (t === 'n' || t === 'N') ty.set(n, t); }
+          if (ty.size) { HOT.ty = ty; hb2 = hbody(R.thenBody(b)); if (kind === 'u' && hb2 !== null) hc2 = hcond(); HOT.ty = null; if (hb2 === null || (kind === 'u' && hc2 === null)) { hb2 = null; hc2 = null; } } }
+      } finally { H = HOT; HOT = null; }
+      if (hb === null) { if (window.GW_FAST_DEBUG) console.log('[hot] no', kind, R.kids(R.thenBody(b)).map(k => k.dataset.type).join(',')); return null; }
+      if (hb2 === null) { hb2 = hb; hc2 = hc; }
+      const i = HF.length, pre = [], cond = [], st = [], ld = [], cs = [], put = [], get = [], sv = []; let wb = 0, lw = false;
+      for (const [n, o] of H.v) { const k = o.k.slice(1), x = 'X' + k; cond.push(`${o.k}!==null`); pre.push(`if(!(cm&${o.B})){${x}=rd(${o.k},th,${S(n)});cm|=${o.B};}`);
+        st.push(`h${k}:0`); ld.push(`H${k}=o.h${k}`); put.push(`o.h${k}=${x};`); if (o.w) { sv.push(`o.h${k}=H${k};`); get.push(`${x}=o.h${k};`); wb |= o.B; } }
+      for (const [n, o] of H.l) { const k = o.k.slice(1), a = 'A' + k; pre.push(o.w ? `if(!(lm&${o.B})||${a}===EMPTY){${a}=LG(${o.k},${S(n)});lm|=${o.B};}` : `if(!(lm&${o.B})){${a}=LA(${o.k},${S(n)});lm|=${o.B};}`);
+        st.push(`a${k}:null`); cs.push(`HA${k}=o.a${k}`); put.push(`o.a${k}=${a};`); if (o.w) lw = true; }
+      for (const m of H.x) { st.push(`${m}:null`); cs.push(`${m}=o.${m}`); put.push(`o.${m}=${m};`); }
+      const UP = 'if(o.w?rt.hot():rt.soloUp())break;';
+      const loop = kind === 'r' ? `${hb}if(--n<=0)r=0;else for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}`
+        : `${hb}if(${hc})r=1;else L:for(;;){for(let c=4096;c>0;c--){${hb2}if(${hc2}){r=1;break L;}}${UP}}`;
+      HF.push(`const HO${i}={n:0,r:0,w:false${st.length ? ',' + st.join(',') : ''}};function HF${i}(th,rt,o){let n=o.n,r=2${ld.length ? ',' + ld.join(',') : ''};${cs.length ? 'const ' + cs.join(',') + ';' : ''}` +
+        `${loop}o.n=n;o.r=r;${sv.join('')}}`);
+      return { cond: cond.length ? cond.join('&&') : 'true',
+        code: `{th.__gwLast=${ref(kids[0])};${pre.join('')}const o=HO${i};o.n=${kind === 'r' ? v : 0};o.w=W;${put.join('')}HF${i}(th,rt,o);${v}=${kind === 'r' ? 'o.n' : 'o.r'};${get.join('')}${wb ? `dm|=${wb};` : ''}${lw ? 'rt.ml=1;' : ''}}` };
+    }
     function stmt(b) {
       const t = b.dataset.type || '', v = 'v' + (uid++);
       switch (t) {
         case 'define_custom': return TICK;
         case 'forever': return `${TICK}for(;;){${body(R.thenBody(b))}\n${PASS}}`;
-        case 'repeat': return `let ${v};for(;;){${v}=(FL(),rt.count(th,${ref(b)}));if(${v}!==null)break;${Y}}${TICK}if(${v}>0)for(;;){${body(R.thenBody(b))}\nif(--${v}<=0){if(window.GW_REPEAT_LAST_YIELD!==false){${PASS}}break;}${PASS}}`;
+        case 'repeat': { const hd = `let ${v};for(;;){${v}=(FL(),rt.count(th,${ref(b)}));if(${v}!==null)break;${Y}}${TICK}`, hr = hotLoop(b, 'r', v);
+          const LAST = `if(window.GW_REPEAT_LAST_YIELD!==false){${PASS}}`;
+          const hot = hr ? `if(okT&&${hr.cond}&&(W||rt.solo1(th))){${hr.code}if(${v}<=0){${LAST}break;}if(th.finished)${RET}if(rt.pause(th,W))${Y}continue;}` : '';
+          return `${hd}if(${v}>0)for(;;){${hot}${body(R.thenBody(b))}\nif(--${v}<=0){${LAST}break;}${PASS}}`; }
         case 'repeat_until': { const c = condSrc(b); return window.GW_UNTIL_AFTER_YIELD === false ? `let ${v};${COND(v, c)}${TICK}if(!${v})for(;;){${body(R.thenBody(b))}\n${COND(v, c)}if(${v})break;${PASS}}`
-          : `let ${v};${COND(v, c)}${TICK}if(!${v})for(;;){${body(R.thenBody(b))}\n${PASS}${COND(v, c)}if(${v})break;}`; }
+          : (() => { const hr = hotLoop(b, 'u', v), hot = hr ? `if(okT&&${hr.cond}&&(W||rt.solo1(th))){${hr.code}if(${v}===1)break;if(th.finished)${RET}if(rt.pause(th,W))${Y}${COND(v, c)}if(${v})break;continue;}` : '';
+            return `let ${v};${COND(v, c)}${TICK}if(!${v})for(;;){${hot}${body(R.thenBody(b))}\n${PASS}${COND(v, c)}if(${v})break;}`; })(); }
         case 'if': return `let ${v};${COND(v, condSrc(b))}${TICK}if(${v}){${body(R.thenBody(b))}}`;
         case 'if_else': return `let ${v};${COND(v, condSrc(b))}${TICK}if(${v}){${body(R.thenBody(b))}}else{${body(R.elseBody(b))}}`;
         case 'call_custom': return `let ${v},${v}d=th.callStack.length;${FLc}for(;;){${v}=rt.call(th,${ref(b)});if(${v}!==0)break;${Y}}${TICK}` +
@@ -237,26 +368,9 @@
       const isVar = t === 'set_var' || t === 'change_var', isList = t === 'list_add' || t === 'list_replace' || t === 'list_delete' || t === 'list_insert';
       const slow = isVar && GW.__fastVar ? `{let r;${FLc}while((r=rt.fv(th,${e},${S(t)}))===0)${Y}if(r===1){${TICK}}else${old}}`
         : isList && GW.__fastList ? `{let r;${FLc}while((r=rt.fl(th,${e},${S(t)}))===0)${Y}if(r===1){${TICK}}else${old}}` : old;
-      if ((isVar || isList) && window.GW_FAST_ARGS !== false && !b.dataset.gw9MenuExpr && (isVar ? GW.__fastVar && GW.__menuValue : GW.__fastList)) {
-        const sel = b.querySelector('.block-select'), parts = GW.ownParts ? GW.ownParts(b).cmd : null;
-        const n = t === 'list_replace' || t === 'list_insert' ? 2 : 1;
-        let vals = null;
-        if (sel && parts && parts.length === n) {
-          vals = parts.map(([slot, inp]) => { if (slot && slot.getAttribute('data-expr')) return slotEx(b, slot); const el = inp || (slot && slot.querySelector('.block-input')); if (!el) return null; const st = String(el.value ?? ''); return isVar ? null : V(S(st), 's', st); });
-          if (!vals.every(x => x !== null)) vals = null;
-        }
-        // a typed value in set / change: the same rules as the old fast path (GW.__fastVar), worked out once
-        if (!vals && isVar && sel && window.GW_FAST_TYPED !== false) {
-          const slot = [...b.querySelectorAll('.gw-input-slot[data-slot-index="0"]')].find(el => el.closest('.scratch-block') === b) || null;
-          const inp = slot ? (!slot.getAttribute('data-expr') ? slot.querySelector('.block-input') : null) : ([...b.querySelectorAll('.block-input')].find(el => el.closest('.scratch-block') === b) || null);
-          if (inp && slot === b.querySelector('.gw-input-slot[data-slot-index="0"]')) {
-            const st = String(inp.value ?? '').trim(), x = Number(st), GV = window.Engine && window.Engine.variables;
-            if (st !== '' && Number.isFinite(x) && !(GV && hasOwn.call(GV, st))) vals = [t === 'set_var' ? V(S(st), 's', st) : V(NL(x), 'n', x)];
-            else if (SB3 && t === 'change_var' && window.GW_CHANGE_INF !== false) vals = [V(NL(numOf(st)), 'n', numOf(st))];
-          }
-        }
-        if (vals) {
-          stats.madeBlocks++; const nm = isVar ? rt.nm(sel) : ((window.GW_MENU_CACHE === false || !GW.__menuValue) ? sel.value : GW.__menuValue(sel)) || '', q = S(nm);
+      const mvx = isVar || isList ? madeVals(b, t, isVar) : null;
+        if (mvx) {
+          const { vals, nm } = mvx; stats.madeBlocks++; const q = S(nm);
           let call;
           if (isVar && REF) {
             const k = REF.v(nm), B = CA && CA.get(nm), x = 'X' + k.slice(1);
@@ -269,7 +383,6 @@
               : t === 'list_delete' ? `rt.ld(th,${e},${a},${ix(vals[0])});` : `rt.li(th,${e},${a},${S_(vals[0])},${ix(vals[1])});`; }
           return `if(okT){${call}${TICK}}else${slow}`;
         }
-      }
       return slow;
     }
     // pass 1 finds the names; pass 2 writes the code with the variables that may be kept in locals
@@ -277,7 +390,7 @@
     let code = seq(blocks);
     if (REF && VN.size && window.GW_FAST_CACHE !== false) {
       CA = new Map(); for (const n of VN.keys()) if (!PN.has(n) && CA.size < 30) CA.set(n, 1 << CA.size);
-      if (CA.size) { E.length = 0; K.checks.length = 0; uid = 0; VN.clear(); LN.clear(); PN.clear(); Object.assign(stats, st0); code = seq(blocks); } else CA = null;
+      if (CA.size) { E.length = 0; K.checks.length = 0; uid = 0; VN.clear(); LN.clear(); PN.clear(); HF = []; Object.assign(stats, st0); code = seq(blocks); } else CA = null;
     }
     const refs = REF; REF = null;
     const vs = [...VN.keys()], ls = [...LN.keys()], ps = [...PN.keys()], cv = CA ? [...CA.keys()] : [];
@@ -286,7 +399,7 @@
     const flush = cv.map(n => `if(dm&${CA.get(n)})${VN.get(n)}[${S(n)}]=X${VN.get(n).slice(1)};`).join('');
     const head = `let ${decl};const FL=()=>{${flush ? `if(dm!==0){rt.mv=1;${flush}dm=0;}` : ''}cm=0;lm=0;};const RS=()=>{const ep=G.__wsEpoch;ok=K.ep===ep||rt.chk(K);okT=ok&&G.__typeEp===${TE};W=rt.w(th);rt.nx=rt.ops;` +
       (refs && look ? `if(e0!==ep||s0!==G.__ctxSprite){e0=ep;s0=G.__ctxSprite;${look};}` : '') + '};RS();\n';
-    const src = '"use strict";' + PRE + 'return function*(th,rt){\n' + head + code + '\nFL();}';
+    const src = '"use strict";' + PRE + HF.join('\n') + '\nreturn function*(th,rt){\n' + head + code + '\nFL();}';
     return new Function('E', 'K', src)(E, K);
   }
   // one made function per place (a script's blocks, or the inside of a My Block definition), made again after the code area changed
@@ -294,7 +407,7 @@
   function fnFor(blocks, key) {
     if (!blocks.length) return null; const ep = GW.__wsEpoch, k = key || blocks[0]; const m = made.get(k);
     if (m && m.ep === ep && m.n === blocks.length && m.first === blocks[0] && m.te === GW.__typeEp) return m.fn;
-    let fn = null; try { fn = write(blocks); stats.compiled++; } catch (e) { stats.lastError = String(e && e.message || e); console.warn('[G-Warp fast] could not make code, the old way is used', e); }
+    let fn = null; const w0 = performance.now(); try { fn = write(blocks); stats.compiled++; stats.writeMs = (stats.writeMs || 0) + (performance.now() - w0); } catch (e) { stats.lastError = String(e && e.message || e); console.warn('[G-Warp fast] could not make code, the old way is used', e); }
     made.set(k, { ep, te: GW.__typeEp, n: blocks.length, first: blocks[0], fn }); return fn;
   }
 
@@ -304,6 +417,7 @@
     if (window.GW8 && window.GW8.__bpAny) return false;                 // a breakpoint in the code: the old way (it can stop on a block)
     const bl = Array.from(th.blocks || []); if (!bl.length) return false;
     const c = bl[0].parentElement; if (!c || !bl.every(b => b.parentElement === c)) { stats.fellBack++; return false; }
+    if (premakeDue) { premakeDue = false; try { premake(); } catch (e) {} }
     const fn = fnFor(bl); if (!fn) { stats.fellBack++; return false; }
     th.callStack = []; th.__gen = fn(th, rt); stats.started++; return true;
   }
@@ -314,5 +428,22 @@
     if (rt.mv) { rt.mv = 0; GW.refreshVariableMonitors?.(); } if (rt.ml) { rt.ml = 0; GW.refreshListMonitors?.(); }
     if (r && r.done) th.finished = true;
   }
-  window.GW_FAST = { version: '2.3', start, drive, stats, on, expr };
+  /* 29 Nov (lane A mission, speed): the made code of every My Block is written when the green flag is clicked, before any script starts
+     (it was written at the block's first call, in the middle of the running project; TurboWarp writes its code when the project loads).
+     Stops after 60 ms; the rest is written at first call like before. Off: window.GW_FAST_PRE_MAKE = false */
+  function premake() {
+    if (!on() || window.GW_FAST_PRE_MAKE === false) return; R = R || GW.__runner; if (!R) return;
+    const t0 = performance.now(); let n = 0;
+    try { if (window.GW8 && !window.GW8.customDefsAll && window.GW8.indexCustomProcedures) window.GW8.indexCustomProcedures(); } catch (e) {}   // the My Block list the first call would build
+    for (const d of document.querySelectorAll('#workspaceCanvas .scratch-block[data-type="define_custom"]')) {
+      const c = d.querySelector(':scope > .block-c-body'); if (!c) continue; const k = R.kids(c); if (!k.length) continue;
+      fnFor(k, c); n++; if (performance.now() - t0 > 60) break;
+    }
+    stats.premade = n; stats.premakeMs = performance.now() - t0;
+  }
+  // written when the first script of the run starts (the click itself changes the code area once, which would make code written
+  // during the click out of date)
+  let premakeDue = false;
+  addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
+  window.GW_FAST = { version: '2.4', start, drive, stats, on, expr, premake };
 })();

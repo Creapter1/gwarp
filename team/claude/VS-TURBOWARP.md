@@ -501,3 +501,44 @@ Same picture as before: TurboWarp wins every speed row; G-Warp beats Scratch on 
 | Clone frames in 3 s | 91 | 68 to 80 | 77 to 82 | Scratch |
 
 Slower machine this run (all three lower). Same picture: TurboWarp wins every speed row; G-Warp beats Scratch on count/maths/if, about even on text, loses on lists, pen and plain loops. Owner's game rows not measured.
+
+## Table 4 - 29 Nov 2026 ~19:00 US Eastern, G-Warp stage 2.4 (lane A mission "beat TurboWarp"). In work/, NOT on the PC yet.
+
+The owner's fair test, `tools/tw/fair2.js` on bench40.sb3: one page per engine, a warm-up run, then 7 runs each (TurboWarp and G-Warp take
+turns), middle value. Seconds, lower is better. TurboWarp = its own packager (3.14.0, compiler on, 30 FPS, Turbo off), a closed box.
+Plain loops and clones are measured with fresh pages (`tools/tw/fair.js`, 3 runs): in bench40 TurboWarp's plain-loop number is broken (its
+Pen test's lines are drawn at the next screen frame, which takes over 2 s with this machine's software graphics, so its timer jumps).
+
+| Test | TurboWarp | G-Warp 2.3 (28 Nov, same machine today) | G-Warp 2.4 | Winner |
+|---|---|---|---|---|
+| Count loop | 0.009 | 0.065 | 0.005 | **G-Warp** |
+| Maths | 0.104 | 0.230 | 0.095 | **G-Warp** |
+| Lists | 0.036 | 0.177 | 0.052 | TurboWarp |
+| If / compare | 0.013 | 0.168 | 0.009 | **G-Warp** |
+| Pen | 0.036 | 2.246 | 1.846 | TurboWarp |
+| Text | 0.042 | 0.115 | 0.027 | **G-Warp** |
+| Plain loop turns in 2 s (bench.sb3, higher is better) | 14.4 million | 3.2 million | 105.8 million | **G-Warp** |
+| Clone frames in 3 s (clones alone, higher is better) | 91 | - | 91 | same |
+
+Every run (bench40, warm-up + 7): TurboWarp count 0.065 0.007 0.009 0.009 0.065 0.006 0.059 / G-Warp 0.007 0.005 0.014 0.008 0.003 0.003 0.005;
+maths 0.135 0.098 0.097 0.104 0.113 0.095 0.104 / 0.094 0.093 0.164 0.095 0.088 0.111 0.114; lists 0.059 0.030 0.031 0.028 0.048 0.036 0.043 /
+0.054 0.052 0.148 0.099 0.042 0.040 0.040; if 0.022 0.010 0.009 0.013 0.015 0.012 0.018 / 0.012 0.012 0.012 0.009 0.007 0.008 0.008;
+text 0.077 0.032 0.034 0.062 0.042 0.040 0.044 / 0.032 0.021 0.031 0.052 0.016 0.027 0.018. Plain loops (bench.sb3): 13.6 14.6 14.4 million / 108.0 102.7 105.8 million.
+
+Honest notes:
+- 5 rows won, 1 the same, 2 lost. Count loop, maths and if / compare are won by a few milliseconds: they hold in the middle values, single
+  runs can go either way. Text is won by about 1.5 times, plain loops by about 7 times.
+- One run of the SMALL bench on a fresh page (no warm-up) still goes to TurboWarp on the 6 timed rows (0.001-0.011 s, where G-Warp's first
+  run costs of 1-3 ms decide it). The owner's rule is warm-up + runs, middle value.
+- Lists: G-Warp keeps list items as text (TurboWarp and Scratch keep numbers), so it turns numbers into text and back on every item.
+- Pen: G-Warp draws every line at once on the 2D canvas (1.8 s of the 1.85 s is drawing); TurboWarp draws at the next screen frame.
+- Same answers: the 53 referee projects give exactly the numbers of stage 2.3 (real Scratch as referee), t_par 0 / 53 and t_par2 0 / 28
+  failures, the owner's game plays the same (20.9 and 21.6 steps per second against 20.3 and 23.5 for stage 2.3 in the same runs).
+
+What made the difference (gw-fast.js stage 2.4, app.html timer):
+- Hot loops: a repeat / repeat until whose inside is only made set / change / list / if blocks runs as a plain JavaScript loop on its own
+  locals (inside run without screen refresh, or while no other script runs and no redraw was asked, Scratch's rule for going on inside a
+  frame). From the 2nd pass on, a variable that is always set to a number is used as a number.
+- Scratch's timer: the timer now moves once per frame like Scratch's (it read the live clock, which costs about 0.2 microseconds a read here).
+- Smaller things: mod by a plain positive number without a division, the length of a join without making the text, the length of a number's
+  text without making it, letter / maths / compares on known numbers, days since 2000 as made code, My Block code written when a run starts.

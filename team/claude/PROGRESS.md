@@ -5,7 +5,9 @@ Every run updates it before it ends. Times are US Eastern.
 
 ## 1. State right now
 
-- Last update: 26 Nov 2026, 09:06 (14:06 UTC), by the scheduled run of 07:18.
+- Last update: 29 Nov 2026, ~19:10, by the lane A mission run (owner: beat TurboWarp at the fair benchmark, at least 3 wins).
+- **29 Nov: stage 2.4 in `team/claude/work/` (NOT on the PC yet): G-Warp now wins 5 of the 7 timed rows of the fair test against TurboWarp
+  (count, maths, if / compare, text, plain loops), the same on clones, loses lists and pen. VS-TURBOWARP.md Table 4. Next PC letter: r.**
 - App on the owner's PC: **v15.69.0q** (= build v15.70.18). Next PC letter: **r**.
 - Working build: `team/claude/work/` = **v15.70.18** (same as the PC).
 - Website (main): **v15.70.18** since 26 Nov 18:55 (PR #21, owner's request). Was v15.69.0, with the memory problem. Web-ready fix: `team/claude/v15.70.12/web-ready/`. Needs the owner (see NEEDS-OWNER-OK.md).
@@ -110,6 +112,18 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
 - At the end of the run (or when stopping for any reason): set `status: free` with the time, commit and push.
 
 ## 8. Run log (newest first)
+
+- 29 Nov ~19:10, lane A mission run (owner, 16:22: "beat TurboWarp at the fair benchmark in all departments, at least 3 wins"):
+  stage 2.4 in work/ (gw-fast.js + app.html timer), NOT on the PC. Hot loops (plain JavaScript loops on locals for made-only insides;
+  typed 2nd+ passes), Scratch's once-per-frame timer (Engine.clockNow, it made the timer read cheap), mod without division, join / number
+  length without making text, typed letter / maths / compares, days since 2000 made, My Block code written at run start.
+  Fair test (tools/tw/fair2.js, bench40, warm-up + 7 runs, middle value; TurboWarp / G-Warp): count 0.009 / 0.005, maths 0.104 / 0.095,
+  if 0.013 / 0.009, text 0.042 / 0.027 (G-Warp wins), lists 0.036 / 0.052, pen 0.036 / 1.846 (TurboWarp wins); plain loops (bench.sb3,
+  fresh pages) 14.4 M / 105.8 M (G-Warp); clones alone 91 / 91. Referee 53 projects = stage 2.3 exactly, t_par 0/53, t_par2 0/28 fails,
+  owner's game same speed (fps.js 20.9-21.6 vs 20.3-23.5 steps/s). Found and fixed on the way: a maths-block code bug that made the game's
+  My Blocks fall back to the old way ("Unexpected number"); tools/lanea/werr.js now checks every project for made-code errors.
+  Next: (1) full test list (section 5) and PC build r; (2) lists: keep numbers as numbers like Scratch (faster, and Scratch's 'list contents'
+  rule for single digits); (3) pen: draw the waiting lines once per frame + go to x y / move as made code; (4) clones: motion as made code.
 
 - 26 Nov 19:40, first session (lane A): build q on the PC (v15.70.18). Made code for set/change/list blocks with reporters, variable holders looked up once per start / after each pause (VREF, rt.vh), direct sin/cos/abs/floor/ceiling/sqrt, go-between inputs worked out by made code (rt.pre + shadow value on filled-slot boxes), pen lines batched (Pen.flush, GW_PEN_BATCH). bench40: count 0.13-0.24, maths 0.33-0.36, lists 0.65-0.72, if 0.26-0.27, text 0.12, pen 1.6-1.8 (pen time is now the 2D canvas drawing itself -> lane B's GPU stage). Game 27 steps/s, 9.2 ms script. Referee + app tests all same. Next: plain loop C7 (repeat until with timer), lists inside expressions (list_item for sprite-local lists), compare/join paths, then other block families.
 

@@ -1,4 +1,4 @@
-status: working
-since: 2026-11-29 16:24 US Eastern
+status: free
+since: 2026-11-29 18:47 US Eastern
 by: lane A mission run (main session https://claude.ai/code/session_01MunPcAa78py3B19PSA52v3)
-note: owner mission 29 Nov 16:22: beat TurboWarp on the fair benchmark, at least 3 rows won.
+note: stage 2.4 in work/, not on the PC. See PROGRESS.md run log 29 Nov.
