@@ -11891,7 +11891,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   const elseBody = b => bodyOf(b).e;
   // conditions: the typed slot is found once (cached) and evaluated directly
   const RETRY = () => window.GW?.RETRY_BLOCK; // v15.10.0: a block waiting for an extension's answer runs again later
-  const cond = (t, b) => { try { const sl = GW.ownParts ? GW.ownParts(b).bool : null; if (sl && sl.getAttribute('data-expr') && !b.getAttribute('data-condition')) return !!GW9.evalNode(t, GW9.slotNode(sl), 'boolean', b); return !!GW8.evalCondForThread(t, b); } catch (e) { if (e && e === RETRY()) throw e; return false; } };
+  const cond = (t, b) => { try { const sl = GW.ownParts ? GW.ownParts(b).bool : null; if (sl && sl.getAttribute('data-expr') && !b.getAttribute('data-condition')) { const v = GW9.evalNode(t, GW9.slotNode(sl), 'boolean', b); return GW9.castBool ? GW9.castBool(v) : !!v; } return !!GW8.evalCondForThread(t, b); } catch (e) { if (e && e === RETRY()) throw e; return false; } };
   const toast = m => { try { window.GW?.toast?.(m); } catch {} };
   const LIMIT_OPS = 5000, FRAME_MS = 10, WARP_MS = 500;
 
@@ -12093,7 +12093,9 @@ nodes.push(el);cur=b.next;}return nodes;};
       if (!nx) {
         if (f.type === 'loop') {
           if (f.mode === 'repeat' && --f.left <= 0) { this.callStack.pop(); if (window.GW_REPEAT_LAST_YIELD !== false && !warpOn(this)) return; continue; } // 26 Nov (Claude, measured against real Scratch): Scratch also gives the other scripts their turn after the LAST pass of a repeat
-          if (f.mode === 'until' && cond(this, f.owner)) { this.callStack.pop(); continue; }
+          if (f.mode === 'until') { /* 28 Nov (Claude, lane C bug 14, real Scratch): like Scratch, the pause at the end of a pass comes BEFORE the condition is checked again. Off: window.GW_UNTIL_AFTER_YIELD = false */
+            if (window.GW_UNTIL_AFTER_YIELD === false) { if (cond(this, f.owner)) { this.callStack.pop(); continue; } }
+            else { if (!f.yd && !warpOn(this)) { f.yd = 1; return; } const was = f.yd; f.yd = 0; if (cond(this, f.owner)) { this.callStack.pop(); continue; } if (was) { f.cur = null; f.i = 0; continue; } } }
           if (f.mode === 'ext' && !(f.again && f.again(this))) { this.callStack.pop(); continue; } // v15.10.0: loop blocks from extensions
           f.cur = null; f.i = 0;
           const warp = warpOn(this);
@@ -15217,7 +15219,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if (node) val = v; /* v15.70.5 (found with the real Scratch engine): a block's answer is stored exactly as it is - set [v] to (join 0 5) keeps "05" (it became the number 5, so its length was 1 instead of 2) */
         if (!node && typeof val === 'number') { const rs = String((c.raw ? c.raw.value : 0) ?? '').trim(); if (rs !== '' && Number(rs) === val) val = rs; } // a typed number is stored as text, like Scratch's VM
         G9.setScopedValue(th, name, val);
-      } else G9.setScopedValue(th, name, G8.coerceNumber(G9.scopedValue(th, name)) + G8.coerceNumber(val));
+      } else { const N = window.GW_CHANGE_INF === false ? G8.coerceNumber : (x => { const n = typeof x === 'number' ? x : Number(x === undefined ? '' : x); return n === n ? n : 0; }); /* 28 Nov (lane C bug 23, real Scratch): "Infinity" and "1e400" add as Infinity (were 0) */ G9.setScopedValue(th, name, N(G9.scopedValue(th, name)) + N(val)); }
       GW.refreshVariableMonitors?.();
       return true;
     };
@@ -15277,10 +15279,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const EV = (th, nd, ow) => G9.evalNode(th, nd, 'value', ow);
     const num = v => { const x = Number(v); return Number.isNaN(x) ? 0 : x; };
     const ws = v => typeof v === 'string' && v.trim() === '';
+    /* 28 Nov (Claude, lane C bug 21, checked with the real Scratch engine): a value in a true/false slot counts like Scratch: text "", "0" and
+       "false" (any case) are false, other text is true, 0 and NaN are false. It was JavaScript's rule ("false" and "0" were true). Off: window.GW_BOOL_CAST = false */
+    G9.castBool = v => (typeof v === 'boolean' ? v : window.GW_BOOL_CAST === false ? !!v : typeof v === 'string' ? !(v === '' || v === '0' || v.toLowerCase() === 'false') : !!v);
     const cmp = (a, b) => { let n1 = Number(a), n2 = Number(b); if (n1 === 0 && ws(a)) n1 = NaN; else if (n2 === 0 && ws(b)) n2 = NaN; if (Number.isNaN(n1) || Number.isNaN(n2)) { const s1 = String(a).toLowerCase(), s2 = String(b).toLowerCase(); return s1 < s2 ? -1 : s1 > s2 ? 1 : 0; } if ((n1 === Infinity && n2 === Infinity) || (n1 === -Infinity && n2 === -Infinity)) return 0; return n1 - n2; };
     const isInt = v => typeof v === 'number' ? Number.isInteger(v) : typeof v === 'boolean' ? true : !String(v).includes('.');
     const spr = (th, ow) => ow?.__thread?.sprite || th?.sprite || E.sprites?.[E.activeSpriteIndex] || null;
-    const listIndex = (v, len) => { const t = String(v).toLowerCase(); if (t === 'last') return len; if (t === 'random' || t === 'any') return len ? 1 + Math.floor(Math.random() * len) : 0; const i = Math.floor(num(v)); return i < 1 || i > len ? 0 : i; };
+    const listIndex = (v, len) => { const t = window.GW_LIST_WORDS_ANYCASE === true ? String(v).toLowerCase() : typeof v === 'string' ? v : ''; /* 28 Nov (lane C bug 19, real Scratch): only the exact words last / random / any are special, "LAST" is not */ if (t === 'last') return len; if (t === 'random' || t === 'any') return len ? 1 + Math.floor(Math.random() * len) : 0; const i = Math.floor(num(v)); return i < 1 || i > len ? 0 : i; };
     const A = (th, nd, ow, i) => EV(th, nd.args?.[i], ow);
     const itemNum = (a, v) => {
       let nv = Number(v); if (nv === 0 && ws(v)) nv = NaN; const n = a.length;
@@ -15305,9 +15310,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       op_mul: (th, nd, ow) => num(A(th, nd, ow, 0)) * num(A(th, nd, ow, 1)), op_div: (th, nd, ow) => num(A(th, nd, ow, 0)) / num(A(th, nd, ow, 1)),
       op_mod: (th, nd, ow) => { const a = num(A(th, nd, ow, 0)), b = num(A(th, nd, ow, 1)); let r = a % b; if (r / b < 0) r += b; return r; },
       op_gt: (th, nd, ow) => cmp(A(th, nd, ow, 0), A(th, nd, ow, 1)) > 0, op_lt: (th, nd, ow) => cmp(A(th, nd, ow, 0), A(th, nd, ow, 1)) < 0, op_eq: (th, nd, ow) => cmp(A(th, nd, ow, 0), A(th, nd, ow, 1)) === 0,
-      op_and: (th, nd, ow) => !!G9.evalNode(th, nd.args?.[0], 'boolean', ow) && !!G9.evalNode(th, nd.args?.[1], 'boolean', ow),
-      op_or: (th, nd, ow) => !!G9.evalNode(th, nd.args?.[0], 'boolean', ow) || !!G9.evalNode(th, nd.args?.[1], 'boolean', ow),
-      op_not: (th, nd, ow) => !G9.evalNode(th, nd.args?.[0], 'boolean', ow),
+      op_and: (th, nd, ow) => G9.castBool(G9.evalNode(th, nd.args?.[0], 'boolean', ow)) && G9.castBool(G9.evalNode(th, nd.args?.[1], 'boolean', ow)),
+      op_or: (th, nd, ow) => G9.castBool(G9.evalNode(th, nd.args?.[0], 'boolean', ow)) || G9.castBool(G9.evalNode(th, nd.args?.[1], 'boolean', ow)),
+      op_not: (th, nd, ow) => !G9.castBool(G9.evalNode(th, nd.args?.[0], 'boolean', ow)),
       op_join: (th, nd, ow) => String(A(th, nd, ow, 0)) + String(A(th, nd, ow, 1)),
       op_round: (th, nd, ow) => Math.round(num(A(th, nd, ow, 0))),
       op_random: (th, nd, ow) => { const f = A(th, nd, ow, 0), t = A(th, nd, ow, 1), a = num(f), b = num(t), lo = Math.min(a, b), hi = Math.max(a, b); if (lo === hi) return lo; if (isInt(f) && isInt(t)) return lo + Math.floor(Math.random() * (hi + 1 - lo)); return Math.random() * (hi - lo) + lo; },
