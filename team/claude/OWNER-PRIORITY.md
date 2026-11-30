@@ -20,7 +20,7 @@ Full lists: `team/claude/SPEED-AND-FIX-PLAN-2026-11-27.md` (crashes, fixes, spee
 3. Don't change any block's result (that fails the parity gate even if it is faster).
 4. Don't load a whole big project into memory, and don't build one giant zip in memory to save.
 5. Don't work on desktop-only ideas now (the temporary-file engine comes after online).
-6. Don't copy TurboWarp or Scratch code. Don't push to main. Don't delete the owner's files; back up before changing anything on his PC.
+6. Don't copy TurboWarp or Scratch code. Only push to main when the owner asks (owner + Claude only; other AIs never). Don't delete the owner's files; back up before changing anything on his PC.
 7. Don't edit the same part of app.html as another lane at the same time: take the lane lock first (lanes/LANES.md).
 8. Don't leave work unmerged for long: finish, measure, hand the owner a build.
 

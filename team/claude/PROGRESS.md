@@ -67,7 +67,7 @@ cd /home/claude/ref && npm ci          # the real Scratch engine, used as refere
 
 ## 4. Rules (the owner's, all still in force)
 
-- NEVER push to main or any release branch. Only the `ai-team` branch. Only the owner moves work to main.
+- `main` = only the owner and me (Claude). I change main ONLY when the owner asks, after the full test list, website files only, with a `backup-main-…` branch first. All other work stays on `ai-team`. Other AIs never touch main.
 - PC: same update number 15.69.0, only the letter changes (`python3 /home/claude/gwt/pc_build.py <letter>`, see its header). Before EVERY write: stage the PC's current files, copy them to his `backup\before-v15690<letter>-<file>` first, then write. Never delete his files; old things go to `backup`. Never touch his other files.
   - App folder: `C:\Users\mario\OneDrive\Documents\ai all worcks\G-Warp Desktop\app\G-Warp-win32-x64\resources\app\` (app.html + gw-*.js). A NEW sibling file (like gw-book.js) must be written there too.
   - `pc_build.py` copies `/mnt/user-data/outputs/pc/app.html` as the backup, so first stage the PC's app.html and put it at that path.

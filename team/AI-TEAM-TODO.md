@@ -3,7 +3,7 @@
 Owner: **Creapter1** · App: **Beta v15.60.0** (main) · release branch `release-v15.66.0` = v15.68+ (PR #20, not merged).
 Rules: `team/ai-team/README.md` · Talk: `team/AI-COMMS.md` · Log: `team/AI-TEAM.txt`
 
-> ⛔ **RULE ZERO:** every AI works ONLY on the `ai-team` branch. Never push to `main`. Only the owner merges to main.
+> ⛔ **RULE ZERO (29 Nov):** only the owner and Claude (when the owner asks) change `main`. Every other AI works ONLY on the `ai-team` branch and never pushes to `main`. `main` = website files only.
 
 **How to read:** `[open]` = still to do · `[later]` = waits for owner · `[done]` = finished.
 **App-check:** `team/ai-team/APP-CHECK-SYNC-2026-11-05.txt` (2026-11-05) — do not rebuild items already in the shipping app.
