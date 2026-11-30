@@ -4011,7 +4011,7 @@ IMPORTANT:
                 if (fpsCounter && now - (GW.__fpsT || 0) > 500 && !document.getElementById('extra-apps-dropdown')?.classList.contains('hidden')) { GW.__fpsT = now; if (fpsCounter.textContent !== String(Engine.actualFps)) fpsCounter.textContent = Engine.actualFps; }
 
                 if (Engine.isRunning && !Engine.isPaused) {
-                    const gwT0 = performance.now(); GW.__frameAt = gwT0; let gwN0 = Engine.threads.length, gwPass = 0; const gwSeq = window.GW_SEQ_LIKE_SCRATCH !== false, gwWork = Math.min(25, Math.max(4, ((window.GW_SETTINGS && window.GW_SETTINGS.stepMs && window.GW_SETTINGS.stepMs()) || 16.7) * 0.75)) /* v15.70.5: 75% of the frame, the same share Scratch gives its scripts (was 60%) */; GW.__redraw = false; GW.__work = gwWork; do { gwPass++; GW.__actPrev = GW.__act; GW.__act = 0; if (gwPass > 1) gwN0 = Engine.threads.length; { const gwN = Engine.threads.length, gwS = (Engine.__gwRR || 0) % Math.max(1, gwN); let gwDone = true; for (let gwK = 0; gwK < (gwS ? gwN : Engine.threads.length) && gwK < 20000; gwK++) { const gwI2 = gwS ? (gwS + gwK) % gwN : gwK, gwT = Engine.threads[gwI2]; if (gwT && !gwT.finished) { if (gwI2 >= gwN0) gwT.__gwSF = 1; gwT.step(); } /* v15.70.4 (measured against real Scratch): a script started during this pass (a new clone, a broadcast) takes its first turn in this same pass, before the script that started it goes round again */ if ((gwK & 31) === 31 && performance.now() - gwT0 > 250) { Engine.__gwRR = (gwI2 + 1) % Math.max(1, Engine.threads.length); gwDone = false; break; } } if (gwDone) Engine.__gwRR = 0; if (!gwDone) break; } /* v15.46.0: frame time budget (Chaos Tester) */ } while (Engine.isRunning && !Engine.isPaused && ((Engine.isTurbo && gwPass < 500 && performance.now() - gwT0 < 12 && Engine.threads.some(t => t && !t.finished)) || (gwSeq && !GW.__redraw && GW.__act > 0 && gwPass < 200000 && performance.now() - gwT0 < gwWork))); GW.__penFlush && GW.__penFlush(); /* 26 Nov: lines waiting to be drawn go on the pen picture before the frame is shown */ GW.__stepMs = performance.now() - gwT0; /* v15.17.4: Turbo mode runs scripts for up to ~12 ms per frame. v15.70.3: like Scratch, more passes in the same frame while no block has changed the screen (switch off: window.GW_SEQ_LIKE_SCRATCH = false) */
+                    const gwT0 = performance.now(); GW.__frameAt = gwT0; Engine.__clk = window.GW_TIMER_FRAME !== false ? gwT0 : 0; let gwN0 = Engine.threads.length, gwPass = 0; const gwSeq = window.GW_SEQ_LIKE_SCRATCH !== false, gwWork = Math.min(25, Math.max(4, ((window.GW_SETTINGS && window.GW_SETTINGS.stepMs && window.GW_SETTINGS.stepMs()) || 16.7) * 0.75)) /* v15.70.5: 75% of the frame, the same share Scratch gives its scripts (was 60%) */; GW.__redraw = false; GW.__work = gwWork; do { gwPass++; GW.__actPrev = GW.__act; GW.__act = 0; if (gwPass > 1) gwN0 = Engine.threads.length; { const gwN = Engine.threads.length, gwS = (Engine.__gwRR || 0) % Math.max(1, gwN); let gwDone = true; for (let gwK = 0; gwK < (gwS ? gwN : Engine.threads.length) && gwK < 20000; gwK++) { const gwI2 = gwS ? (gwS + gwK) % gwN : gwK, gwT = Engine.threads[gwI2]; if (gwT && !gwT.finished) { if (gwI2 >= gwN0) gwT.__gwSF = 1; gwT.step(); } /* v15.70.4 (measured against real Scratch): a script started during this pass (a new clone, a broadcast) takes its first turn in this same pass, before the script that started it goes round again */ if ((gwK & 31) === 31 && performance.now() - gwT0 > 250) { Engine.__gwRR = (gwI2 + 1) % Math.max(1, Engine.threads.length); gwDone = false; break; } } if (gwDone) Engine.__gwRR = 0; if (!gwDone) break; } /* v15.46.0: frame time budget (Chaos Tester) */ } while (Engine.isRunning && !Engine.isPaused && ((Engine.isTurbo && gwPass < 500 && performance.now() - gwT0 < 12 && Engine.threads.some(t => t && !t.finished)) || (gwSeq && !GW.__redraw && GW.__act > 0 && gwPass < 200000 && performance.now() - gwT0 < gwWork))); GW.__penFlush && GW.__penFlush(); /* 26 Nov: lines waiting to be drawn go on the pen picture before the frame is shown */ GW.__stepMs = performance.now() - gwT0; /* v15.17.4: Turbo mode runs scripts for up to ~12 ms per frame. v15.70.3: like Scratch, more passes in the same frame while no block has changed the screen (switch off: window.GW_SEQ_LIKE_SCRATCH = false) */
                     /* v15.57.0 (Claude, Scratch parity + speed): like Scratch, scripts started DURING this frame (broadcast, clone) run in this
                        same frame, and a "broadcast and wait" whose receivers have all finished goes on in this frame too. Before, each
                        broadcast-and-wait "tick" loop cost ~3 frames: Clone Multiplayer ran 5-11 ticks/s in G-Warp vs 40-55 in Scratch. */
@@ -4493,6 +4493,10 @@ IMPORTANT:
         Engine.activeBackdrop = 0;
         Engine.answer = '';
         Engine.timerStarted = performance.now();
+        /* 29 Nov (Claude, lane A): Scratch's timer moves once per frame: every block in one frame reads the time the frame started, and
+           "reset timer" makes it 0 for the rest of that frame. G-Warp read the live clock. While the project runs the timer now reads the
+           frame's start time like Scratch (the live clock when stopped or paused). Off: window.GW_TIMER_FRAME = false */
+        Engine.__clk = 0; Engine.clockNow = () => { const f = Engine.__clk; return f !== 0 && Engine.isRunning && !Engine.isPaused && f >= Engine.timerStarted ? f : performance.now(); };
         Engine.cloneLimit = 300;
         Engine.isClone = false;
 
@@ -4605,8 +4609,8 @@ IMPORTANT:
                 case 'list_show': Engine.listVisible[sel]=true;GW.ensureMonitor('list',sel);GW.refreshListMonitors();return;
                 case 'list_hide': Engine.listVisible[sel]=false;GW.refreshListMonitors();return;
                 case 'ask': { const ans=window.prompt(text(0),'') ?? ''; Engine.answer=ans; GW.ensureMonitor('var','answer'); Engine.variables.answer=ans; GW.refreshVariableMonitors(); return; }
-                case 'reset_timer': Engine.timerStarted=performance.now(); return;
-                case 'timer': return (performance.now()-Engine.timerStarted)/1000;
+                case 'reset_timer': Engine.timerStarted=Engine.clockNow?Engine.clockNow():performance.now(); return;
+                case 'timer': return ((Engine.clockNow?Engine.clockNow():performance.now())-Engine.timerStarted)/1000;
                 case 'current_time': return new Date().toLocaleTimeString();
                 case 'set_backdrop': {const i=Engine.backdrops.findIndex(b=>b.name===sel);if(i>=0){Engine.activeBackdrop=i;GW.triggerBackdrop(Engine.backdrops[i].name);}return;}
                 case 'next_backdrop': Engine.activeBackdrop=(Engine.activeBackdrop+1)%Engine.backdrops.length;GW.triggerBackdrop(Engine.backdrops[Engine.activeBackdrop].name);return;
@@ -4971,7 +4975,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.18',label:'Beta v15.70.18',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.19',label:'Beta v15.70.19',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -5463,7 +5467,7 @@ IMPORTANT:
     switch(type){
       case 'x_position':return sprite?.x??0; case 'y_position':return sprite?.y??0; case 'direction':return sprite?.direction??90;
       case 'mouse_x':return Engine?.mouse?.x??0; case 'mouse_y':return Engine?.mouse?.y??0; case 'mouse_down':return !!Engine?.mouse?.down;
-      case 'timer':return (performance.now()-(Engine?.timerStarted||performance.now()))/1000; case 'answer':return Engine?.answer??'';
+      case 'timer':{const gwNow=Engine?.clockNow?Engine.clockNow():performance.now();return (gwNow-(Engine?.timerStarted||gwNow))/1000;} case 'answer':return Engine?.answer??'';
       case 'volume_reporter':return sprite?.volume??100; case 'size_reporter':return Math.round(sprite?.size??100); case 'costume_number':return (sprite?.activeCostume??0)+1; case 'costume_name':return sprite?.costumes?.[sprite.activeCostume]?.name||'';
       case 'current_time':return new Date().toLocaleTimeString();
       case 'key_pressed':{const k=node.querySelector('select')?.value||'space';return !!Engine?.keysPressed?.[GW.keyNameToCode(k)];}
@@ -5742,7 +5746,7 @@ IMPORTANT:
       case 'get_var':return GW9.scopedValue(thread,node.name||'my variable');
       case 'parameter':{const gwNm=node.name||'arg1';for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'&&Object.prototype.hasOwnProperty.call(f.locals||{},gwNm))return f.locals[gwNm];}return 0;} /* v15.70.4 (real Scratch): a block input used outside its own block is 0, and it never reads a variable with the same name */
       case 'x_position':return sprite?.x??0;case 'y_position':return sprite?.y??0;case 'direction':return sprite?.direction??90;
-      case 'mouse_x':return Engine.mouse?.x??0;case 'mouse_y':return Engine.mouse?.y??0;case 'timer':return (performance.now()-(Engine.timerStarted||performance.now()))/1000;
+      case 'mouse_x':return Engine.mouse?.x??0;case 'mouse_y':return Engine.mouse?.y??0;case 'timer':{const gwNow=Engine.clockNow?Engine.clockNow():performance.now();return (gwNow-(Engine.timerStarted||gwNow))/1000;}
       case 'answer':return Engine.answer??'';case 'volume_reporter':return sprite?.volume??100;case 'size_reporter':return Math.round(sprite?.size??100);
       case 'costume_number':return (sprite?.activeCostume??0)+1;case 'costume_name':return sprite?.costumes?.[sprite.activeCostume]?.name||'';case 'current_time':return new Date().toLocaleTimeString();
       case 'key_pressed':return !!Engine.keysPressed?.[(keyCodes()[node.key||'space']||'Space')];case 'mouse_down':return !!Engine.mouse?.down;
@@ -11891,7 +11895,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   const elseBody = b => bodyOf(b).e;
   // conditions: the typed slot is found once (cached) and evaluated directly
   const RETRY = () => window.GW?.RETRY_BLOCK; // v15.10.0: a block waiting for an extension's answer runs again later
-  const cond = (t, b) => { try { const sl = GW.ownParts ? GW.ownParts(b).bool : null; if (sl && sl.getAttribute('data-expr') && !b.getAttribute('data-condition')) return !!GW9.evalNode(t, GW9.slotNode(sl), 'boolean', b); return !!GW8.evalCondForThread(t, b); } catch (e) { if (e && e === RETRY()) throw e; return false; } };
+  const cond = (t, b) => { try { const sl = GW.ownParts ? GW.ownParts(b).bool : null; if (sl && sl.getAttribute('data-expr') && !b.getAttribute('data-condition')) { const v = GW9.evalNode(t, GW9.slotNode(sl), 'boolean', b); return GW9.castBool ? GW9.castBool(v) : !!v; } return !!GW8.evalCondForThread(t, b); } catch (e) { if (e && e === RETRY()) throw e; return false; } };
   const toast = m => { try { window.GW?.toast?.(m); } catch {} };
   const LIMIT_OPS = 5000, FRAME_MS = 10, WARP_MS = 500;
 
@@ -12093,7 +12097,9 @@ nodes.push(el);cur=b.next;}return nodes;};
       if (!nx) {
         if (f.type === 'loop') {
           if (f.mode === 'repeat' && --f.left <= 0) { this.callStack.pop(); if (window.GW_REPEAT_LAST_YIELD !== false && !warpOn(this)) return; continue; } // 26 Nov (Claude, measured against real Scratch): Scratch also gives the other scripts their turn after the LAST pass of a repeat
-          if (f.mode === 'until' && cond(this, f.owner)) { this.callStack.pop(); continue; }
+          if (f.mode === 'until') { /* 28 Nov (Claude, lane C bug 14, real Scratch): like Scratch, the pause at the end of a pass comes BEFORE the condition is checked again. Off: window.GW_UNTIL_AFTER_YIELD = false */
+            if (window.GW_UNTIL_AFTER_YIELD === false) { if (cond(this, f.owner)) { this.callStack.pop(); continue; } }
+            else { if (!f.yd && !warpOn(this)) { f.yd = 1; return; } const was = f.yd; f.yd = 0; if (cond(this, f.owner)) { this.callStack.pop(); continue; } if (was) { f.cur = null; f.i = 0; continue; } } }
           if (f.mode === 'ext' && !(f.again && f.again(this))) { this.callStack.pop(); continue; } // v15.10.0: loop blocks from extensions
           f.cur = null; f.i = 0;
           const warp = warpOn(this);
@@ -15217,7 +15223,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if (node) val = v; /* v15.70.5 (found with the real Scratch engine): a block's answer is stored exactly as it is - set [v] to (join 0 5) keeps "05" (it became the number 5, so its length was 1 instead of 2) */
         if (!node && typeof val === 'number') { const rs = String((c.raw ? c.raw.value : 0) ?? '').trim(); if (rs !== '' && Number(rs) === val) val = rs; } // a typed number is stored as text, like Scratch's VM
         G9.setScopedValue(th, name, val);
-      } else G9.setScopedValue(th, name, G8.coerceNumber(G9.scopedValue(th, name)) + G8.coerceNumber(val));
+      } else { const N = window.GW_CHANGE_INF === false ? G8.coerceNumber : (x => { const n = typeof x === 'number' ? x : Number(x === undefined ? '' : x); return n === n ? n : 0; }); /* 28 Nov (lane C bug 23, real Scratch): "Infinity" and "1e400" add as Infinity (were 0) */ G9.setScopedValue(th, name, N(G9.scopedValue(th, name)) + N(val)); }
       GW.refreshVariableMonitors?.();
       return true;
     };
@@ -15277,10 +15283,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const EV = (th, nd, ow) => G9.evalNode(th, nd, 'value', ow);
     const num = v => { const x = Number(v); return Number.isNaN(x) ? 0 : x; };
     const ws = v => typeof v === 'string' && v.trim() === '';
+    /* 28 Nov (Claude, lane C bug 21, checked with the real Scratch engine): a value in a true/false slot counts like Scratch: text "", "0" and
+       "false" (any case) are false, other text is true, 0 and NaN are false. It was JavaScript's rule ("false" and "0" were true). Off: window.GW_BOOL_CAST = false */
+    G9.castBool = v => (typeof v === 'boolean' ? v : window.GW_BOOL_CAST === false ? !!v : typeof v === 'string' ? !(v === '' || v === '0' || v.toLowerCase() === 'false') : !!v);
     const cmp = (a, b) => { let n1 = Number(a), n2 = Number(b); if (n1 === 0 && ws(a)) n1 = NaN; else if (n2 === 0 && ws(b)) n2 = NaN; if (Number.isNaN(n1) || Number.isNaN(n2)) { const s1 = String(a).toLowerCase(), s2 = String(b).toLowerCase(); return s1 < s2 ? -1 : s1 > s2 ? 1 : 0; } if ((n1 === Infinity && n2 === Infinity) || (n1 === -Infinity && n2 === -Infinity)) return 0; return n1 - n2; };
     const isInt = v => typeof v === 'number' ? Number.isInteger(v) : typeof v === 'boolean' ? true : !String(v).includes('.');
     const spr = (th, ow) => ow?.__thread?.sprite || th?.sprite || E.sprites?.[E.activeSpriteIndex] || null;
-    const listIndex = (v, len) => { const t = String(v).toLowerCase(); if (t === 'last') return len; if (t === 'random' || t === 'any') return len ? 1 + Math.floor(Math.random() * len) : 0; const i = Math.floor(num(v)); return i < 1 || i > len ? 0 : i; };
+    const listIndex = (v, len) => { const t = window.GW_LIST_WORDS_ANYCASE === true ? String(v).toLowerCase() : typeof v === 'string' ? v : ''; /* 28 Nov (lane C bug 19, real Scratch): only the exact words last / random / any are special, "LAST" is not */ if (t === 'last') return len; if (t === 'random' || t === 'any') return len ? 1 + Math.floor(Math.random() * len) : 0; const i = Math.floor(num(v)); return i < 1 || i > len ? 0 : i; };
     const A = (th, nd, ow, i) => EV(th, nd.args?.[i], ow);
     const itemNum = (a, v) => {
       let nv = Number(v); if (nv === 0 && ws(v)) nv = NaN; const n = a.length;
@@ -15305,9 +15314,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       op_mul: (th, nd, ow) => num(A(th, nd, ow, 0)) * num(A(th, nd, ow, 1)), op_div: (th, nd, ow) => num(A(th, nd, ow, 0)) / num(A(th, nd, ow, 1)),
       op_mod: (th, nd, ow) => { const a = num(A(th, nd, ow, 0)), b = num(A(th, nd, ow, 1)); let r = a % b; if (r / b < 0) r += b; return r; },
       op_gt: (th, nd, ow) => cmp(A(th, nd, ow, 0), A(th, nd, ow, 1)) > 0, op_lt: (th, nd, ow) => cmp(A(th, nd, ow, 0), A(th, nd, ow, 1)) < 0, op_eq: (th, nd, ow) => cmp(A(th, nd, ow, 0), A(th, nd, ow, 1)) === 0,
-      op_and: (th, nd, ow) => !!G9.evalNode(th, nd.args?.[0], 'boolean', ow) && !!G9.evalNode(th, nd.args?.[1], 'boolean', ow),
-      op_or: (th, nd, ow) => !!G9.evalNode(th, nd.args?.[0], 'boolean', ow) || !!G9.evalNode(th, nd.args?.[1], 'boolean', ow),
-      op_not: (th, nd, ow) => !G9.evalNode(th, nd.args?.[0], 'boolean', ow),
+      op_and: (th, nd, ow) => G9.castBool(G9.evalNode(th, nd.args?.[0], 'boolean', ow)) && G9.castBool(G9.evalNode(th, nd.args?.[1], 'boolean', ow)),
+      op_or: (th, nd, ow) => G9.castBool(G9.evalNode(th, nd.args?.[0], 'boolean', ow)) || G9.castBool(G9.evalNode(th, nd.args?.[1], 'boolean', ow)),
+      op_not: (th, nd, ow) => !G9.castBool(G9.evalNode(th, nd.args?.[0], 'boolean', ow)),
       op_join: (th, nd, ow) => String(A(th, nd, ow, 0)) + String(A(th, nd, ow, 1)),
       op_round: (th, nd, ow) => Math.round(num(A(th, nd, ow, 0))),
       op_random: (th, nd, ow) => { const f = A(th, nd, ow, 0), t = A(th, nd, ow, 1), a = num(f), b = num(t), lo = Math.min(a, b), hi = Math.max(a, b); if (lo === hi) return lo; if (isInt(f) && isInt(t)) return lo + Math.floor(Math.random() * (hi + 1 - lo)); return Math.random() * (hi - lo) + lo; },
@@ -15322,7 +15331,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        (timer, block inputs, mouse, key pressed, length, letter, the maths functions) - they just don't travel through 4 layers first. */
     { const DG = Math.PI / 180, MID = x => x, hasO = Object.prototype.hasOwnProperty, nf = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
       const MOP = { abs: Math.abs, floor: Math.floor, ceiling: Math.ceil, sqrt: Math.sqrt, sin: x => Math.sin(x * DG), cos: x => Math.cos(x * DG), tan: x => Math.tan(x * DG), asin: x => Math.asin(x) / DG, acos: x => Math.acos(x) / DG, atan: x => Math.atan(x) / DG, ln: Math.log, log: x => Math.log(x) / Math.LN10 /* v15.70.11 (Breaking G-Warp ep. 3): Scratch's own formula - log of 1000 is 2.9999999999999996 there, not 3 */, 'e ^': Math.exp, '10 ^': x => Math.pow(10, x) };
-      FN.timer = () => (performance.now() - (E.timerStarted || performance.now())) / 1000;
+      FN.timer = () => { const n = E.clockNow ? E.clockNow() : performance.now(); return (n - (E.timerStarted || n)) / 1000; };
       FN.parameter = (th, nd) => { const nm = nd.name || 'arg1', cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom' && f.locals && hasO.call(f.locals, nm)) return f.locals[nm]; } return 0; };
       FN.mouse_x = () => E.mouse?.x ?? 0; FN.mouse_y = () => E.mouse?.y ?? 0;
       FN.key_pressed = (th, nd) => window.GW.isKeyDown(nd.key || 'space');
@@ -16319,7 +16328,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     get runtimeOptions() { return { maxClones: E.cloneLimit || 300, miscLimits: !GW.miscLimitsOff?.(), fencing: GW.__projectFence !== false }; },
     setRuntimeOptions(o) { if (o?.maxClones != null) E.cloneLimit = Number(o.maxClones) || 300; if (o?.fencing != null) GW.__projectFence = o.fencing ? undefined : false; if (o?.miscLimits != null) GW.__projectMiscLimits = o.miscLimits ? undefined : false; },
     setFramerate(n) { window.GW_SETTINGS?.setProjectFps?.(n); }, setInterpolation(on) { window.GW_SETTINGS?.setProjectSmooth?.(!!on); }, setStageSize(w, h) { health()?.note?.('stage-size', `The project asks for a ${w}×${h} stage. G-Warp keeps 480×360 for now.`); },
-    ioDevices: { mouse: mouseDev, keyboard: keyboardDev, clock: { projectTimer: { timeElapsed: () => performance.now() - (E.timerStarted || 0) } }, userData: { getUsername: () => '' }, cloud: { requestUpdateVariable(name, value) { try { window.GW_CLOUD?.queue?.(name, value); } catch {} } }, video: { enableVideo: () => Promise.resolve(null), disableVideo() {} } },
+    ioDevices: { mouse: mouseDev, keyboard: keyboardDev, clock: { projectTimer: { timeElapsed: () => (E.clockNow ? E.clockNow() : performance.now()) - (E.timerStarted || 0) } }, userData: { getUsername: () => '' }, cloud: { requestUpdateVariable(name, value) { try { window.GW_CLOUD?.queue?.(name, value); } catch {} } }, video: { enableVideo: () => Promise.resolve(null), disableVideo() {} } },
     audioEngine: { get audioContext() { return audioCtx(); }, get inputNode() { return audioCtx().destination; } },
     getTargetById: id => (id === 'gw-stage' ? stageTarget() : (E.sprites.find(s => s.__gwid === id) ? targetFor(E.sprites.find(s => s.__gwid === id)) : null)),
     getSpriteTargetByName: n => { const s = E.sprites.find(x => !x.isClone && !x.stageProxy && x.name === n); return s ? targetFor(s) : null; },
