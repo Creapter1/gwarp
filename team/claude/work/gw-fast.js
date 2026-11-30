@@ -136,6 +136,8 @@
   const shadow = p => { if (p.__gwSh || window.GW_FAST_SHADOW === false) return; p.__gwSh = 1; const live = el => { const pa = el.parentNode; return !!pa && pa.nodeType === 1 && pa.hasAttribute('data-expr') && el.hasAttribute('data-slot-proxy'); };
     Object.defineProperty(p, 'value', { configurable: true, get() { return live(this) && this.__gwv !== undefined ? this.__gwv : IV.get.call(this); }, set(v) { if (live(this)) this.__gwv = String(v); else { this.__gwv = undefined; IV.set.call(this, v); } } }); };
   rt.pre = (th, b, vals) => { const parts = GW.ownParts(b).cmd, lit = new Set(); for (let k = 0; k < parts.length; k++) { const p = parts[k][1]; if (!p || vals[k] === undefined) continue; const sv = String(vals[k] ?? ''); lit.add(sv); if (!p.__gwSh) shadow(p); if (p.__gwSh) p.__gwv = sv; else if (p.__gwv !== sv || p.value !== sv) { p.__gwv = sv; p.value = sv; } } th.__gwSynced = b; th.__gwLit = lit; };
+  let gxM = null, gxP = null; // GW.__fastMove and GW.__penFollow, looked up once
+  rt.gx = (th, k, a, b) => { const s = th.sprite; if (!s) return; if (s.visible !== false) GW.__redraw = true; if (gxM === null) { gxM = GW.__fastMove; gxP = GW.__penFollow; } gxM(s, k, a, b); if (s.__pen) gxP(s); };
   rt.fv = (th, b, t) => { b.__thread = th; try { return GW.__fastVar(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
   rt.fl = (th, b, t) => { b.__thread = th; try { return GW.__fastList(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
   const PURE = { literal: 1, get_var: 1, op_add: 1, op_sub: 1, op_mul: 1, op_div: 1, op_mod: 1, op_gt: 1, op_lt: 1, op_eq: 1, op_and: 1, op_or: 1, op_not: 1, op_join: 1, op_round: 1, list_item: 1, list_length: 1, op_mathop: 1, parameter: 1, op_length: 1, op_letter: 1, timer: 1, days_since_2000: 1 };
@@ -276,6 +278,14 @@
       w2(n, t) { const o = this.wt.get(n); this.wt.set(n, o === undefined ? t : o === t ? t : (o === 'n' || o === 'N') && (t === 'n' || t === 'N') ? 'N' : 'x'); },
       uv(n, k, B, w) { const o = this.v.get(n); if (o) o.w = o.w || w; else this.v.set(n, { k, B, w }); return 'H' + k.slice(1); },
       ul(n, k, B, w) { const o = this.l.get(n); if (o) o.w = o.w || w; else this.l.set(n, { k, B, w }); return 'HA' + k.slice(1); } });
+    // the worked-out numbers of a go to x y / set x / set y / change x / change y block, or null when they cannot be made into code
+    const MOVES = { goto_xy: 0, set_x: 1, set_y: 2, change_x: 3, change_y: 4 };
+    function moveVals(b, MV) {
+      if (window.GW_FAST_MOVE === false || !GW.__fastMove || !GW.__penFollow || !GW.ownParts || b.dataset.gw9MenuExpr) return null;
+      const parts = GW.ownParts(b).cmd, GV = window.Engine && window.Engine.variables; if (parts.length !== (MV === 0 ? 2 : 1)) return null;
+      const vals = parts.map(([slot, inp]) => { if (slot && slot.getAttribute('data-expr')) return slotEx(b, slot); const el = inp || (slot && slot.querySelector('.block-input')); if (!el) return null; const st = String(el.value ?? '').trim(), x = Number(st); return st !== '' && x === x && !(GV && hasOwn.call(GV, st)) ? V(NL(x), 'n', x) : null; });
+      return vals.every(x => x !== null) ? vals : null;
+    }
     function hbody(c) { const ks = c ? R.kids(c) : []; let s = ''; for (const k of ks) { const x = hstmt(k); if (x === null) { if (window.GW_FAST_DEBUG) console.log('[hot] stmt no', k.dataset.type); return null; } s += x; } return s; }
     function hstmt(b) {
       const t = b.dataset.type || '';
@@ -287,6 +297,8 @@
         const c = hbody(R.elseBody(b)); return c === null ? null : `if(${B_(x)}){${a}}else{${c}}`;
       }
       const isVar = t === 'set_var' || t === 'change_var', isList = t === 'list_add' || t === 'list_replace' || t === 'list_delete' || t === 'list_insert';
+      /* 30 Nov: a move block may sit in a hot loop, but only inside run without screen refresh (outside it a move asks for a redraw and the loop has to pause after that pass) */
+      if (MOVES[t] !== undefined) { const vals = moveVals(b, MOVES[t]); if (!vals) return null; HOT.mv = true; return `rt.gx(th,${MOVES[t]},${N_(vals[0])},${vals[1] ? N_(vals[1]) : '0'});`; }
       if (!isVar && !isList) return null;
       let m; try { m = madeVals(b, t, isVar); } catch (e) { if (window.GW_FAST_DEBUG) console.log('[hot] madeVals threw', String(e && e.stack || e).slice(0, 300)); throw e; } if (!m) { if (window.GW_FAST_DEBUG) console.log('[hot] madeVals null'); return null; } const { vals, nm } = m;
       if (isVar) { const k = REF.v(nm), B = CA.get(nm); if (!B) { if (window.GW_FAST_DEBUG) console.log('[hot] no bit', nm, [...CA.keys()].join('|')); return null; } const h = HOT.uv(nm, k, B, true), x = vals[0];
@@ -333,6 +345,7 @@
       for (const [n, o] of H.l) { const k = o.k.slice(1), a = 'A' + k; pre.push(o.w ? `if(!(lm&${o.B})||${a}===EMPTY){${a}=LG(${o.k},${S(n)});lm|=${o.B};}` : `if(!(lm&${o.B})){${a}=LA(${o.k},${S(n)});lm|=${o.B};}`);
         st.push(`a${k}:null`); cs.push(`HA${k}=o.a${k}`); put.push(`o.a${k}=${a};`); if (o.w) lw = true; }
       for (const m of H.x) { st.push(`${m}:null`); cs.push(`${m}=o.${m}`); put.push(`o.${m}=${m};`); }
+      if (H.mv) cond.push('W');
       const UP = 'if(o.w?rt.hot():rt.soloUp())break;';
       const loop = kind === 'r' ? `${hb}if(--n<=0)r=0;else for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}`
         : `${hb}if(${hc})r=1;else L:for(;;){for(let c=4096;c>0;c--){${hb2}if(${hc2}){r=1;break L;}}${UP}}`;
@@ -365,6 +378,10 @@
       const old = `{const d=th.callStack.length;${preSrc}${FLc}while(!rt.run(th,${e}))${Y}okT=okT&&G.__typeEp===${TE};if(th.finished)${RET}` +
         `if(th.callStack.length>d){while(rt.drain(th,d))${Y}if(th.finished)${RET}RS();}else if(th.callStack.length<d)${RET}` +
         (t === 'wait' ? `${Y}}` : `if((th.waitUntil||th.waitCondition||th.waitBroadcast||th.motionTween)&&rt.waiting(th))${Y}${TICK}}`);
+      /* 30 Nov (Claude, speed): go to x y / set x / set y / change x / change y as made code: the worked-out numbers go straight to the
+         sprite (same fence, pen line and redraw rule as the go-between). Typed numbers are kept while nobody types (okT). Off: window.GW_FAST_MOVE = false */
+      { const MV = MOVES[t], vals = MV === undefined ? null : moveVals(b, MV);
+        if (vals) { stats.madeBlocks++; return `if(okT){th.__gwLast=${e};rt.gx(th,${MV},${N_(vals[0])},${vals[1] ? N_(vals[1]) : '0'});${TICK}}else${old}`; } }
       const isVar = t === 'set_var' || t === 'change_var', isList = t === 'list_add' || t === 'list_replace' || t === 'list_delete' || t === 'list_insert';
       const slow = isVar && GW.__fastVar ? `{let r;${FLc}while((r=rt.fv(th,${e},${S(t)}))===0)${Y}if(r===1){${TICK}}else${old}}`
         : isList && GW.__fastList ? `{let r;${FLc}while((r=rt.fl(th,${e},${S(t)}))===0)${Y}if(r===1){${TICK}}else${old}}` : old;
@@ -445,5 +462,5 @@
   // during the click out of date)
   let premakeDue = false;
   addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
-  window.GW_FAST = { version: '2.4', start, drive, stats, on, expr, premake };
+  window.GW_FAST = { version: '2.5', start, drive, stats, on, expr, premake };
 })();

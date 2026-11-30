@@ -1,0 +1,8 @@
+const H=require('/home/claude/gwt/h.js');const fs=require('fs');(async()=>{const D={};
+for(const [name,app] of [['base','/home/claude/base/app.html'],['new','/home/claude/rel/app.html']]){H.APP=app;const t=await H.start('/tmp/mv_'+name);const p=t.p;await p.waitForTimeout(1500);await p.mouse.click(700,500);await t.openProject(process.argv[2]);
+ await p.click('#greenFlagBtn');for(let i=0;i<80;i++){await p.waitForTimeout(500);if(await p.evaluate(()=>Engine.variables.zz_done==='yes'))break;}await p.waitForTimeout(800);
+ D[name]=await p.evaluate(()=>{const c=document.getElementById('penCanvas');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let ink=0;for(let i=3;i<d.length;i+=4)if(d[i])ink++;return {out:(Engine.lists.out||[]).map(String),done:Engine.variables.zz_done,w:c.width,h:c.height,ink,px:Array.from(d),fast:window.GW_FAST&&{made:GW_FAST.stats.madeBlocks,fell:GW_FAST.stats.fellBack,err:String(GW_FAST.stats.lastError||'')}}});
+ await t.shot('end');console.log(name,'done',D[name].done,'out',D[name].out.length,'pen',D[name].w+'x'+D[name].h,'ink',D[name].ink,JSON.stringify(D[name].fast),'errors',t.log.filter(l=>l.kind==='ERROR').length);await t.end();}
+const a=D.base.out,b=D.new.out;let bad=0;for(let i=0;i<Math.max(a.length,b.length);i++)if(a[i]!==b[i]){if(bad++<12)console.log('  out',i,'base',a[i],'new',b[i]);}
+let n=0,big=0;for(let i=0;i<D.base.px.length;i+=4){let m=0;for(let k=0;k<4;k++)m=Math.max(m,Math.abs(D.base.px[i+k]-D.new.px[i+k]));if(m){n++;if(m>48)big++;}}
+console.log('positions different:',bad,'of',a.length,'| pen pixels different:',n,'(big:',big+')');fs.writeFileSync('/tmp/mv_out.json',JSON.stringify(a));})();

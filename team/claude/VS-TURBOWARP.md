@@ -542,3 +542,57 @@ What made the difference (gw-fast.js stage 2.4, app.html timer):
 - Scratch's timer: the timer now moves once per frame like Scratch's (it read the live clock, which costs about 0.2 microseconds a read here).
 - Smaller things: mod by a plain positive number without a division, the length of a join without making the text, the length of a number's
   text without making it, letter / maths / compares on known numbers, days since 2000 as made code, My Block code written when a run starts.
+
+## Table 5 - 30 Nov 2026 ~04:30 US Eastern, G-Warp stage 2.5 (owner chat, lane A mission "win Pen and Lists"). In work/, NOT on the PC or the website yet.
+
+Same fair test as Table 4 (`tools/tw/fair2.js` on bench40.sb3: one page per engine, warm-up, 7 runs, engines take turns, middle value; Turbo off,
+30 FPS; plain loops and clones with `fair.js` on bench.sb3, fresh pages, 3 runs). Seconds, lower is better.
+
+| Test | TurboWarp | G-Warp 2.4 (same machine, today) | G-Warp 2.5 | Winner |
+|---|---|---|---|---|
+| Count loop | 0.005 | 0.006 | 0.004 | **G-Warp** |
+| Maths | 0.087 | 0.081 | 0.090 | same (3 of 4 runs of the table today went to G-Warp, this one to TurboWarp) |
+| Lists | 0.031 | 0.089 | 0.047 | TurboWarp |
+| If / compare | 0.012 | 0.010 | 0.008 | **G-Warp** |
+| Pen | 0.036 | 1.755 | 0.025 | **G-Warp** (was 50 times behind) |
+| Text | 0.042 | 0.021 | 0.020 | **G-Warp** |
+| Plain loop turns in 2 s (higher is better) | 14.3 million | - | 80.2 million | **G-Warp** |
+| Clone frames in 3 s (higher is better) | 76 | - | 81 | same |
+
+Every run of the last table (TurboWarp / G-Warp): count 0.050 0.004 0.008 0.004 0.005 0.005 0.004 / 0.004 0.007 0.020 0.005 0.003 0.003 0.004;
+maths 0.167 0.078 0.080 0.087 0.098 0.090 0.076 / 0.075 0.079 0.128 0.098 0.100 0.069 0.090; lists 0.054 0.029 0.040 0.029 0.031 0.037 0.023 /
+0.047 0.056 0.133 0.093 0.041 0.034 0.035; if 0.017 0.013 0.008 0.012 0.011 0.012 0.008 / 0.011 0.011 0.012 0.008 0.007 0.005 0.005;
+pen 0.036 0.039 0.031 0.034 0.039 0.037 0.026 / 0.038 0.025 0.024 0.025 0.042 0.024 0.025; text 0.048 0.048 0.030 0.042 0.034 0.047 0.034 /
+0.020 0.019 0.020 0.023 0.020 0.013 0.013. Two earlier 7-run tables today gave pen 0.031 / 0.033 (before the number buffer) and 0.032 / 0.025.
+
+What was wrong with Pen (found with a profile of a pen-only project, `tools/gwt/mkpen40.py`):
+1. `Pen.ctx()` asked the canvas for its context through the wrapped `getContext`, which draws the waiting lines first. So every line was its
+   own stroke: the 26 Nov "collect lines, one stroke" never collected anything. Fixed: the pen's own drawing takes the kept context.
+2. A go to x y went through the go-between: values written as text into the block's hidden boxes, 5 wrapper layers, the sprite measured again
+   for the fence (`GW.spriteBounds`), the colour text built again, `getElementById` twice. About 3 millionths of a second per move.
+   Now: go to x y / set x / set y / change x / change y are made code (`rt.gx` -> `GW.__fastMove`), the fence box is measured once per costume /
+   size / direction / rotation style (`fenceFast`), the pen colour text is kept until the colour changes, the pen canvas is looked up once per
+   frame, the waiting lines sit in one kept number buffer, and a move block may sit in a hot loop inside run without screen refresh.
+3. With 1 and 2 the 160,000 lines no longer reach the 0.5 s limit of run without screen refresh in the middle of the test, so the drawing
+   itself (2.7 - 3 s on this machine's software graphics, TurboWarp: "over 2 s") happens at the end of the frame, as TurboWarp's does.
+   The row measures script time for both engines; on a PC with a graphics card the drawing is milliseconds for both.
+
+Honest notes:
+- Lists is still TurboWarp's (about 1.3 - 1.5 times). Two small tries (ready-made number texts, a shorter item read) did not help and were
+  taken out. The real cause stays: G-Warp keeps list items as text. Keeping numbers as numbers (like Scratch) needs a check of every reader
+  of a list (monitors, contains, save, the old evaluator) - the next job.
+- Maths, count and if are a few milliseconds apart: middle values hold, single runs go either way.
+- bench40's own plain-loop number is now broken for G-Warp too (1.000): the 3 s drawing frame after the pen test makes the timer jump, the
+  same thing Table 4 noted for TurboWarp. The plain-loop row comes from bench.sb3 on fresh pages, as before.
+- Same answers: t_par 0 / 53 and t_par2 0 / 28 failures; referee (real Scratch) par 58/60, par2 40/40, probe 72/72, mini 22/22, nat 15/15,
+  join 19/19, stop 17/17, ep 19/19, par3 157/159, par4 and the lane C zoo (motion 40/41, ctrl 37/37, order 75/76, proc 32/34, quirk 44/46,
+  waitu 35/35, lay8 37/38, vol 38/39): every count and every differing line the same as stage 2.4 on the same machine. The 53-check exam
+  (team/claude/bench/exam.sb3): 53 / 53.
+- New test `tools/gwt/mkmove.py` + `cmpmv.js` (500 recorded positions: 16 targets x 5 size / direction / rotation settings, set / change,
+  text, Infinity, NaN, 1e308, in and outside run without screen refresh, a hot loop; then a pen picture with sizes 1 - 10, dots, a stamp,
+  see-through lines and a clear): against stage 2.4, 490 positions the same and 10 different, all the same case: go to x (5 > 3) y (3 > 5)
+  gave 0,0 and now gives 1,0. Real Scratch gives 1,0 (referee: 16 / 16 the same), so this is a fix. Pen picture: 0 pixels different.
+- One real picture change: on pen.sb3, 14 pixels (of 22,113 inked) at the 4 corners of a size-3 square are a little lighter. Lines of one
+  colour and size are now really drawn with one stroke, so where two of them overlap the soft edge is painted once, not twice. Against real
+  Scratch's picture both builds differ in the same 5,673 pixels (edge smoothing), total difference 75,864 before and 76,076 now.
+- Switches: `window.GW_FAST_MOVE = false` (moves through the go-between again), `window.GW_PEN_BATCH = false` (as before).
