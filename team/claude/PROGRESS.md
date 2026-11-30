@@ -95,6 +95,13 @@ In `/home/claude/gwt` (each prints its own result line):
 - Speed: `cd /home/claude/ref && node bench.js` and `TAPS=8 node fps.js /home/claude/priv/gh.sb3 12000`.
 - Project zoo for the "done" rule: small (mini, nat, c7), normal (par*, probe, pen, snd), huge (big.sb3 7,200 blocks, vars2500.sb3), every block kind (t_book2 builds one from the whole palette), the owner's game. Add real Scratch projects when the owner gives some.
 
+**30 Nov ~13:30 (owner chat session, lane A): STAGE 2.8 in work/ (app.html: 6 lines, the call-wire spark; gw-fast.js; GW_FAST.version 2.8). NOT on the PC, NOT on the website.**
+Owner 12:21: "beat them on everything, 2.5 - 3 ms ahead is good". Fair test: all 6 rows G-Warp by 2 - 16 ms. Lists alone: tie (list
+adding ahead, read + replace 0.008 -> 0.005, TurboWarp 0.004 - 0.005). First green flag on a fresh page: from 1 - 4 ms behind to a tie /
+1 - 2 ms behind (the call-wire spark was measured inside the first My Block call). See VS-TURBOWARP.md Table 8.
+Before shipping: run A.sh / B.sh on 2.8 (they ran on 2.7). Next for "beat everything": My Blocks that cannot be written in place (plain
+function instead of a generator; keep the variable holders between calls), then read + replace and the first run.
+
 **30 Nov ~12:10 (owner chat session, lane A): STAGE 2.7 in work/ (gw-fast.js only; GW_FAST.version 2.7). NOT on the PC, NOT on the website.**
 Found the biggest gap, outside the fair test: a My Block call cost 1.5 - 2 millionths of a second (200,000 calls: 0.3 - 0.5 s, TurboWarp
 0.001). Now written in place inside hot loops (with inputs too): 0.000 - 0.001 s, tied. Normal calls keep what the first call found.

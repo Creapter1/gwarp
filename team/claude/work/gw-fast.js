@@ -184,7 +184,7 @@
       const kx = KN(x), ky = KN(y);
       /* 29 Nov: a number that may be NaN against a plain number: NaN is compared as the text "NaN" in Scratch, so its answer is worked out
          now (G9.fastK.cmp, the same compare) and the check becomes one line with no call */
-      if (ky !== undefined && kx === undefined && x.t === 'N' && window.GW_FAST_NCMP !== false) { const r = window.GW9.fastK.cmp(NaN, ky), nan = op === '>' ? r > 0 : op === '<' ? r < 0 : r === 0; return V(`${op === '>' ? 'gtN' : op === '<' ? 'ltN' : 'eqN'}(${x.c},${NL(ky)},${nan})`, 'b'); }
+      if (ky !== undefined && kx === undefined && x.t === 'N' && window.GW_FAST_NCMP !== false) { const r = window.GW9.fastK.cmp(NaN, ky), nan = op === '>' ? r > 0 : op === '<' ? r < 0 : r === 0; return V(INL() ? `((_t=${x.c})===_t?_t${op === '>' ? '>' : op === '<' ? '<' : '==='}${NL(ky)}:${nan})` : `${op === '>' ? 'gtN' : op === '<' ? 'ltN' : 'eqN'}(${x.c},${NL(ky)},${nan})`, 'b'); }
       if (ky !== undefined && kx === undefined) return x.t === 'n' ? V(`(${x.c}${op}${NL(ky)})`, 'b') : V(`${op === '>' ? 'gtc' : op === '<' ? 'ltc' : 'eqc'}(${x.c},${NL(ky)})`, 'b');
       if (kx !== undefined && ky === undefined) return y.t === 'n' ? V(`(${NL(kx)}${op}${y.c})`, 'b') : V(`${op === '>' ? 'ltc' : op === '<' ? 'gtc' : 'eqc'}(${y.c},${NL(kx)})`, 'b');
       return V(`(cmp(${x.c},${y.c})${op === '===' ? '===' : op}0)`, 'b');
@@ -209,7 +209,8 @@
       case 'op_not': return one(x => V(`(!${B_(x)})`, 'b'));
       case 'op_join': return two((x, y) => V(`(${S_(x)}+${S_(y)})`, 's'));
       case 'op_round': return one(x => V(`Math.round(${N_(x)})`, 'n'));
-      case 'op_mathop': return one(x => { const F1 = { sin: ['R10(Math.sin(N0(X)*DG))', 'N'], cos: ['R10(Math.cos(N0(X)*DG))', 'N'], abs: ['Math.abs(N0(X))', 'n'], floor: ['Math.floor(N0(X))', 'n'], ceiling: ['Math.ceil(N0(X))', 'n'], sqrt: ['Math.sqrt(N0(X))', 'N'] }[nd.op]; return F1 && window.GW_FAST_MATHOP !== false ? V(x.t === 'n' || x.t === 'N' ? F1[0].replace('N0(X)', () => `(${x.c}||0)`) : F1[0].replace('X', () => x.c), F1[1]) : V(`mathop(${x.c},${S(nd.op)})`, 'a'); });
+      case 'op_mathop': return one(x => { const F1 = { sin: ['R10(Math.sin(N0(X)*DG))', 'N'], cos: ['R10(Math.cos(N0(X)*DG))', 'N'], abs: ['Math.abs(N0(X))', 'n'], floor: ['Math.floor(N0(X))', 'n'], ceiling: ['Math.ceil(N0(X))', 'n'], sqrt: ['Math.sqrt(N0(X))', 'N'] }[nd.op]; const R1 = c => (INL() && c.startsWith('R10(') ? `((_t=${c.slice(4, -1)})-_t===0?Math.round(_t*1e10)/1e10:_t)` : c);   // in a hot loop the rounding is written in place
+        return F1 && window.GW_FAST_MATHOP !== false ? V(R1(x.t === 'n' || x.t === 'N' ? F1[0].replace('N0(X)', () => `(${x.c}||0)`) : F1[0].replace('X', () => x.c)), F1[1]) : V(`mathop(${x.c},${S(nd.op)})`, 'a'); });
       /* 29 Nov: the length of a join is the sum of the two lengths (a word in the block has a known length): no new text is made */
       case 'op_length': { const j = nd.args && nd.args[0]; if (j && j.type === 'op_join' && window.GW9.fastFN0 && window.GW9.fastFN.op_join === window.GW9.fastFN0.op_join && window.GW_FAST_JOINLEN !== false) { const p = ex(j.args && j.args[0]), q = ex(j.args && j.args[1]); if (p !== null && q !== null) { const L = e => (e.k !== undefined ? String(String(e.k).length) : (e.t === 'n' || e.t === 'N') && window.GW_FAST_NLEN !== false ? `nlen(${e.c})` : `${S_(e)}.length`); return V(`(${L(p)}+${L(q)})`, 'n'); } } return one(x => V((x.t === 'n' || x.t === 'N') && x.k === undefined && window.GW_FAST_NLEN !== false ? `nlen(${x.c})` : `${S_(x)}.length`, 'n')); }
       // a position known to be a number: no text-to-number step (nz: NaN is 0, like the old nf); the same letter as before
@@ -219,7 +220,10 @@
         /* .nc = the same item already as a number, for when a number is wanted: a number in the list stays a plain number all the way
            (no detour through "number or text"). Off: window.GW_LIST_NC = false */
         const v = V(`((_t=Math.floor(${i.c}))>=1&&_t<=${A}.length?(${A}[_t-1]??""):"")`, 'a');
-        if (window.GW_LIST_NC !== false) v.nc = `((_t=Math.floor(${i.c}))>=1&&_t<=${A}.length?((_t=+(${A}[_t-1]??""))===_t?_t:0):0)`;   // +x is Number(x) for the numbers and text a list holds
+        if (window.GW_LIST_NC !== false) { v.nc = `((_t=Math.floor(${i.c}))>=1&&_t<=${A}.length?((_t=+(${A}[_t-1]??""))===_t?_t:0):0)`;   // +x is Number(x) for the numbers and text a list holds
+          /* a position that is a plain local: one check says "a whole number, 0 or more, inside the list" (k>>>0===k), then the item is read
+             straight; anything else (a fraction, NaN, past the end) takes the full rule above. Off: window.GW_LIST_POS = false */
+          if (window.GW_LIST_POS !== false && /^(H|IP)\d+$/.test(i.c)) { v.ncSlow = v.nc; v.nc = `(((_k=${i.c}-1)>>>0)===_k&&_k<${A}.length?((_t=+(${A}[_k]??""))===_t?_t:0):${v.ncSlow})`; } }
         return v; }
       case 'timer': return V('tmr()', 'n');
       // 29 Nov: the same sum as the old evaluator (app.html, case 'days_since_2000'); 946684800000 = Date.UTC(2000, 0, 1)
@@ -364,7 +368,14 @@
          Infinity, NaN and -0 stay text too, so saving and undo (JSON) keep them. Off: window.GW_LIST_NUM = false */
       const LV_ = x => (x.k !== undefined || x.t === 's' || window.GW_LIST_NUM === false ? S_(x) : INL() ? (x.t === 'n' || x.t === 'N' ? `((_t=${x.c})-_t===0&&(_t!==0||1/_t>0)?_t:String(_t))` : `(typeof(_t=${x.c})==="number"&&_t-_t===0&&(_t!==0||1/_t>0)?_t:String(_t))`) : `lv(${x.c})`);
       if (t === 'list_replace' && vals[0].k === undefined && (vals[0].t === 'n' || vals[0].t === 'N')) { const v = vals[1], st = INL() && v.k === undefined && (v.t === 'n' || v.t === 'N') && window.GW_LIST_NUM !== false;   // a number: two plain stores, not one "number or text" value
-        return st ? `{const k=Math.floor(${vals[0].c});if(k>=1&&k<=${a}.length){const kv=${v.c};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k-1]=kv;else ${a}[k-1]=String(kv);}}` : `{const k=Math.floor(${vals[0].c});if(k>=1&&k<=${a}.length)${a}[k-1]=${LV_(vals[1])};}`; }
+        /* replace item i with (something made of item i of the same list): inside the range check the position is already known, so the
+           item is read straight (i is a plain local, nothing in between can change it). Off: window.GW_LIST_SAMEPOS = false */
+        const ic = vals[0].c, simple = /^(H|IP)\d+$/.test(ic);
+        if (st && simple && window.GW_LIST_POS !== false && window.GW_LIST_NC !== false) {
+          const slowNc = `((_t=Math.floor(${ic}))>=1&&_t<=${a}.length?((_t=+(${a}[_t-1]??""))===_t?_t:0):0)`, fastNc = `(((_k=${ic}-1)>>>0)===_k&&_k<${a}.length?((_t=+(${a}[_k]??""))===_t?_t:0):${slowNc})`;
+          const vc = window.GW_LIST_SAMEPOS !== false ? v.c.split(fastNc).join(`((_t=+(${a}[k]??""))===_t?_t:0)`) : v.c;   // the same item, inside the range check: read straight
+          return `{const k=${ic}-1;if((k>>>0)===k&&k<${a}.length){const kv=${vc};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k]=kv;else ${a}[k]=String(kv);}else rt.lr(th,${e},${a},${ic},${LV_(v)});}`; }
+        return st ? `{const k=Math.floor(${ic});if(k>=1&&k<=${a}.length){const kv=${v.c};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k-1]=kv;else ${a}[k-1]=String(kv);}}` : `{const k=Math.floor(${ic});if(k>=1&&k<=${a}.length)${a}[k-1]=${LV_(vals[1])};}`; }
       return t === 'list_add' ? `${a}.push(${LV_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${LV_(vals[1])});`
         : t === 'list_delete' ? `rt.ld(th,${e},${a},${ix(vals[0])});` : `rt.li(th,${e},${a},${LV_(vals[0])},${ix(vals[1])});`;
     }
@@ -410,13 +421,13 @@
       /* a counted loop that adds to a list once per pass, and touches that list nowhere else, makes room for all the passes first and
          writes by position (one big block instead of many growing ones); the length is put right on every way out. Off: window.GW_LIST_PRESIZE = false */
       let pz0 = '', pz1 = '';
-      if (kind === 'r' && window.GW_LIST_PRESIZE !== false && !/\brt\./.test(hb2)) for (const [, o] of H.l) { const a = 'HA' + o.k.slice(1), at = hb2.indexOf(a + '.push(');
+      if (kind === 'r' && window.GW_LIST_PRESIZE !== false && !/\brt\.(?!lr\()/.test(hb2)) for (const [, o] of H.l) { const a = 'HA' + o.k.slice(1), at = hb2.indexOf(a + '.push(');
         if (at < 0 || hb2.split(new RegExp(a + '(?!\\d)')).length !== 2) continue; let d = 0; for (let q = 0; q < at; q++) { const ch = hb2[q]; if (ch === '{' || ch === '(') d++; else if (ch === '}' || ch === ')') d--; } if (d !== 0) continue;
         const L = 'P' + a; hb2 = hb2.slice(0, at) + `${a}[${L}++]=(` + hb2.slice(at + a.length + 6); pz0 += `let ${L}=${a}.length;if(n<=8388608)${a}.length=${L}+n;`; pz1 += `${a}.length=${L};`; }
       const loop = kind === 'r' ? (pz0 ? `${hb}if(--n<=0)r=0;else{${pz0}try{for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}}finally{${pz1}}}` : `${hb}if(--n<=0)r=0;else for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}`)
         : `${hb}if(${hc})r=1;else L:for(;;){for(let c=4096;c>0;c--){${hb2}if(${hc2}){r=1;break L;}}${UP}}`;
-      HF.push(`const HO${i}={n:0,r:0,w:false${st.length ? ',' + st.join(',') : ''}};function HF${i}(th,rt,o){let n=o.n,r=2,_t${ld.length ? ',' + ld.join(',') : ''};${cs.length ? 'const ' + cs.join(',') + ';' : ''}` +
-        `${loop}o.n=n;o.r=r;${sv.join('')}}`);
+      HF.push(`const HO${i}={n:0,r:0,w:false${st.length ? ',' + st.join(',') : ''}};const HF${i}=(function HF${i}(th,rt,o){let n=o.n,r=2,_t,_k${ld.length ? ',' + ld.join(',') : ''};${cs.length ? 'const ' + cs.join(',') + ';' : ''}` +
+        `${loop}o.n=n;o.r=r;${sv.join('')}});`);
       return { cond: cond.length ? cond.join('&&') : 'true',
         code: `{th.__gwLast=${ref(kids[0])};${pre.join('')}const o=HO${i};o.n=${kind === 'r' ? v : 0};o.w=W;${put.join('')}HF${i}(th,rt,o);${v}=${kind === 'r' ? 'o.n' : 'o.r'};${get.join('')}${wb ? `dm|=${wb};` : ''}${lw ? 'rt.ml=1;' : ''}}` };
     }
@@ -482,7 +493,7 @@
     const flush = cv.map(n => `if(dm&${CA.get(n)})${VN.get(n)}[${S(n)}]=X${VN.get(n).slice(1)};`).join('');
     const head = `let ${decl};const FL=()=>{${flush ? `if(dm!==0){rt.mv=1;${flush}dm=0;}` : ''}cm=0;lm=0;};const RS=()=>{const ep=G.__wsEpoch;ok=K.ep===ep||rt.chk(K);okT=ok&&G.__typeEp===${TE};W=rt.w(th);rt.nx=rt.ops;` +
       (refs && look ? `if(e0!==ep||s0!==G.__ctxSprite){e0=ep;s0=G.__ctxSprite;${look};}` : '') + '};RS();\n';
-    const src = '"use strict";' + PRE + HF.join('\n') + '\nreturn function*(th,rt){\n' + head + code + '\nFL();}';
+    const src = '"use strict";' + PRE + HF.join('\n') + '\nreturn (function*(th,rt){\n' + head + code + '\nFL();});';   // in brackets: the browser gets it ready when the code is made, not at the first run
     return new Function('E', 'K', src)(E, K);
   }
   // one made function per place (a script's blocks, or the inside of a My Block definition), made again after the code area changed
@@ -522,11 +533,19 @@
       const c = d.querySelector(':scope > .block-c-body'); if (!c) continue; const k = R.kids(c); if (!k.length) continue;
       fnFor(k, c); n++; if (performance.now() - t0 > 60) break;
     }
+    /* 30 Nov: every My Block call on the page gets its kept call (definition, inside, made code) now, so the first call of a run does not
+       have to find them through the page in the middle of the project (that first call took 2 - 6 ms) */
+    if (window.GW_FAST_CALL !== false) try { const G8 = window.GW8, MB = window.GW_V1580_MYBLOCKS, ep = GW.__wsEpoch, te = GW.__typeEp;
+      if (G8 && G8.customDefsAll && G8.customDefs && MB && MB.callInfo) for (const b of document.querySelectorAll('#workspaceCanvas .scratch-block[data-type="call_custom"][data-proc]')) {
+        if (performance.now() - t0 > 80) break; const nm = b.dataset.proc, all = G8.customDefsAll[nm], d = all && all.length === 1 && G8.customDefs[nm] === all[0] ? all[0] : null; if (!d || !d.definition || !d.definition.isConnected) continue;
+        const c = d.definition.querySelector(':scope > .block-c-body'); if (!c || !c.isConnected) continue; const k = R.kids(c);
+        b.__gwFC = { ep, te, name: d.name, c, def: d.definition, params: d.params.slice(), fn: k.length ? fnFor(k, c) : null }; }
+    } catch (e) {}
     stats.premade = n; stats.premakeMs = performance.now() - t0;
   }
   // written when the first script of the run starts (the click itself changes the code area once, which would make code written
   // during the click out of date)
   let premakeDue = false;
   addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
-  window.GW_FAST = { version: '2.7', start, drive, stats, on, expr, premake };
+  window.GW_FAST = { version: '2.8', start, drive, stats, on, expr, premake };
 })();

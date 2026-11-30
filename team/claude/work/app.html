@@ -24527,8 +24527,12 @@ body.gw-calm .gw-pl-w .core{animation:none}
     const fa = window.GW?.__frameAt; if (fa && b.__gwPLf === fa) return; b.__gwPLf = fa; // v15.70.10: a block that runs 1,000 times in one frame lights its wire once, not 1,000 times
     const now = performance.now(); heat.set(b, now); PL.stats.fires++;
     const ws = fromBlock.get(b); if (!ws) return;
-    for (const w of ws) { w.hotAt = now; if (now - (w.sparkAt || 0) > 260) { w.sparkAt = now; spark(w, now); } if (w.to) { const p = toHat.get(w.to); if (p) p.hotAt = now; } }
+    // 30 Nov (speed): the spark is drawn at the next screen frame, not inside the running block (measuring the wire took 1 - 3 ms in the
+    // middle of the first My Block call of a run). Same spark, same frame on screen. Off: window.GW_PL_DEFER = false
+    for (const w of ws) { w.hotAt = now; if (now - (w.sparkAt || 0) > 260) { w.sparkAt = now; if (window.GW_PL_DEFER === false) spark(w, now); else { sparkQ.push(w); if (!sparkRaf) sparkRaf = requestAnimationFrame(sparkFlush); } } if (w.to) { const p = toHat.get(w.to); if (p) p.hotAt = now; } }
   }
+  let sparkQ = [], sparkRaf = 0;
+  function sparkFlush() { sparkRaf = 0; const q = sparkQ, t = performance.now(); sparkQ = []; for (const w of q) { try { spark(w, t); } catch (e) {} } }
   function hatFired(hat) { const p = toHat.get(hat); const now = performance.now(); heat.set(hat, now); PL.stats.hatFires++; if (p) p.hotAt = now; }
   // the runner writes block.__thread just before it runs a block; on the few wire blocks we listen to that write
   function arm(b) {

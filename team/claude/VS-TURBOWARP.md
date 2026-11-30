@@ -693,3 +693,42 @@ Big test (the whole section 5 list, on the 2.7 build):
 - Looked at and not a G-Warp bug: the "Cannot read properties of undefined (reading 'length')" line in the par referee run comes from
   the real-Scratch page of the referee, not from G-Warp.
 - `ref/bench.js` needs a file name now (it stopped with "path undefined"); the speed rows come from fair2 / fair3 instead.
+
+
+## Table 8 - 30 Nov 2026 ~13:30 US Eastern, G-Warp stage 2.8 (owner: "now beat them on everything, by a margin"). In work/ (app.html + gw-fast.js), NOT on the PC or the website yet.
+
+Seconds, lower is better, TurboWarp / G-Warp. Margin = how far G-Warp is ahead.
+
+| Test | TurboWarp | G-Warp 2.8 | Margin |
+|---|---|---|---|
+| Count loop (bench40, 9 runs) | 0.009 | 0.003 | 6 ms |
+| Maths | 0.090 | 0.074 | 16 ms |
+| Lists | 0.027 | 0.020 | 7 ms |
+| If / compare | 0.009 | 0.007 | 2 ms |
+| Pen | 0.025 | 0.022 | 3 ms |
+| Text | 0.029 | 0.017 | 12 ms |
+| Lists alone, 5 repeats (list40, 11 runs) | 0.017 - 0.021 | 0.017 - 0.022 | tie (was TurboWarp by 1 - 3 ms) |
+| - adding 800,000 items (listsplit40) | 0.014 - 0.018 | 0.012 - 0.014 | 2 - 4 ms |
+| - read + replace 800,000 items | 0.004 - 0.005 | 0.005 | tie to 1 ms behind (was 0.008 - 0.009) |
+| First green flag on a fresh page (bench.sb3, 7 runs): count / maths / lists / if / pen / text | 0.001 / 0.005 / 0.003 / 0.002 / 0.009 / 0.002 | 0.001 / 0.007 / 0.004 / 0.002 / 0.008 / 0.003 | tie to 2 ms behind (was 1 - 4 ms behind) |
+
+What changed:
+1. app.html: the spark on a call wire (the lines between a My Block call and its definition) is drawn at the next screen frame, not
+   inside the running block (`GW_PL_DEFER`). Measuring the wire cost 1 - 6 ms in the middle of the first My Block call of every run:
+   this was most of the "first green flag" gap. Same sparks (counted: 6 per run both ways).
+2. Every My Block call on the page gets its kept call when the green flag is pressed (premake), so no first call looks through the page.
+3. Made code is written so the browser prepares it when it is made (functions in brackets), not at first use.
+4. In hot loops the sin / cos rounding and "number compared with a typed number" are written in place (no helper call).
+5. List positions: when the position is a plain local, one check (`k>>>0===k && k<length`) says "whole number inside the list" and
+   the item is read or replaced straight; anything else takes the full rule (`GW_LIST_POS`). "replace item i with (item i ...)" reads
+   the item once the position is known (`GW_LIST_SAMEPOS`). Read + replace loop: 7.7 -> 5.3 ms per 800,000.
+
+Honest notes:
+- Not beaten yet: (a) a My Block call that cannot be written in place, about 1 millionth of a second each against almost nothing;
+  (b) read + replace on lists and the first green flag on a fresh page are ties or up to 1 - 2 ms behind, at a clock that steps in 1 ms.
+- The owner's margin wish (2.5 - 3 ms ahead on every benchmark): reached on count, maths, lists, pen, text and list adding; if / compare
+  is 2 ms ahead; the ties above are not there.
+- Same answers: the whole referee / zoo / move list gives the same counts and lines as stage 2.6 (diffed), callpar 24 / 24, listpar the
+  same output as 2.6, exam 53 / 53, pen.sb3 the same 14 pixels. The app tests of section 5 (undo, save, Book, the owner's game) were run
+  on 2.7, NOT again on 2.8: run A.sh / B.sh before shipping (app.html changed by 6 lines, the spark).
+- `tools/gwt/coldrun.js project.sb3` prints, for the first green flags of a page, each hot loop's time and every engine helper call over 0.15 ms.
