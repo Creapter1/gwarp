@@ -644,3 +644,52 @@ Honest notes:
 - The pre-sized add loop, tested by hand: stopped after 4,096 passes -> length right, no gaps; run again -> finishes with the right last
   items; an error in the middle -> length right, no gaps.
 - `tools/gwt/hotloops.js project.sb3 [flags]` prints the time of every hot loop per green flag and how often scripts were made.
+
+
+## Table 7 - 30 Nov 2026 ~12:10 US Eastern, G-Warp stage 2.7 (owner: "tie or pass; where we are not tied, work on that alone; then a big bug test"). In work/, NOT on the PC or the website yet.
+
+Looking for rows that were not tied found a row the fair test never had, and it was the biggest gap of all: calling a My Block.
+
+| Test (`tools/gwt/mkcalls.py`, `tools/tw/fair3.js`, seconds) | TurboWarp | G-Warp 2.6 | G-Warp 2.7 |
+|---|---|---|---|
+| 200,000 calls of a My Block without inputs, in a loop | 0.000 - 0.001 | 0.30 - 0.39 | 0.000 - 0.001 |
+| 200,000 calls of a My Block with 2 inputs, in a loop | 0.000 - 0.001 | 0.40 - 0.49 | 0.000 - 0.001 |
+| 20,000 calls of two My Blocks (one with an if inside) | 0.000 | 0.07 - 0.10 | 0.000 - 0.001 |
+| 2,000,000 calls, no inputs / 2 inputs (calls100.sb3, 7 runs, middle) | 0.002 / 0.006 | (about 3.5 / 4.3) | 0.003 / 0.005 |
+
+The six timed rows of the fair test on the final 2.7 build (9 runs): count 0.005 / 0.003, maths 0.088 / 0.078, lists 0.028 / 0.021,
+if 0.009 / 0.005, pen 0.030 / 0.023, text 0.027 / 0.013 (TurboWarp / G-Warp): all G-Warp.
+
+What changed (gw-fast.js only):
+1. A My Block call inside a hot loop is written out in place (`GW_FAST_INLINE_CALL`): no call, no frame, no generator. Inputs are worked
+   out once, in order, before the inside (as a real call does); a typed value is used as it is. Only when there is exactly one definition
+   of that name, all of the inside can be hot code, the block does not call itself (4 levels at most), and every input block inside names
+   an input the block really has. Otherwise the call goes the normal way, as before.
+2. Pass 1 of writing a script now also finds the variable names such an inside uses (they were unknown to the calling script).
+3. A normal call keeps what the first call found (definition, inside, made code) on the call block until the code area changes
+   (`GW_FAST_CALL`). The old call asked the page several times per call. Normal calls: 0.34 -> about 0.20 s per 200,000 without inputs.
+
+Honest notes:
+- Not tied yet: a My Block call that cannot be written in place (a loop or a wait inside, a block that calls itself, a call outside a
+  loop) still costs about 1 millionth of a second; TurboWarp's costs almost nothing. Next job: such a block's inside as a plain
+  function, not a generator, when it never has to pause.
+- Lists alone (1 - 3 ms) and the first green flag on a fresh page (1 - 3 ms on count / if, 7 runs: 0.003 vs 0.001, 0.004 vs 0.001) are
+  still TurboWarp's. Cause of the second: every script is made again at the second green flag (the first click changes the code area
+  once), and new code starts cold.
+- New test `tools/gwt/mkcallpar.py` -> callpar.sb3 (16 kinds of call, each in its own loop and mixed: typed inputs like 007 and empty,
+  Infinity, an input that is a variable the block changes, nested calls, the same input name in both, an input name the block does not
+  have, boolean inputs filled and empty, a block that calls itself, a not-warp block, moves, lists, a loop inside; with and without run
+  without screen refresh): 24 / 24 the same as real Scratch, for 2.6 and for 2.7.
+
+Big test (the whole section 5 list, on the 2.7 build):
+- t_par 0 / 53, t_par2 0 / 28, t_thin 14 / 14, t_snap 7 / 7, t_grab OK (0 errors), t_undo OK, t_book2 10 / 10 (203 palette blocks),
+  t_dragms OK, t_book 17 projects + the owner's game OK, save / reopen 19 projects + the game all OK, undo keeps the Book 18 projects +
+  the game all OK.
+- Referee (real Scratch): par 58/60, par2 40/40, probe 72/72, mini 22/22, nat 15/15, join 19/19, stop 17/17, ep 19/19, par3 157/159,
+  par4 as stage 2.4, zoo motion 40/41, ctrl 37/37, order 75/76, proc 32/34, quirk 44/46, waitu 35/35, lay8 37/38, vol 38/39,
+  move 16/16, listpar 30/32, callpar 24/24, exam 53/53. Every count as before.
+- The owner's game reaches gameplay (state = play), no page errors. On it: G-Warp 26.3 steps a second (stage 2.4: 25.3), script time per
+  step 5.3 ms (was 6.6); real Scratch 30.3 and 9.4 ms on this machine (software graphics hold the frame rate down, not the scripts).
+- Looked at and not a G-Warp bug: the "Cannot read properties of undefined (reading 'length')" line in the par referee run comes from
+  the real-Scratch page of the referee, not from G-Warp.
+- `ref/bench.js` needs a file name now (it stopped with "path undefined"); the speed rows come from fair2 / fair3 instead.

@@ -88,7 +88,20 @@
   // how often a repeat block runs; null = not ready yet (28 Nov: was -1, the same as "repeat (-1)", which then never went on: bug 12)
   rt.count = (th, b) => { b.__thread = th; try { return Math.round(window.GW8.coerceNumber(window.GW8.resolveInput(th, b, 0, '0'))); } catch (e) { if (e && e === R.RETRY()) return null; console.warn('[G-Warp fast] repeat', e); return 0; } };
   // a My Block call: 0 = not ready yet, 1 = nothing to run, else the made function of its definition (its frame is on th.callStack)
-  rt.call = (th, b) => { const cs = th.callStack, n = cs.length; b.__thread = th; try { R.callCustom(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast] call', e); return 1; } if (cs.length <= n) return 1; const f = cs[cs.length - 1]; if (f.type !== 'custom' || !f.c) return 2; return fnFor(R.kids(f.c), f.c) || 2; };
+  /* 30 Nov (Claude, speed): a My Block call that is not written in place. The first call of a call block goes the old way (R.callCustom:
+     finds the definition and its inside through the page); what it found is kept on the call block until the code area changes, so the
+     next calls only work out the inputs and push the same frame. Only when there is one definition of that name. Off: window.GW_FAST_CALL = false */
+  rt.call = (th, b) => { const cs = th.callStack, n = cs.length; b.__thread = th;
+    const fc = b.__gwFC;
+    if (fc !== undefined && fc.ep === GW.__wsEpoch && fc.te === GW.__typeEp && n < 120 && window.GW_FAST_CALL !== false) {
+      const locals = {}; if (fc.params.length) { let args; try { args = window.GW_V1580_MYBLOCKS.callInfo(th, b).args; } catch (e) { if (e && e === R.RETRY()) return 0; throw e; } const ps = fc.params; for (let i = 0; i < ps.length; i++) locals[ps[i]] = args[i] ?? ''; }
+      cs.push({ type: 'custom', name: fc.name, c: fc.c, cur: null, i: 0, owner: b, locals, warp: fc.def.getAttribute('data-warp') === 'true', live: true, started: performance.now() });   // taking a definition out changes the code area, so a kept one is still on the page
+      return fc.fn || 2; }
+    try { R.callCustom(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast] call', e); return 1; } if (cs.length <= n) return 1; const f = cs[cs.length - 1]; if (f.type !== 'custom' || !f.c) return 2; const fn = fnFor(R.kids(f.c), f.c);
+    try { const G8 = window.GW8, nm = b.dataset.proc, all = nm && G8 && G8.customDefsAll && G8.customDefsAll[nm], d = all && all.length === 1 && G8.customDefs && G8.customDefs[nm] === all[0] ? all[0] : null;
+      if (d && d.name === f.name && d.definition && d.definition.querySelector(':scope > .block-c-body') === f.c && window.GW_V1580_MYBLOCKS && window.GW_V1580_MYBLOCKS.callInfo && f.live) b.__gwFC = { ep: GW.__wsEpoch, te: GW.__typeEp, name: f.name, c: f.c, def: d.definition, params: d.params.slice(), fn };
+    } catch (e) {}
+    return fn || 2; };
   // frames the old way put on the stack (loop blocks of extensions, ...) are run the old way until they are gone. true = pause now
   rt.drain = (th, floor) => th.__gwLoop(rt.start, performance.now(), floor) !== 0;
 
@@ -179,7 +192,7 @@
     switch (t) {
       case 'literal': { const v = nd.value ?? ''; return typeof v === 'number' ? V(NL(v), v === v ? 'n' : 'N', v) : V(S(v), 's', v); }
       case 'get_var': { const n = nd.name || 'my variable'; return V(REF ? REF.rd(n) : `vg(th,${S(n)})`, (HOT && HOT.ty && HOT.ty.get(n)) || 'a'); }
-      case 'parameter': { const n = nd.name || 'arg1'; return V(REF ? `pr(${REF.p(n)},${S(n)})` : `F.parameter(th,${S({ name: n })})`, 'a'); }
+      case 'parameter': { const n = nd.name || 'arg1'; if (HOT && HOT.pm && HOT.pm.length) { const x = HOT.pm[HOT.pm.length - 1].get(n); return x === undefined ? null : x; } return V(REF ? `pr(${REF.p(n)},${S(n)})` : `F.parameter(th,${S({ name: n })})`, 'a'); }
       /* with one side a plain finite number the answer can never be "not a number" (only inf-inf and 0*inf are), so no check is needed later */
       case 'op_add': return two((x, y) => V(`(${N_(x)}+${N_(y)})`, FIN(x) || FIN(y) ? 'n' : 'N'));
       case 'op_sub': return two((x, y) => V(`(${N_(x)}-${N_(y)})`, FIN(x) || FIN(y) ? 'n' : 'N'));
@@ -298,8 +311,35 @@
       return vals.every(x => x !== null) ? vals : null;
     }
     function hbody(c) { const ks = c ? R.kids(c) : []; let s = ''; for (const k of ks) { const x = hstmt(k); if (x === null) { if (window.GW_FAST_DEBUG) console.log('[hot] stmt no', k.dataset.type); return null; } s += x; } return s; }
+    /* 30 Nov (Claude, speed): a call of a My Block without inputs inside a hot loop is written out in place (the block's own inside, as hot
+       code) when there is exactly one definition of that name and all of its inside can be hot code. No call, no frame, no generator:
+       the old call cost about 1.5 millionths of a second (page lookups for every call). Not for a block that calls itself (4 levels at most).
+       Off: window.GW_FAST_INLINE_CALL = false */
+    function hcall(b) {
+      if (window.GW_FAST_INLINE_CALL === false) return null;
+      const name = b.dataset.proc, G8 = window.GW8; if (!name || !G8) return null;
+      if (!G8.customDefsAll) { try { G8.indexCustomProcedures(); } catch (e) {} }
+      const all = G8.customDefsAll && G8.customDefsAll[name], d = G8.customDefs && G8.customDefs[name];
+      if (!all || all.length !== 1 || all[0] !== d || !d.definition || !d.definition.isConnected) return null;
+      const c = d.definition.querySelector(':scope > .block-c-body'); if (!c) return null;
+      const st = HOT.inl || (HOT.inl = []), pm = HOT.pm || (HOT.pm = []); if (st.length >= 4 || st.includes(d.definition)) return null;
+      /* inputs: worked out once, in order, before the inside runs (as a real call does); a typed value is used as it is, anything else is
+         kept in its own local. Inside, an input block reads that local; an input name the block does not have: no in-place call. */
+      const slots = [...b.querySelectorAll('.gw-input-slot[data-arg-index]')].filter(x => x.closest('.scratch-block') === b).sort((x, y) => x.dataset.argIndex - y.dataset.argIndex);
+      const bind = new Map(); let pre = '';
+      for (let i = 0; i < d.params.length; i++) { const sl = slots[i]; let x;
+        if (!sl) x = V('""', 's', '');
+        else { const nd = window.GW9.slotNode(sl), kind = sl.dataset.slotKind; K.checks.push([sl, sl.getAttribute('data-expr'), b]);   // a value typed into the slot later makes this code out of date
+          if (!nd) x = kind === 'boolean' ? V('false', 'b') : V('""', 's', '');
+          else { try { x = ex(nd); } catch (e) { x = null; } if (x === null || x === undefined || (kind === 'boolean' && x.t !== 'b')) return null; } }
+        if (x.k === undefined && !/^(false|IP\d+)$/.test(x.c)) { const v = 'IP' + (HOT.pc = (HOT.pc || 0) + 1); pre += `const ${v}=${x.c};`; x = V(v, x.t); }
+        bind.set(d.params[i], x); }
+      st.push(d.definition); pm.push(bind); let body = null; try { body = hbody(c); } finally { st.pop(); pm.pop(); }
+      return body === null ? null : `{${pre}${body}}`;
+    }
     function hstmt(b) {
       const t = b.dataset.type || '';
+      if (t === 'call_custom') return hcall(b);
       if (t === 'if' || t === 'if_else') {
         if (b.getAttribute('data-condition')) return null;
         const sl = GW.ownParts(b).bool, x = sl ? slotEx(b, sl) : null; if (x === null) return null;
@@ -340,7 +380,12 @@
        redraw was asked, the same rule as the normal loop's end of a pass). */
     let HF = [];
     function hotLoop(b, kind, v) {
-      if (window.GW_FAST_HOT === false || !REF || !CA) return null;
+      if (window.GW_FAST_HOT === false || !REF) return null;
+      if (!CA) {   // pass 1 (names only): a My Block call inside the loop may be written in place in pass 2, so the names its inside uses are found now
+        const tb = R.thenBody(b);
+        if (tb && window.GW_FAST_CACHE !== false && window.GW_FAST_INLINE_CALL !== false && tb.querySelector('[data-type="call_custom"]')) {
+          CA = { get: () => 1, keys: () => [] }; HOT = hotNew(); try { hbody(tb); } catch (e) {} finally { HOT = null; CA = null; } }
+        return null; }
       const kids = R.kids(R.thenBody(b)); if (!kids.length) return null;
       HOT = hotNew(); let hb = null, hc = null, H = null;
       let hb2 = null, hc2 = null;
@@ -483,5 +528,5 @@
   // during the click out of date)
   let premakeDue = false;
   addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
-  window.GW_FAST = { version: '2.6', start, drive, stats, on, expr, premake };
+  window.GW_FAST = { version: '2.7', start, drive, stats, on, expr, premake };
 })();

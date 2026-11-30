@@ -95,6 +95,14 @@ In `/home/claude/gwt` (each prints its own result line):
 - Speed: `cd /home/claude/ref && node bench.js` and `TAPS=8 node fps.js /home/claude/priv/gh.sb3 12000`.
 - Project zoo for the "done" rule: small (mini, nat, c7), normal (par*, probe, pen, snd), huge (big.sb3 7,200 blocks, vars2500.sb3), every block kind (t_book2 builds one from the whole palette), the owner's game. Add real Scratch projects when the owner gives some.
 
+**30 Nov ~12:10 (owner chat session, lane A): STAGE 2.7 in work/ (gw-fast.js only; GW_FAST.version 2.7). NOT on the PC, NOT on the website.**
+Found the biggest gap, outside the fair test: a My Block call cost 1.5 - 2 millionths of a second (200,000 calls: 0.3 - 0.5 s, TurboWarp
+0.001). Now written in place inside hot loops (with inputs too): 0.000 - 0.001 s, tied. Normal calls keep what the first call found.
+Whole section 5 test list run on 2.7 with the owner's game: all OK, every referee count as before; new tests callpar.sb3 (24 / 24) and
+listpar.sb3. Fair test: all 6 rows G-Warp. See VS-TURBOWARP.md Table 7.
+Still TurboWarp's: My Block calls that cannot be written in place (about 1 millionth of a second each), lists alone (1 - 3 ms), the very
+first green flag on a fresh page (1 - 3 ms). Next: plain-function My Blocks; do not make scripts again at the second green flag.
+
 **30 Nov ~10:00 (owner chat session, lane A): STAGE 2.6 in work/ (gw-fast.js only; GW_FAST.version 2.6). NOT on the PC, NOT on the website.**
 Owner 08:30: "not yet, we need to be tied first". Lists row: numbers stay numbers in hot-loop list writes, pre-sized add loops, straight
 number reads, in-place helpers. Fair test, 3 rounds of 9 runs: all 6 timed rows G-Warp (Lists 0.024 - 0.028 vs 0.030 - 0.038), plain loops
