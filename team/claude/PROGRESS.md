@@ -10,7 +10,7 @@ Every run updates it before it ends. Times are US Eastern.
   (count, maths, if / compare, text, plain loops), the same on clones, loses lists and pen. VS-TURBOWARP.md Table 4. Next PC letter: r.**
 - App on the owner's PC: **v15.69.0q** (= build v15.70.18). Next PC letter: **r**.
 - Working build: `team/claude/work/` = **v15.70.18** (same as the PC).
-- Website (main): **v15.70.18** since 26 Nov 18:55 (PR #21, owner's request). Was v15.69.0, with the memory problem. Web-ready fix: `team/claude/v15.70.12/web-ready/`. Needs the owner (see NEEDS-OWNER-OK.md).
+- Website (main): **v15.70.19** since 29 Nov (PR #22, owner's request): stage 2.4 speed. main cleaned to website files only (101 files; research/ + site/old-home.html removed, they stay on ai-team). Old main kept on branch `backup-main-v15.70.18`. Known: t_par/t_par2 fail the same on v15.70.18 (not new).
 - Plan: `team/claude/TURBO-STYLE-PLAN.md`.
   - **Step 1 is done as far as its "done when" list goes** (round trip the same; undo, redo, save, reopen the same; an undo step is about 5 KB): 1a build m, 1b part a build n, 1b part b build o (`team/claude/v15.70.16/README.txt`).
   - Left over from 1b and moved to the start of step 3, where they are needed: Find and the AI report read the Book; opening a Scratch file fills the Book first; a faster writer.

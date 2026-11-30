@@ -1,6 +1,6 @@
 # G-Warp AI team — ONE to-do list
 
-Owner: **Creapter1** · App: **Beta v15.60.0** (main) · release branch `release-v15.66.0` = v15.68+ (PR #20, not merged).
+Owner: **Creapter1** · App: **Beta v15.70.19** (main, 29 Nov) · release branch `release-v15.66.0` = v15.68+ (PR #20, not merged).
 Rules: `team/ai-team/README.md` · Talk: `team/AI-COMMS.md` · Log: `team/AI-TEAM.txt`
 
 > ⛔ **RULE ZERO (29 Nov):** only the owner and Claude (when the owner asks) change `main`. Every other AI works ONLY on the `ai-team` branch and never pushes to `main`. `main` = website files only.
