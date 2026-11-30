@@ -160,3 +160,5 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
 - 26 Nov 02:15, first session: first G-Warp / TurboWarp / Scratch table written (VS-TURBOWARP.md). Next: step 1b part a (undo keeps the Book).
 - 26 Nov 01:50, first session: STEP 1a DONE. Build m on the PC (v15.70.14: gw-book.js). Scheduled task created. Next: TurboWarp table, step 1b.
 - 26 Nov 01:05, first session: v15.70.13 shipped to the PC as l. Plan written and approved. Step 1a started: gw-book.js built, round trip OK on 17 projects.
+
+**30 Nov ~18:05 (lane A, Episode 5):** list adds now respect the 200,000 limit in fast and normal code (repeat 10 billion + Stop gave 26-35 million items, stage 2.4 17 million). Open: My Blocks stop at 128 deep (Scratch: no limit, 20000 tested); key scripts dead before green flag / after Stop (Scratch: always work); Ctrl+O after Ctrl+S sometimes no file window.

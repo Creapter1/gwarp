@@ -136,7 +136,7 @@
   // list blocks get the list itself; the item is already text. A number position is used as it is (GW.toListIndex would turn it into text first)
   const LX = (v, len, all) => { if (typeof v === 'number') { const k = Math.floor(v); return k >= 1 && k <= len ? k : 0; } return GW.toListIndex(String(v ?? ''), len, all); };
   rt.LG = LG;
-  rt.la = (th, b, a, x) => { th.__gwLast = b; a.push(x); rt.ml = 1; };
+  rt.la = (th, b, a, x) => { th.__gwLast = b; if (a.length < 200000) a.push(x); rt.ml = 1; };   // Episode 5: Scratch's limit, an add to a full list does nothing
   rt.lr = (th, b, a, i, x) => { th.__gwLast = b; const k = LX(i, a.length, false); if (k) a[k - 1] = x; rt.ml = 1; };
   rt.ld = (th, b, a, i) => { th.__gwLast = b; const k = LX(i, a.length, true); if (k === 'ALL') a.length = 0; else if (k) a.splice(k - 1, 1); rt.ml = 1; };
   rt.li = (th, b, a, x, i) => { th.__gwLast = b; const k = LX(i, a.length + 1, false); if (k && k <= 200000) a.splice(k - 1, 0, x); rt.ml = 1; };
@@ -376,7 +376,7 @@
           const vc = window.GW_LIST_SAMEPOS !== false ? v.c.split(fastNc).join(`((_t=+(${a}[k]??""))===_t?_t:0)`) : v.c;   // the same item, inside the range check: read straight
           return `{const k=${ic}-1;if((k>>>0)===k&&k<${a}.length){const kv=${vc};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k]=kv;else ${a}[k]=String(kv);}else rt.lr(th,${e},${a},${ic},${LV_(v)});}`; }
         return st ? `{const k=Math.floor(${ic});if(k>=1&&k<=${a}.length){const kv=${v.c};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k-1]=kv;else ${a}[k-1]=String(kv);}}` : `{const k=Math.floor(${ic});if(k>=1&&k<=${a}.length)${a}[k-1]=${LV_(vals[1])};}`; }
-      return t === 'list_add' ? `${a}.push(${LV_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${LV_(vals[1])});`
+      return t === 'list_add' ? `if(${a}.length<200000)${a}.push(${LV_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${LV_(vals[1])});`
         : t === 'list_delete' ? `rt.ld(th,${e},${a},${ix(vals[0])});` : `rt.li(th,${e},${a},${LV_(vals[0])},${ix(vals[1])});`;
     }
     // the variables a list of blocks surely sets or changes on every way through it (if else: both sides; if: none)
@@ -421,9 +421,9 @@
       /* a counted loop that adds to a list once per pass, and touches that list nowhere else, makes room for all the passes first and
          writes by position (one big block instead of many growing ones); the length is put right on every way out. Off: window.GW_LIST_PRESIZE = false */
       let pz0 = '', pz1 = '';
-      if (kind === 'r' && window.GW_LIST_PRESIZE !== false && !/\brt\.(?!lr\()/.test(hb2)) for (const [, o] of H.l) { const a = 'HA' + o.k.slice(1), at = hb2.indexOf(a + '.push(');
-        if (at < 0 || hb2.split(new RegExp(a + '(?!\\d)')).length !== 2) continue; let d = 0; for (let q = 0; q < at; q++) { const ch = hb2[q]; if (ch === '{' || ch === '(') d++; else if (ch === '}' || ch === ')') d--; } if (d !== 0) continue;
-        const L = 'P' + a; hb2 = hb2.slice(0, at) + `${a}[${L}++]=(` + hb2.slice(at + a.length + 6); pz0 += `let ${L}=${a}.length;if(n<=8388608)${a}.length=${L}+n;`; pz1 += `${a}.length=${L};`; }
+      if (kind === 'r' && window.GW_LIST_PRESIZE !== false && !/\brt\.(?!lr\()/.test(hb2)) for (const [, o] of H.l) { const a = 'HA' + o.k.slice(1), cap = `if(${a}.length<200000)${a}.push(`, at = hb2.indexOf(cap);
+        if (at < 0 || hb2.split(new RegExp(a + '(?!\\d)')).length !== 3) continue; let d = 0; for (let q = 0; q < at; q++) { const ch = hb2[q]; if (ch === '{' || ch === '(') d++; else if (ch === '}' || ch === ')') d--; } if (d !== 0) continue;
+        const L = 'P' + a; hb2 = hb2.slice(0, at) + `${a}[${L}<200000?${L}++:${L}]=(` + hb2.slice(at + cap.length); /* past 200,000 the same spare slot is written again, cut off at the end */ pz0 += `let ${L}=${a}.length;if(n<=8388608)${a}.length=Math.min(${L}+n,200000);`; pz1 += `${a}.length=${L};`; }
       const loop = kind === 'r' ? (pz0 ? `${hb}if(--n<=0)r=0;else{${pz0}try{for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}}finally{${pz1}}}` : `${hb}if(--n<=0)r=0;else for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}`)
         : `${hb}if(${hc})r=1;else L:for(;;){for(let c=4096;c>0;c--){${hb2}if(${hc2}){r=1;break L;}}${UP}}`;
       HF.push(`const HO${i}={n:0,r:0,w:false${st.length ? ',' + st.join(',') : ''}};const HF${i}=(function HF${i}(th,rt,o){let n=o.n,r=2,_t,_k${ld.length ? ',' + ld.join(',') : ''};${cs.length ? 'const ' + cs.join(',') + ';' : ''}` +
