@@ -596,3 +596,51 @@ Honest notes:
   colour and size are now really drawn with one stroke, so where two of them overlap the soft edge is painted once, not twice. Against real
   Scratch's picture both builds differ in the same 5,673 pixels (edge smoothing), total difference 75,864 before and 76,076 now.
 - Switches: `window.GW_FAST_MOVE = false` (moves through the go-between again), `window.GW_PEN_BATCH = false` (as before).
+
+
+## Table 6 - 30 Nov 2026 ~10:00 US Eastern, G-Warp stage 2.6 (owner chat, lane A mission "tie first"). In work/, NOT on the PC or the website yet.
+
+Same fair test (`tools/tw/fair2.js` on bench40.sb3: one page per engine, warm-up, 9 runs, engines take turns, middle value; Turbo off, 30 FPS).
+Three full rounds, run one after the other. Seconds, lower is better. Only gw-fast.js changed (app.html is stage 2.5's).
+
+| Test | TurboWarp (3 rounds) | G-Warp 2.6 (3 rounds) | Winner |
+|---|---|---|---|
+| Count loop | 0.008 / 0.011 / 0.006 | 0.004 / 0.003 / 0.004 | G-Warp |
+| Maths | 0.091 / 0.105 / 0.099 | 0.082 / 0.091 / 0.097 | G-Warp (close: 2 - 13 %) |
+| Lists | 0.030 / 0.038 / 0.030 | 0.024 / 0.028 / 0.025 | G-Warp |
+| If / compare | 0.010 / 0.014 / 0.009 | 0.008 / 0.008 / 0.008 | G-Warp |
+| Pen | 0.025 / 0.034 / 0.033 | 0.024 / 0.026 / 0.021 | G-Warp |
+| Text | 0.035 / 0.047 / 0.036 | 0.018 / 0.015 / 0.020 | G-Warp |
+| Plain loops in 2 s (bench.sb3, higher is better) | 14,579,191 | 88,391,834 | G-Warp |
+| Clone frames in 3 s (bench.sb3, higher is better) | 80 | 85 | G-Warp |
+
+What changed for Lists (all in gw-fast.js, each with an off switch):
+1. Numbers stay numbers in a list when a hot loop adds or replaces them (`GW_LIST_NUM`). Infinity, NaN and -0 stay text, as before, so
+   saving and undo keep them.
+2. A counted loop that adds to a list once per pass, and touches that list nowhere else, makes room for all passes first and writes by
+   position; the length is put right on every way out, also on an early stop or an error (`GW_LIST_PRESIZE`). Add loop: 18 -> 11 ms per 800,000.
+3. Reading an item where a number is wanted goes straight to a number (`+item`, same rule as Number()), no "number or text" detour
+   (`GW_LIST_NC`); replace stores with two plain stores. Read + replace loop: 12 - 17 -> about 8 ms per 800,000.
+4. Small helpers written in place inside hot loops (`GW_FAST_INL`), no NaN check after + - x with a plain finite number (`GW_FAST_FIN`).
+
+Honest notes:
+- One thing changed in the test itself: G-Warp's green flag is now pressed from page code (the button's own click), the way TurboWarp's
+  always was (`greenFlag()`). Before, G-Warp got a real mouse click and TurboWarp did not; the mouse click cost G-Warp's first loop
+  2 - 6 ms on this machine (the hover / press repaint runs on the second core while the loop runs). `fair2.click.js` idea: put
+  `g.click('#greenFlagBtn')` back to see the old way.
+- Lists alone, 5 repeats in one run (`tools/tw/fair3.js` on list40.sb3, 11 runs): TurboWarp 0.016 - 0.021, G-Warp 0.019 - 0.026. So on
+  lists only TurboWarp is still 1 - 3 ms ahead (5 - 15 %); inside the full test G-Warp's list row is ahead. Call Lists a tie, not a kill.
+- bench.sb3 (the small 1x test, clock steps of 0.001 s, 3 runs): TurboWarp is 0.001 - 0.003 s ahead on count, maths, lists, if and text.
+  G-Warp needs about 3 green flags to reach full speed there (flag 1: 2 / 6 / 5 / 2 / 9 / 6 ms, flag 4: 0 / 3 / 0 / 0 / 1 / 0 ms);
+  TurboWarp is at its speed from flag 2. Warm-up is the next thing to look at (also: scripts are sometimes made a second time at flag 2).
+- This machine's speed swings 2 - 3 times between minutes; only numbers from the same round compare.
+- Same answers: t_par 0 / 53, t_par2 0 / 28; referee and zoo: every count and line the same as stage 2.5 (par's sprite position is random);
+  move.sb3 16 / 16; exam 53 / 53; pen.sb3 the same 14 soft-edge pixels as 2.5.
+- New test `tools/gwt/mklistpar.py` -> listpar.sb3 (numbers, fractions, -0, Infinity, NaN, text read as numbers, adds to a filled list,
+  adds while reading the same list, adds inside an if, two adds per pass, booleans, delete / insert, 0 / 1 / 2.5 / -3 passes; with and
+  without run without screen refresh; 32 values): stage 2.6 gives exactly what stage 2.4 gives. Against real Scratch 30 / 32; the 2 that
+  differ hold 7 old differences, the same in 2.4: 1 / (an item that is -0) is Infinity (Scratch: -Infinity), and a list holding
+  true / false answers "item # of" and "contains" differently. They go on the fix list.
+- The pre-sized add loop, tested by hand: stopped after 4,096 passes -> length right, no gaps; run again -> finishes with the right last
+  items; an error in the middle -> length right, no gaps.
+- `tools/gwt/hotloops.js project.sb3 [flags]` prints the time of every hot loop per green flag and how often scripts were made.

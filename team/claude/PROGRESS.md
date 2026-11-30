@@ -95,6 +95,13 @@ In `/home/claude/gwt` (each prints its own result line):
 - Speed: `cd /home/claude/ref && node bench.js` and `TAPS=8 node fps.js /home/claude/priv/gh.sb3 12000`.
 - Project zoo for the "done" rule: small (mini, nat, c7), normal (par*, probe, pen, snd), huge (big.sb3 7,200 blocks, vars2500.sb3), every block kind (t_book2 builds one from the whole palette), the owner's game. Add real Scratch projects when the owner gives some.
 
+**30 Nov ~10:00 (owner chat session, lane A): STAGE 2.6 in work/ (gw-fast.js only; GW_FAST.version 2.6). NOT on the PC, NOT on the website.**
+Owner 08:30: "not yet, we need to be tied first". Lists row: numbers stay numbers in hot-loop list writes, pre-sized add loops, straight
+number reads, in-place helpers. Fair test, 3 rounds of 9 runs: all 6 timed rows G-Warp (Lists 0.024 - 0.028 vs 0.030 - 0.038), plain loops
+and clones G-Warp. Honest: lists-only test still 1 - 3 ms for TurboWarp, small 1x test TurboWarp by 0.001 - 0.003 s (G-Warp warms up
+slower). Both engines now get the green flag from page code. Parity same as 2.5; new list test listpar.sb3. See VS-TURBOWARP.md Table 6.
+Next: owner's OK -> rest of the test list (undo, save / reload, Book, owner's game) -> backup-main -> website. Then warm-up, then the 1 % kill.
+
 **30 Nov ~04:30 (owner chat session, lane A): STAGE 2.5 in work/ (app.html, gw-fast.js; GW_FAST.version 2.5). NOT on the PC, NOT on the website (owner has not asked).**
 Pen row won (0.025 s against TurboWarp 0.036; was 1.755), Lists still lost (0.047 / 0.031), see VS-TURBOWARP.md Table 5 for what changed and every test.
 Next: (1) Lists: keep numbers as numbers in lists (audit every list reader first). (2) Ship 2.5 to the PC / website when the owner asks (full A/B/C test list first; this run did the referee, zoo, par, exam and the new move / pen test, NOT undo / save / Book / the owner's game).

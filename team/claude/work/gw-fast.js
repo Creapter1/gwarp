@@ -151,7 +151,12 @@
   /* a value: { c: JavaScript text, t: kind, k: the value when it is a typed constant }. Kinds: 'n' a number that is never NaN,
      'N' a number that may be NaN, 's' text, 'b' true / false, 'a' anything. null = this tree cannot be made into code. */
   const V = (c, t, k) => ({ c, t, k });
-  const N_ = e => (e.k !== undefined ? NL(numOf(e.k)) : e.t === 'n' ? e.c : e.t === 'N' ? `nz(${e.c})` : e.t === 'b' ? `(+${e.c})` : `num(${e.c})`);
+  /* 30 Nov (Claude, speed): inside a hot loop the small helpers are written out in place (nz, num, modp, lv, item) with one spare
+     variable _t, so a loop that has not been tuned by the browser yet does not pay for 3 to 8 calls per pass. The same sums as the helpers:
+     each written-out piece finishes with _t before the next one uses it. Off: window.GW_FAST_INL = false */
+  const INL = () => HOT !== null && window.GW_FAST_INL !== false;
+  const FIN = (e, nz) => { if (e.k === undefined || window.GW_FAST_FIN === false) return false; const k = numOf(e.k); return k - k === 0 && (!nz || k !== 0); };
+  const N_ = e => (e.k !== undefined ? NL(numOf(e.k)) : e.nc !== undefined ? e.nc : e.t === 'n' ? e.c : e.t === 'N' ? (INL() ? `((_t=${e.c})===_t?_t:0)` : `nz(${e.c})`) : e.t === 'b' ? `(+${e.c})` : INL() ? `(typeof(_t=${e.c})==="number"?(_t===_t?_t:0):num(_t))` : `num(${e.c})`);
   const S_ = e => (e.k !== undefined ? S(String(e.k)) : e.t === 's' ? e.c : `String(${e.c})`);
   const B_ = e => (e.t === 'b' ? e.c : window.GW_BOOL_CAST === false ? `(!!${e.c})` : e.k !== undefined ? String(rt.bool(e.k)) : `bool(${e.c})`);
   // a typed number for a compare: the number, or undefined when the text is not a plain number (then the full Scratch compare is used)
@@ -175,13 +180,14 @@
       case 'literal': { const v = nd.value ?? ''; return typeof v === 'number' ? V(NL(v), v === v ? 'n' : 'N', v) : V(S(v), 's', v); }
       case 'get_var': { const n = nd.name || 'my variable'; return V(REF ? REF.rd(n) : `vg(th,${S(n)})`, (HOT && HOT.ty && HOT.ty.get(n)) || 'a'); }
       case 'parameter': { const n = nd.name || 'arg1'; return V(REF ? `pr(${REF.p(n)},${S(n)})` : `F.parameter(th,${S({ name: n })})`, 'a'); }
-      case 'op_add': return two((x, y) => V(`(${N_(x)}+${N_(y)})`, 'N'));
-      case 'op_sub': return two((x, y) => V(`(${N_(x)}-${N_(y)})`, 'N'));
-      case 'op_mul': return two((x, y) => V(`(${N_(x)}*${N_(y)})`, 'N'));
+      /* with one side a plain finite number the answer can never be "not a number" (only inf-inf and 0*inf are), so no check is needed later */
+      case 'op_add': return two((x, y) => V(`(${N_(x)}+${N_(y)})`, FIN(x) || FIN(y) ? 'n' : 'N'));
+      case 'op_sub': return two((x, y) => V(`(${N_(x)}-${N_(y)})`, FIN(x) || FIN(y) ? 'n' : 'N'));
+      case 'op_mul': return two((x, y) => V(`(${N_(x)}*${N_(y)})`, FIN(x, 1) || FIN(y, 1) ? 'n' : 'N'));
       case 'op_div': return two((x, y) => V(`(${N_(x)}/${N_(y)})`, 'N'));
       // 29 Nov: by a plain positive number (the usual case: mod 3, mod 360) Scratch's rule "result / divisor < 0" is the same as "result < 0":
       // no division needed
-      case 'op_mod': return two((x, y) => { const ky = KN(y); return ky !== undefined && ky > 0 && ky !== Infinity && window.GW_FAST_MODP !== false ? V(`modp(${N_(x)},${NL(ky)})`, 'N') : V(`mod(${N_(x)},${N_(y)})`, 'N'); });
+      case 'op_mod': return two((x, y) => { const ky = KN(y); return ky !== undefined && ky > 0 && ky !== Infinity && window.GW_FAST_MODP !== false ? V(INL() ? `((_t=${N_(x)}%${NL(ky)})<0?_t+${NL(ky)}:_t)` : `modp(${N_(x)},${NL(ky)})`, 'N') : V(`mod(${N_(x)},${N_(y)})`, 'N'); });
       case 'op_gt': return two((x, y) => cmp(x, y, '>'));
       case 'op_lt': return two((x, y) => cmp(x, y, '<'));
       case 'op_eq': return two((x, y) => cmp(x, y, '==='));
@@ -196,7 +202,12 @@
       // a position known to be a number: no text-to-number step (nz: NaN is 0, like the old nf); the same letter as before
       case 'op_letter': return two((x, y) => x.t === 'n' || x.t === 'N' ? V(`lt(${N_(x)}-1,${S_(y)})`, 's') : V(`letter(${x.c},${y.c})`, 's'));
       case 'list_length': return V(`${REF ? REF.la(nd.name) : `LA(null,${S(nd.name)})`}.length`, 'n');
-      case 'list_item': { const i = ex(nd.index); return i === null ? null : V(`item(${REF ? REF.la(nd.name) : `LA(null,${S(nd.name)})`},${i.c})`, 'a'); }
+      case 'list_item': { const i = ex(nd.index); if (i === null) return null; const A = REF ? REF.la(nd.name) : `LA(null,${S(nd.name)})`; if (!(INL() && /^HA\d+$/.test(A) && (i.t === 'n' || i.t === 'N') && i.k === undefined)) return V(`item(${A},${i.c})`, 'a');
+        /* .nc = the same item already as a number, for when a number is wanted: a number in the list stays a plain number all the way
+           (no detour through "number or text"). Off: window.GW_LIST_NC = false */
+        const v = V(`((_t=Math.floor(${i.c}))>=1&&_t<=${A}.length?(${A}[_t-1]??""):"")`, 'a');
+        if (window.GW_LIST_NC !== false) v.nc = `((_t=Math.floor(${i.c}))>=1&&_t<=${A}.length?((_t=+(${A}[_t-1]??""))===_t?_t:0):0)`;   // +x is Number(x) for the numbers and text a list holds
+        return v; }
       case 'timer': return V('tmr()', 'n');
       // 29 Nov: the same sum as the old evaluator (app.html, case 'days_since_2000'); 946684800000 = Date.UTC(2000, 0, 1)
       case 'days_since_2000': return V('((Date.now()-946684800000)/86400000)', 'n');
@@ -206,7 +217,7 @@
   // the old interface (tests and older callers): JavaScript text of a value, or null
   function expr(nd, bool) { if (!nd) return bool ? 'false' : '""'; const e = ex(nd); return e === null ? null : bool ? B_(e) : e.c; }
   const PRE = 'const G=window.GW,G9=window.GW9,ENG=window.Engine,F=G9.fastFN0,{num,cmp,mathop,nf}=G9.fastK,FR=window.GW_FAST_RT,cn=FR.cn,vh=FR.vh,lh=FR.lh,ph=FR.ph,bool=FR.bool,idx=FR.idx,EMPTY=[];' +
-    'const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
+    'let _t;const lv=v=>typeof v==="number"&&v-v===0&&(v!==0||1/v>0)?v:String(v);const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
     'LA=(h,n)=>(h!==null?h[n]:ENG.lists?.[n])||EMPTY,LG=FR.LG,pr=(h,n)=>h!==null?h[n]:0,tmr=()=>{const n=ENG.clockNow?ENG.clockNow():performance.now();return (n-(ENG.timerStarted||n))/1000;},' +
     'gtc=(x,c)=>typeof x==="number"&&x===x?x>c:cmp(x,c)>0,ltc=(x,c)=>typeof x==="number"&&x===x?x<c:cmp(x,c)<0,eqc=(x,c)=>typeof x==="number"&&x===x?x===c:cmp(x,c)===0,' +
     'DG=Math.PI/180,R10=r=>Number.isFinite(r)?Math.round(r*1e10)/1e10:r,N0=x=>Number(x)||0,rd=(o,th,n)=>{if(o){const v=o[n];if(v!==undefined)return v;}return vg(th,n);},vg=(th,n)=>{const o=vh(th,n);if(!o)return G9.scopedValue(th,n);const v=o[n];return v===undefined?G9.scopedValue(th,n):v;},' +
@@ -307,11 +318,15 @@
         HOT.w2(nm, c ? 'n' : 'N');
         // change by: Scratch's number of the variable (text "Infinity" is Infinity, other text and NaN are 0). (+v||0) is the same number
         // when the amount is a plain number other than -0; a variable known to hold a number is used as it is (NaN still counts as 0)
-        return ty === 'n' ? `${h}=${h}+${N_(x)};` : ty === 'N' ? `${h}=nz(${h})+${N_(x)};` : c && window.GW_CHANGE_INF !== false ? `${h}=(+${h}||0)+${N_(x)};` : `${h}=cn(${h})+${N_(x)};`; }
+        return ty === 'n' ? `${h}=${h}+${N_(x)};` : ty === 'N' ? `${h}=(${h}===${h}?${h}:0)+${N_(x)};` : c && window.GW_CHANGE_INF !== false ? `${h}=(+${h}||0)+${N_(x)};` : `${h}=cn(${h})+${N_(x)};`; }
       const a = REF.lw(nm); if (!/^HA\d+$/.test(a)) return null; const e = ref(b), ix = x => (x.k !== undefined ? S_(x) : x.c);
-      if (t === 'list_replace' && vals[0].k === undefined && (vals[0].t === 'n' || vals[0].t === 'N')) return `{const k=Math.floor(${vals[0].c});if(k>=1&&k<=${a}.length)${a}[k-1]=${S_(vals[1])};}`;
-      return t === 'list_add' ? `${a}.push(${S_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${S_(vals[1])});`
-        : t === 'list_delete' ? `rt.ld(th,${e},${a},${ix(vals[0])});` : `rt.li(th,${e},${a},${S_(vals[0])},${ix(vals[1])});`;
+      /* 30 Nov (Claude, speed): a worked-out number goes into the list as a number, like Scratch (was: always as text). Typed values and text stay text;
+         Infinity, NaN and -0 stay text too, so saving and undo (JSON) keep them. Off: window.GW_LIST_NUM = false */
+      const LV_ = x => (x.k !== undefined || x.t === 's' || window.GW_LIST_NUM === false ? S_(x) : INL() ? (x.t === 'n' || x.t === 'N' ? `((_t=${x.c})-_t===0&&(_t!==0||1/_t>0)?_t:String(_t))` : `(typeof(_t=${x.c})==="number"&&_t-_t===0&&(_t!==0||1/_t>0)?_t:String(_t))`) : `lv(${x.c})`);
+      if (t === 'list_replace' && vals[0].k === undefined && (vals[0].t === 'n' || vals[0].t === 'N')) { const v = vals[1], st = INL() && v.k === undefined && (v.t === 'n' || v.t === 'N') && window.GW_LIST_NUM !== false;   // a number: two plain stores, not one "number or text" value
+        return st ? `{const k=Math.floor(${vals[0].c});if(k>=1&&k<=${a}.length){const kv=${v.c};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k-1]=kv;else ${a}[k-1]=String(kv);}}` : `{const k=Math.floor(${vals[0].c});if(k>=1&&k<=${a}.length)${a}[k-1]=${LV_(vals[1])};}`; }
+      return t === 'list_add' ? `${a}.push(${LV_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${LV_(vals[1])});`
+        : t === 'list_delete' ? `rt.ld(th,${e},${a},${ix(vals[0])});` : `rt.li(th,${e},${a},${LV_(vals[0])},${ix(vals[1])});`;
     }
     // the variables a list of blocks surely sets or changes on every way through it (if else: both sides; if: none)
     function defW(c) { const out = new Set(); for (const k of (c ? R.kids(c) : [])) { const t = k.dataset.type || '';
@@ -347,9 +362,15 @@
       for (const m of H.x) { st.push(`${m}:null`); cs.push(`${m}=o.${m}`); put.push(`o.${m}=${m};`); }
       if (H.mv) cond.push('W');
       const UP = 'if(o.w?rt.hot():rt.soloUp())break;';
-      const loop = kind === 'r' ? `${hb}if(--n<=0)r=0;else for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}`
+      /* a counted loop that adds to a list once per pass, and touches that list nowhere else, makes room for all the passes first and
+         writes by position (one big block instead of many growing ones); the length is put right on every way out. Off: window.GW_LIST_PRESIZE = false */
+      let pz0 = '', pz1 = '';
+      if (kind === 'r' && window.GW_LIST_PRESIZE !== false && !/\brt\./.test(hb2)) for (const [, o] of H.l) { const a = 'HA' + o.k.slice(1), at = hb2.indexOf(a + '.push(');
+        if (at < 0 || hb2.split(new RegExp(a + '(?!\\d)')).length !== 2) continue; let d = 0; for (let q = 0; q < at; q++) { const ch = hb2[q]; if (ch === '{' || ch === '(') d++; else if (ch === '}' || ch === ')') d--; } if (d !== 0) continue;
+        const L = 'P' + a; hb2 = hb2.slice(0, at) + `${a}[${L}++]=(` + hb2.slice(at + a.length + 6); pz0 += `let ${L}=${a}.length;if(n<=8388608)${a}.length=${L}+n;`; pz1 += `${a}.length=${L};`; }
+      const loop = kind === 'r' ? (pz0 ? `${hb}if(--n<=0)r=0;else{${pz0}try{for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}}finally{${pz1}}}` : `${hb}if(--n<=0)r=0;else for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}`)
         : `${hb}if(${hc})r=1;else L:for(;;){for(let c=4096;c>0;c--){${hb2}if(${hc2}){r=1;break L;}}${UP}}`;
-      HF.push(`const HO${i}={n:0,r:0,w:false${st.length ? ',' + st.join(',') : ''}};function HF${i}(th,rt,o){let n=o.n,r=2${ld.length ? ',' + ld.join(',') : ''};${cs.length ? 'const ' + cs.join(',') + ';' : ''}` +
+      HF.push(`const HO${i}={n:0,r:0,w:false${st.length ? ',' + st.join(',') : ''}};function HF${i}(th,rt,o){let n=o.n,r=2,_t${ld.length ? ',' + ld.join(',') : ''};${cs.length ? 'const ' + cs.join(',') + ';' : ''}` +
         `${loop}o.n=n;o.r=r;${sv.join('')}}`);
       return { cond: cond.length ? cond.join('&&') : 'true',
         code: `{th.__gwLast=${ref(kids[0])};${pre.join('')}const o=HO${i};o.n=${kind === 'r' ? v : 0};o.w=W;${put.join('')}HF${i}(th,rt,o);${v}=${kind === 'r' ? 'o.n' : 'o.r'};${get.join('')}${wb ? `dm|=${wb};` : ''}${lw ? 'rt.ml=1;' : ''}}` };
@@ -462,5 +483,5 @@
   // during the click out of date)
   let premakeDue = false;
   addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
-  window.GW_FAST = { version: '2.5', start, drive, stats, on, expr, premake };
+  window.GW_FAST = { version: '2.6', start, drive, stats, on, expr, premake };
 })();
