@@ -24,7 +24,6 @@ It works like Scratch/TurboWarp (same blocks, same project files), but it has it
 | `docs/` | documentation pages and tutorials |
 | `site/` | extra website files |
 | `desktop/` | the Windows desktop version (exe build files) |
-| `research/` | "how to make a game" notes that G-Spark (the built-in AI helper) reads |
 | 🤖 **[ai-team branch](https://github.com/Creapter1/gwarp/tree/ai-team)** | everything for the AI team lives on its own branch: the [one to-do list](https://github.com/Creapter1/gwarp/blob/ai-team/team/AI-TEAM-TODO.md), [rules](https://github.com/Creapter1/gwarp/blob/ai-team/team/ai-team/README.md), notes, tests and art |
 
 ## Beta notes
