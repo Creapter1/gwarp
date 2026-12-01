@@ -48,6 +48,8 @@
 
   /* ---------- helpers the made code calls ---------- */
   // run one block the old way. 1 = done, 0 = its answer is not ready yet (run it again after a pause)
+  rt.xy = (th, k) => { const s = th.sprite; if (!s) return k === 2 ? 90 : 0; const r = k === 0 ? s.x : k === 1 ? s.y : s.direction; if (r === undefined || r === null) return k === 2 ? 90 : 0; if (k === 2 || typeof r !== 'number') return r; const q = Math.round(r); return Math.abs(r - q) < 1e-9 ? q : r; };
+  rt.pen = (th, op, a) => { try { GW.__penFast(op, th.sprite, a); } catch (e) { console.warn('[G-Warp fast] pen', op, e); try { window.GW_HEALTH?.blockError?.(th, th.__gwLast, e); } catch (x) {} } };
   rt.run = (th, b) => { try { R.runOne(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', b.dataset.type, e); try { window.GW_HEALTH?.blockError?.(th, b, e); } catch (x) {} } return 1; };
   rt.waiting = th => R.waiting(th, performance.now());
   rt.w = th => R.warpOn(th);
@@ -91,6 +93,13 @@
   /* 30 Nov (Claude, speed): a My Block call that is not written in place. The first call of a call block goes the old way (R.callCustom:
      finds the definition and its inside through the page); what it found is kept on the call block until the code area changes, so the
      next calls only work out the inputs and push the same frame. Only when there is one definition of that name. Off: window.GW_FAST_CALL = false */
+  /* 1 Dec (Claude, speed, GTA ONLINE: 130,000 calls of "Set P1 x y z" every 3 s worked out their inputs through the block evaluator):
+     made code works the inputs out itself and hands them over; the rest is the same kept call as rt.call. Off: window.GW_FAST_CALLARGS = false */
+  rt.cok = (th, b, k) => { const fc = b.__gwFC; return fc !== undefined && fc.ep === GW.__wsEpoch && fc.te === GW.__typeEp && th.callStack.length < 120 && fc.params.length === k && window.GW_FAST_CALL !== false; };
+  rt.callA = function (th, b) { const fc = b.__gwFC, ps = fc.params, locals = {}; b.__thread = th;   // only after rt.cok said yes, so the inputs are worked out once
+    for (let i = 0; i < ps.length; i++) { const v = arguments[2 + i]; locals[ps[i]] = v ?? ''; }
+    th.callStack.push({ type: 'custom', name: fc.name, c: fc.c, cur: null, i: 0, owner: b, locals, warp: fc.def.getAttribute('data-warp') === 'true', live: true, started: performance.now() });
+    return fc.fn || 2; };
   rt.call = (th, b) => { const cs = th.callStack, n = cs.length; b.__thread = th;
     const fc = b.__gwFC;
     if (fc !== undefined && fc.ep === GW.__wsEpoch && fc.te === GW.__typeEp && n < 120 && window.GW_FAST_CALL !== false) {
@@ -116,18 +125,23 @@
      (which reads the typed box) until it is made again. */
   if (!window.__gwTypeEpOn) { window.__gwTypeEpOn = 1; window.GW.__typeEp = 0; ['input', 'change'].forEach(ev => addEventListener(ev, e => { if (e.target && e.target.closest && e.target.closest('#workspaceCanvas')) window.GW.__typeEp++; }, true)); }
   window.GW_FAST_RT = rt;
-  /* where a variable lives, remembered per thread: valid while the thread's top frame, the sprite, the code-area epoch and the variable set stay the same */
-  rt.vh = (th, nm) => { const G9 = window.GW9; if (!G9.varHome) return null; const cs = th.callStack, top = cs.length ? cs[cs.length - 1] : null, sp = window.GW.__ctxSprite, ep = window.GW.__wsEpoch, vs = window.Engine.variables;
-    let m = th.__gwVH; if (!m || m.top !== top || m.sp !== sp || m.ep !== ep || m.vs !== vs || m.n !== cs.length) m = th.__gwVH = { top, sp, ep, vs, n: cs.length, o: Object.create(null) };
-    let o = m.o[nm]; if (o === undefined) { o = G9.varHome(th, nm); if (o && !(nm in o)) return o; m.o[nm] = o; } return o; };
+  /* where a variable lives: the sprite's own or the shared ones (never a My Block input: G9.varHome), remembered per sprite while the
+     code-area epoch and the variable stores stay the same. 1 Dec (Claude, speed): it was remembered per thread and top frame, so every
+     My Block call threw it away and made a new one (130,000 calls every 3 s in GTA ONLINE). */
+  const VHC = new WeakMap();
+  rt.vh = (th, nm) => { const G9 = window.GW9; if (!G9.varHome) return null;
+    const sp = window.GW.__ctxSprite; if (!sp || typeof sp !== 'object') return G9.varHome(th, nm);
+    const ep = window.GW.__wsEpoch, vs = window.Engine.variables; let m = VHC.get(sp);
+    if (m === undefined || m.ep !== ep || m.vs !== vs || m.lv !== sp.localVars) { m = { ep, vs, lv: sp.localVars, o: Object.create(null) }; VHC.set(sp, m); }
+    let o = m.o[nm]; if (o === undefined) { o = G9.varHome(th, nm); if (!o || !(nm in o)) return o; m.o[nm] = o; } return o; };
   // where a list lives: the running sprite's own lists when it has one with this name, else the shared ones (the same order as Engine.lists)
   rt.lh = (th, nm) => { const VS = window.GW_VARS; if (!VS || !VS.globalLists) return null; const E = window.Engine, sp = window.GW.__ctxSprite || E.sprites?.[E.activeSpriteIndex] || null, l = sp ? sp.localLists : null; return l && hasOwn.call(l, nm) ? l : VS.globalLists(); };
   // where a My Block input lives: the nearest My Block frame that has it (the same search as the old "parameter" reporter), or null
   rt.ph = (th, nm) => { const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') return f.locals && hasOwn.call(f.locals, nm) ? f.locals : null; } return null; };   // only the innermost My Block's inputs, like Scratch
   const LG = (h, nm) => (h !== null ? (h[nm] || (h[nm] = [])) : GW.list(nm));
   // set / change when the holder was not found (variables are not the plain store): the old way
-  rt.setV = (th, b, nm, x) => { th.__gwLast = b; const o = rt.vh(th, nm); if (o) o[nm] = x; else window.GW9.setScopedValue(th, nm, x); rt.mv = 1; };
-  rt.chgV = (th, b, nm, add) => { th.__gwLast = b; const G9 = window.GW9, N = rt.cn, o = rt.vh(th, nm); if (o) o[nm] = N(o[nm]) + add; else G9.setScopedValue(th, nm, N(G9.scopedValue(th, nm)) + add); rt.mv = 1; };
+  rt.setV = (th, b, nm, x) => { th.__gwLast = b; const o = rt.vh(th, nm); if (o) o[nm] = x; else window.GW9.setScopedValue(th, nm, x, true); rt.mv = 1; };
+  rt.chgV = (th, b, nm, add) => { th.__gwLast = b; const G9 = window.GW9, N = rt.cn, o = rt.vh(th, nm); if (o) o[nm] = N(o[nm]) + add; else G9.setScopedValue(th, nm, N(G9.scopedValue(th, nm, true)) + add, true); rt.mv = 1; };
   // the number in a variable for "change by": Scratch's rule (text "Infinity" is Infinity, other text and NaN are 0)
   rt.cn = x => { if (typeof x === 'number') return x === x ? x : 0; if (window.GW_CHANGE_INF === false) return window.GW8.coerceNumber(x === undefined ? '' : x); const n = Number(x === undefined ? '' : x); return n === n ? n : 0; };
   // Scratch's true / false of a value: "", "0" and "false" (any case) are false, other text is true; 0 and NaN are false
@@ -153,13 +167,14 @@
   rt.gx = (th, k, a, b) => { const s = th.sprite; if (!s) return; if (s.visible !== false) GW.__redraw = true; if (gxM === null) { gxM = GW.__fastMove; gxP = GW.__penFollow; } gxM(s, k, a, b); if (s.__pen) gxP(s); };
   rt.fv = (th, b, t) => { b.__thread = th; try { return GW.__fastVar(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
   rt.fl = (th, b, t) => { b.__thread = th; try { return GW.__fastList(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
-  const PURE = { literal: 1, get_var: 1, op_add: 1, op_sub: 1, op_mul: 1, op_div: 1, op_mod: 1, op_gt: 1, op_lt: 1, op_eq: 1, op_and: 1, op_or: 1, op_not: 1, op_join: 1, op_round: 1, list_item: 1, list_length: 1, op_mathop: 1, parameter: 1, op_length: 1, op_letter: 1, timer: 1, days_since_2000: 1 };
+  const PURE = { literal: 1, get_var: 1, op_add: 1, op_sub: 1, op_mul: 1, op_div: 1, op_mod: 1, op_gt: 1, op_lt: 1, op_eq: 1, op_and: 1, op_or: 1, op_not: 1, op_join: 1, op_contains: 1, op_round: 1, list_item: 1, list_length: 1, op_mathop: 1, parameter: 1, op_length: 1, op_letter: 1, timer: 1, days_since_2000: 1, x_position: 1, y_position: 1, direction: 1 };
   const S = v => JSON.stringify(v);
   // a number as JavaScript text (negative numbers in brackets, so "a - -1" stays right)
   const NL = n => (Object.is(n, -0) ? '(-0)' : n === Infinity ? 'Infinity' : n === -Infinity ? '(-Infinity)' : n !== n ? 'NaN' : n < 0 ? '(' + String(n) + ')' : String(n));
   const numOf = v => { const x = Number(v); return x !== x ? 0 : x; };          // the same rule as GW9.fastK.num
   /* the made code's names for where variables, lists and My Block inputs live (set while a script is being written) */
   let REF = null;
+  const IPM = [];                                  // inputs of the My Blocks being written in place outside hot loops (leafCall)
   let HOT = null;                                  // while a hot loop is being written (see 'HOT LOOPS' in the writer)
   /* a value: { c: JavaScript text, t: kind, k: the value when it is a typed constant }. Kinds: 'n' a number that is never NaN,
      'N' a number that may be NaN, 's' text, 'b' true / false, 'a' anything. null = this tree cannot be made into code. */
@@ -168,7 +183,7 @@
      variable _t, so a loop that has not been tuned by the browser yet does not pay for 3 to 8 calls per pass. The same sums as the helpers:
      each written-out piece finishes with _t before the next one uses it. Off: window.GW_FAST_INL = false */
   const INL = () => HOT !== null && window.GW_FAST_INL !== false;
-  const FIN = (e, nz) => { if (e.k === undefined || window.GW_FAST_FIN === false) return false; const k = numOf(e.k); return k - k === 0 && (!nz || k !== 0); };
+  const FIN = (e, nz) => { if (window.GW_FAST_FIN === false) return false; if (e.k === undefined) return !nz && !!e.b1; const k = numOf(e.k); return k - k === 0 && (!nz || k !== 0); };   // b1: sin / cos, -1..1 once NaN is made 0
   const N_ = e => (e.k !== undefined ? NL(numOf(e.k)) : e.nc !== undefined ? e.nc : e.t === 'n' ? e.c : e.t === 'N' ? (INL() ? `((_t=${e.c})===_t?_t:0)` : `nz(${e.c})`) : e.t === 'b' ? `(+${e.c})` : INL() ? `(typeof(_t=${e.c})==="number"?(_t===_t?_t:0):num(_t))` : `num(${e.c})`);
   const S_ = e => (e.k !== undefined ? S(String(e.k)) : e.t === 's' ? e.c : `String(${e.c})`);
   const B_ = e => (e.t === 'b' ? e.c : window.GW_BOOL_CAST === false ? `(!!${e.c})` : e.k !== undefined ? String(rt.bool(e.k)) : `bool(${e.c})`);
@@ -192,7 +207,13 @@
     switch (t) {
       case 'literal': { const v = nd.value ?? ''; return typeof v === 'number' ? V(NL(v), v === v ? 'n' : 'N', v) : V(S(v), 's', v); }
       case 'get_var': { const n = nd.name || 'my variable'; return V(REF ? REF.rd(n) : `vg(th,${S(n)})`, (HOT && HOT.ty && HOT.ty.get(n)) || 'a'); }
-      case 'parameter': { const n = nd.name || 'arg1'; if (HOT && HOT.pm && HOT.pm.length) { const x = HOT.pm[HOT.pm.length - 1].get(n); return x === undefined ? null : x; } return V(REF ? `pr(${REF.p(n)},${S(n)})` : `F.parameter(th,${S({ name: n })})`, 'a'); }
+      /* 1 Dec (Claude, speed, GTA ONLINE: thousands of "set o1x to ((x position - cx) / z)" a frame took the slow path): x position and
+         y position with Scratch's float-noise rule (1.00000000001 -> 1, as G.evalNode does), direction as it is */
+      case 'x_position': return V('rt.xy(th,0)', 'N');
+      case 'y_position': return V('rt.xy(th,1)', 'N');
+      case 'direction': return V('rt.xy(th,2)', 'N');
+      case 'parameter': { const n = nd.name || 'arg1'; if (HOT && HOT.pm && HOT.pm.length) { const x = HOT.pm[HOT.pm.length - 1].get(n); return x === undefined ? null : x; }
+        if (!HOT && IPM.length) { const x = IPM[IPM.length - 1].get(n); return x === undefined ? null : x; } return V(REF ? `pr(${REF.p(n)},${S(n)})` : `F.parameter(th,${S({ name: n })})`, 'a'); }
       /* with one side a plain finite number the answer can never be "not a number" (only inf-inf and 0*inf are), so no check is needed later */
       case 'op_add': return two((x, y) => V(`(${N_(x)}+${N_(y)})`, FIN(x) || FIN(y) ? 'n' : 'N'));
       case 'op_sub': return two((x, y) => V(`(${N_(x)}-${N_(y)})`, FIN(x) || FIN(y) ? 'n' : 'N'));
@@ -208,9 +229,11 @@
       case 'op_or': return two((x, y) => V(`(${B_(x)}||${B_(y)})`, 'b'));
       case 'op_not': return one(x => V(`(!${B_(x)})`, 'b'));
       case 'op_join': return two((x, y) => V(`(${S_(x)}+${S_(y)})`, 's'));
+      case 'op_contains': return two((x, y) => V(`(${S_(x)}).toLowerCase().includes((${S_(y)}).toLowerCase())`, 'b'));   // 1 Dec: the same test as G9.evalNode
       case 'op_round': return one(x => V(`Math.round(${N_(x)})`, 'n'));
-      case 'op_mathop': return one(x => { const F1 = { sin: ['R10(Math.sin(N0(X)*DG))', 'N'], cos: ['R10(Math.cos(N0(X)*DG))', 'N'], abs: ['Math.abs(N0(X))', 'n'], floor: ['Math.floor(N0(X))', 'n'], ceiling: ['Math.ceil(N0(X))', 'n'], sqrt: ['Math.sqrt(N0(X))', 'N'] }[nd.op]; const R1 = c => (INL() && c.startsWith('R10(') ? `((_t=${c.slice(4, -1)})-_t===0?Math.round(_t*1e10)/1e10:_t)` : c);   // in a hot loop the rounding is written in place
-        return F1 && window.GW_FAST_MATHOP !== false ? V(R1(x.t === 'n' || x.t === 'N' ? F1[0].replace('N0(X)', () => `(${x.c}||0)`) : F1[0].replace('X', () => x.c)), F1[1]) : V(`mathop(${x.c},${S(nd.op)})`, 'a'); });
+      case 'op_mathop': return one(x => { const F1 = { sin: ['R10(Math.sin(N0(X)*DG))', 'N'], cos: ['R10(Math.cos(N0(X)*DG))', 'N'], abs: ['Math.abs(N0(X))', 'n'], floor: ['Math.floor(N0(X))', 'n'], ceiling: ['Math.ceil(N0(X))', 'n'], sqrt: ['Math.sqrt(N0(X))', 'N'] }[nd.op]; const R1 = c => (INL() && c.startsWith('R10(') ? `(Math.round(${c.slice(4, -1)}*1e10)/1e10)` : c);   // in a hot loop the rounding is written in place; sin / cos are -1..1 or NaN, so no "is it finite" check is needed (NaN stays NaN)
+        if (F1 && window.GW_FAST_MATHOP !== false && (nd.op === 'sin' || nd.op === 'cos')) { const v = V(R1(x.t === 'n' ? F1[0].replace('N0(X)', () => x.c) : x.t === 'N' ? F1[0].replace('N0(X)', () => `(${x.c}||0)`) : F1[0].replace('X', () => x.c)), F1[1]); v.b1 = true; return v; }
+        return F1 && window.GW_FAST_MATHOP !== false ? V(R1(x.t === 'n' ? F1[0].replace('N0(X)', () => x.c) : x.t === 'N' ? F1[0].replace('N0(X)', () => `(${x.c}||0)`) : F1[0].replace('X', () => x.c)), F1[1])   /* a sure number ('n') is used as it is */ : V(`mathop(${x.c},${S(nd.op)})`, 'a'); });
       /* 29 Nov: the length of a join is the sum of the two lengths (a word in the block has a known length): no new text is made */
       case 'op_length': { const j = nd.args && nd.args[0]; if (j && j.type === 'op_join' && window.GW9.fastFN0 && window.GW9.fastFN.op_join === window.GW9.fastFN0.op_join && window.GW_FAST_JOINLEN !== false) { const p = ex(j.args && j.args[0]), q = ex(j.args && j.args[1]); if (p !== null && q !== null) { const L = e => (e.k !== undefined ? String(String(e.k).length) : (e.t === 'n' || e.t === 'N') && window.GW_FAST_NLEN !== false ? `nlen(${e.c})` : `${S_(e)}.length`); return V(`(${L(p)}+${L(q)})`, 'n'); } } return one(x => V((x.t === 'n' || x.t === 'N') && x.k === undefined && window.GW_FAST_NLEN !== false ? `nlen(${x.c})` : `${S_(x)}.length`, 'n')); }
       // a position known to be a number: no text-to-number step (nz: NaN is 0, like the old nf); the same letter as before
@@ -223,7 +246,7 @@
         if (window.GW_LIST_NC !== false) { v.nc = `((_t=Math.floor(${i.c}))>=1&&_t<=${A}.length?((_t=+(${A}[_t-1]??""))===_t?_t:0):0)`;   // +x is Number(x) for the numbers and text a list holds
           /* a position that is a plain local: one check says "a whole number, 0 or more, inside the list" (k>>>0===k), then the item is read
              straight; anything else (a fraction, NaN, past the end) takes the full rule above. Off: window.GW_LIST_POS = false */
-          if (window.GW_LIST_POS !== false && /^(H|IP)\d+$/.test(i.c)) { v.ncSlow = v.nc; v.nc = `(((_k=${i.c}-1)>>>0)===_k&&_k<${A}.length?((_t=+(${A}[_k]??""))===_t?_t:0):${v.ncSlow})`; } }
+          if (window.GW_LIST_POS !== false && /^(H|IP)\d+$/.test(i.c)) { v.ncSlow = v.nc; v.nc = `(((_k=${i.c}-1)>>>0)===_k?(_k<${A}.length?((_t=+(${A}[_k]??""))===_t?_t:0):0):${v.ncSlow})`;   /* a whole number past the end: 0 at once */ } }
         return v; }
       case 'timer': return V('tmr()', 'n');
       // 29 Nov: the same sum as the old evaluator (app.html, case 'days_since_2000'); 946684800000 = Date.UTC(2000, 0, 1)
@@ -237,7 +260,7 @@
     'let _t;const lv=v=>typeof v==="number"&&v-v===0&&(v!==0||1/v>0)?v:String(v);const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
     'LA=(h,n)=>(h!==null?h[n]:ENG.lists?.[n])||EMPTY,LG=FR.LG,pr=(h,n)=>h!==null?h[n]:0,tmr=()=>{const n=ENG.clockNow?ENG.clockNow():performance.now();return (n-(ENG.timerStarted||n))/1000;},' +
     'gtc=(x,c)=>typeof x==="number"&&x===x?x>c:cmp(x,c)>0,ltc=(x,c)=>typeof x==="number"&&x===x?x<c:cmp(x,c)<0,eqc=(x,c)=>typeof x==="number"&&x===x?x===c:cmp(x,c)===0,' +
-    'DG=Math.PI/180,R10=r=>Number.isFinite(r)?Math.round(r*1e10)/1e10:r,N0=x=>Number(x)||0,rd=(o,th,n)=>{if(o){const v=o[n];if(v!==undefined)return v;}return vg(th,n);},vg=(th,n)=>{const o=vh(th,n);if(!o)return G9.scopedValue(th,n);const v=o[n];return v===undefined?G9.scopedValue(th,n):v;},' +
+    'DG=Math.PI/180,R10=r=>Number.isFinite(r)?Math.round(r*1e10)/1e10:r,N0=x=>Number(x)||0,rd=(o,th,n)=>{if(o){const v=o[n];if(v!==undefined)return v;}return vg(th,n);},vg=(th,n)=>{const o=vh(th,n);if(!o)return G9.scopedValue(th,n,true);const v=o[n];return v===undefined?G9.scopedValue(th,n,true):v;},' +
     'letter=(x,y)=>{const i=(nf(x)||0)-1,st=String(y);return i<0||i>=st.length?"":st.charAt(i);},lt=(i,st)=>i<0||i>=st.length?"":st.charAt(i),' +
     'nlen=x=>{if(x===Math.floor(x)&&x>-1e15&&x<1e15){const a=x<0?-x:x;return (x<0?1:0)+(a<10?1:a<100?2:a<1e3?3:a<1e4?4:a<1e5?5:a<1e6?6:a<1e7?7:a<1e8?8:a<1e9?9:a<1e10?10:a<1e11?11:a<1e12?12:a<1e13?13:a<1e14?14:15);}return String(x).length;};';
 
@@ -250,11 +273,18 @@
   function write(blocks) {
     const E = [], K = { ep: GW.__wsEpoch, dead: false, checks: [] }; const ref = b => { E.push(b); return 'E[' + (E.length - 1) + ']'; };
     const TE = window.GW.__typeEp, SB3 = window.GW.__sb3Project === true;
+    /* 1 Dec (Claude): a typed repeat count ("repeat 100000") is worked out once here, with the same rule as rt.count (round of the
+       number), and used while typed values are unchanged (okT); before, every repeat asked the page for its count (0.1 - 0.3 ms the
+       first time). Off: window.GW_FAST_REPK = false */
+    const repK = b => { if (window.GW_FAST_REPK === false || !window.GW8 || !window.GW8.coerceNumber) return null;
+      try { const h = b.querySelector(':scope > .block-c-header'); if (!h || h.querySelector('[data-expr], .scratch-block')) return null;   // a block dropped in the count: not typed
+        const ins = h.querySelectorAll(':scope > input.block-input'); if (ins.length !== 1) return null; const k = Math.round(window.GW8.coerceNumber(String(ins[0].value ?? '')));
+        return Number.isFinite(k) ? k : null; } catch (e) { return null; } };
     const slotEx = (b, slot) => { if (!slot || window.GW_FAST_VALUES === false) return null; const raw = slot.getAttribute('data-expr'); if (!raw) return null; let x = null; try { x = ex(window.GW9.slotNode(slot)); } catch (e) { x = null; } if (x === null) return null; K.checks.push([slot, raw, b]); stats.madeValues++; return x; };
     const FLc = 'FL();';
     const Y = '{FL();yield;RS();}';                                        // write back, pause, then look again at what may have changed
     const RET = '{FL();return;}';
-    const TICK = `if(++rt.ops>rt.nx&&rt.tick(th,W))${Y}`;
+    let TICK = `if(++rt.ops>rt.nx&&rt.tick(th,W))${Y}`;   // '' while a My Block's inside is written in place (leafCall)
     const PASS = `if(th.finished)${RET}if(rt.pass(th,W))${Y}`;
     const condSrc = b => { const sl = GW.ownParts(b).bool, e = ref(b); const x = sl && !b.getAttribute('data-condition') ? slotEx(b, sl) : null; return x === null ? `(FL(),rt.cond(th,${e}))` : `(ok?(${B_(x)}?1:0):(FL(),rt.cond(th,${e})))`; };
     const COND = (v, src) => `for(;;){${v}=${src};if(${v}!==2)break;${Y}}`;
@@ -289,6 +319,7 @@
           const st = String(inp.value ?? '').trim(), x = Number(st), GV = window.Engine && window.Engine.variables;
           if (st !== '' && Number.isFinite(x) && !(GV && hasOwn.call(GV, st))) vals = [t === 'set_var' ? V(S(st), 's', st) : V(NL(x), 'n', x)];
           else if (SB3 && t === 'change_var' && window.GW_CHANGE_INF !== false) vals = [V(NL(numOf(st)), 'n', numOf(st))];
+          else if (SB3 && t === 'set_var') { const raw = String(inp.value ?? ''), u = st !== '' && Number.isFinite(x) ? st : raw; vals = [V(S(u), 's', u)]; }   // 1 Dec: typed text, stored as typed (a .sb3 never reads typed text as a variable name)
         }
       }
       if (!vals) return null;
@@ -308,6 +339,28 @@
       ul(n, k, B, w) { const o = this.l.get(n); if (o) o.w = o.w || w; else this.l.set(n, { k, B, w }); return 'HA' + k.slice(1); } });
     // the worked-out numbers of a go to x y / set x / set y / change x / change y block, or null when they cannot be made into code
     const MOVES = { goto_xy: 0, set_x: 1, set_y: 2, change_x: 3, change_y: 4 };
+    // a My Block call's inputs as made code ("count,code0,code1,..."), or null (then the call works them out itself, as before)
+    const callArgs = b => { if (window.GW_FAST_CALLARGS === false) return null; const name = b.dataset.proc, G8 = window.GW8; if (!name || !G8 || !G8.customDefsAll) return null;
+      const all = G8.customDefsAll[name], d = G8.customDefs && G8.customDefs[name]; if (!all || all.length !== 1 || all[0] !== d || !d.params) return null; const k = d.params.length; if (k > 16) return null;
+      const slots = [...b.querySelectorAll('.gw-input-slot[data-arg-index]')].filter(x => x.closest('.scratch-block') === b).sort((x, y) => x.dataset.argIndex - y.dataset.argIndex), xs = [];
+      for (let i = 0; i < k; i++) { const sl = slots[i]; let x;
+        if (!sl) x = V('""', 's', '');
+        else { const nd = window.GW9.slotNode(sl), kind = sl.dataset.slotKind;
+          if (!nd) x = kind === 'boolean' ? V('false', 'b') : V('""', 's', '');
+          else { try { x = ex(nd); } catch (e) { x = null; } if (x === null || (kind === 'boolean' && x.t !== 'b')) return null; }
+          K.checks.push([sl, sl.getAttribute('data-expr'), b]); }
+        xs.push(x.c); }
+      return [k, xs.map(c => ',' + c).join('')]; };
+    const PEN_OPS = new Set(['penDown', 'penUp', 'setPenColorToColor', 'setPenSizeTo', 'changePenSizeBy', 'setPenColorParamTo', 'changePenColorParamBy', 'stamp', 'clear', 'setPenShadeToNumber', 'changePenShadeBy', 'setPenHueToNumber', 'changePenHueBy']);
+    // a pen block's inputs as made code ("NAME:code,..."), or null when one of them cannot be made (then the block keeps the go-between)
+    const penArgs = b => { const out = []; let f = {}; try { f = JSON.parse(b.dataset.extFields || '{}'); } catch (e) { return null; }
+      for (const k in f) out.push(`${JSON.stringify(k)}:${JSON.stringify(f[k])}`);
+      const own = sel => [...b.querySelectorAll(sel)].filter(x => x.closest('.scratch-block') === b);
+      for (const el of [...own('[data-ext-arg]'), ...own('.gw-input-slot[data-ext-arg-name]')]) { const name = el.dataset.extArg || el.dataset.extArgName; if (!name) continue; let code;
+        if (el.classList.contains('gw-input-slot')) { const nd = window.GW9.slotNode(el); if (!nd) code = '""'; else { let x = null; try { x = ex(nd); } catch (e) { x = null; } if (x === null) return null; K.checks.push([el, el.getAttribute('data-expr'), b]); code = x.c; } }
+        else code = S(String(el.value ?? ''));
+        out.push(`${JSON.stringify(name)}:${code}`); }
+      return out.join(','); };
     function moveVals(b, MV) {
       if (window.GW_FAST_MOVE === false || !GW.__fastMove || !GW.__penFollow || !GW.ownParts || b.dataset.gw9MenuExpr) return null;
       const parts = GW.ownParts(b).cmd, GV = window.Engine && window.Engine.variables; if (parts.length !== (MV === 0 ? 2 : 1)) return null;
@@ -319,14 +372,18 @@
        code) when there is exactly one definition of that name and all of its inside can be hot code. No call, no frame, no generator:
        the old call cost about 1.5 millionths of a second (page lookups for every call). Not for a block that calls itself (4 levels at most).
        Off: window.GW_FAST_INLINE_CALL = false */
-    function hcall(b) {
+    // the one definition of a call's My Block, with its inside, when the call may be written in place (not one that calls itself, 4 levels at most)
+    function inlDef(b) {
       if (window.GW_FAST_INLINE_CALL === false) return null;
       const name = b.dataset.proc, G8 = window.GW8; if (!name || !G8) return null;
       if (!G8.customDefsAll) { try { G8.indexCustomProcedures(); } catch (e) {} }
       const all = G8.customDefsAll && G8.customDefsAll[name], d = G8.customDefs && G8.customDefs[name];
       if (!all || all.length !== 1 || all[0] !== d || !d.definition || !d.definition.isConnected) return null;
-      const c = d.definition.querySelector(':scope > .block-c-body'); if (!c) return null;
-      const st = HOT.inl || (HOT.inl = []), pm = HOT.pm || (HOT.pm = []); if (st.length >= 4 || st.includes(d.definition)) return null;
+      const c = d.definition.querySelector(':scope > .block-c-body'), st = HOT.inl || (HOT.inl = []); if (!c || st.length >= 4 || st.includes(d.definition)) return null;
+      return { d, c };
+    }
+    function hcall(b) {
+      const f = inlDef(b); if (!f) return null; const { d, c } = f, st = HOT.inl, pm = HOT.pm || (HOT.pm = []);
       /* inputs: worked out once, in order, before the inside runs (as a real call does); a typed value is used as it is, anything else is
          kept in its own local. Inside, an input block reads that local; an input name the block does not have: no in-place call. */
       const slots = [...b.querySelectorAll('.gw-input-slot[data-arg-index]')].filter(x => x.closest('.scratch-block') === b).sort((x, y) => x.dataset.argIndex - y.dataset.argIndex);
@@ -340,6 +397,37 @@
         bind.set(d.params[i], x); }
       st.push(d.definition); pm.push(bind); let body = null; try { body = hbody(c); } finally { st.pop(); pm.pop(); }
       return body === null ? null : `{${pre}${body}}`;
+    }
+    /* 1 Dec (Claude, speed, GTA ONLINE: "Set P1 x y z" is three sets and ran 70,000 times every 3 s as a real call): outside hot loops, a call
+       of a My Block whose inside only sets, changes, moves, draws with the pen, changes lists, asks "if" and calls other such My Blocks (no loop,
+       pause, stop or any other block) is written in place. Its inputs are worked out once, in order, before the inside runs, like a real call.
+       Used while nobody typed and the code area is the one it was made from (else the real call). Off: window.GW_FAST_LEAF = false */
+    const LEAFT = { set_var: 1, change_var: 1, list_add: 1, list_replace: 1, list_delete: 1, list_insert: 1 }, LST = [];
+    function leafStmt(k) { const t = k.dataset.type || '';
+      if (t === 'if' || t === 'if_else') { const c = condSrc(k); if (!c.startsWith('(ok?')) return null; const a = leafSeq(R.thenBody(k)); if (a === null) return null;
+        if (t === 'if') return `if(${c}){${a}}`; const e2 = leafSeq(R.elseBody(k)); return e2 === null ? null : `if(${c}){${a}}else{${e2}}`; }
+      if (t === 'call_custom') return leafCall(k);
+      if (!LEAFT[t] && MOVES[t] === undefined && !(t === 'ext_cmd' && k.dataset.extId === 'pen' && PEN_OPS.has(k.dataset.opcode))) return null;
+      const c = stmt(k); return c.startsWith('if(okT){') ? c : null; }
+    function leafSeq(c) { let out = ''; for (const k of (c ? R.kids(c) : [])) { const x = leafStmt(k); if (x === null) return null; out += x + '\n'; } return out; }
+    function leafCall(b) {
+      if (window.GW_FAST_LEAF === false || HOT || !REF) return null;
+      const name = b.dataset.proc, G8 = window.GW8; if (!name || !G8) return null;
+      const all = G8.customDefsAll && G8.customDefsAll[name], d = G8.customDefs && G8.customDefs[name];
+      if (!all || all.length !== 1 || all[0] !== d || !d.params || !d.definition || !d.definition.isConnected || LST.length >= 4 || LST.includes(d.definition)) return null;
+      const c = d.definition.querySelector(':scope > .block-c-body'); if (!c) return null;
+      const slots = [...b.querySelectorAll('.gw-input-slot[data-arg-index]')].filter(x => x.closest('.scratch-block') === b).sort((x, y) => x.dataset.argIndex - y.dataset.argIndex);
+      const bind = new Map(); let pre = '';
+      for (let i = 0; i < d.params.length; i++) { const sl = slots[i]; let x;
+        if (!sl) x = V('""', 's', '');
+        else { const nd = window.GW9.slotNode(sl), kind = sl.dataset.slotKind; K.checks.push([sl, sl.getAttribute('data-expr'), b]);
+          if (!nd) x = kind === 'boolean' ? V('false', 'b') : V('""', 's', '');
+          else { try { x = ex(nd); } catch (e) { x = null; } if (x === null || x === undefined || (kind === 'boolean' && x.t !== 'b')) return null; } }
+        if (x.k === undefined && !/^(false|true|IQ\d+)$/.test(x.c)) { const v = 'IQ' + (uid++); pre += `const ${v}=${x.c};`; x = V(v, x.t); }
+        bind.set(d.params[i], x); }
+      const T0 = TICK; TICK = ''; LST.push(d.definition); IPM.push(bind); let body = null;
+      try { body = leafSeq(c); } finally { TICK = T0; LST.pop(); IPM.pop(); }
+      if (body === null) return null; stats.leafCalls = (stats.leafCalls || 0) + 1; return `{${pre}${body}}`;
     }
     function hstmt(b) {
       const t = b.dataset.type || '';
@@ -372,9 +460,9 @@
            item is read straight (i is a plain local, nothing in between can change it). Off: window.GW_LIST_SAMEPOS = false */
         const ic = vals[0].c, simple = /^(H|IP)\d+$/.test(ic);
         if (st && simple && window.GW_LIST_POS !== false && window.GW_LIST_NC !== false) {
-          const slowNc = `((_t=Math.floor(${ic}))>=1&&_t<=${a}.length?((_t=+(${a}[_t-1]??""))===_t?_t:0):0)`, fastNc = `(((_k=${ic}-1)>>>0)===_k&&_k<${a}.length?((_t=+(${a}[_k]??""))===_t?_t:0):${slowNc})`;
+          const slowNc = `((_t=Math.floor(${ic}))>=1&&_t<=${a}.length?((_t=+(${a}[_t-1]??""))===_t?_t:0):0)`, fastNc = `(((_k=${ic}-1)>>>0)===_k?(_k<${a}.length?((_t=+(${a}[_k]??""))===_t?_t:0):0):${slowNc})`;
           const vc = window.GW_LIST_SAMEPOS !== false ? v.c.split(fastNc).join(`((_t=+(${a}[k]??""))===_t?_t:0)`) : v.c;   // the same item, inside the range check: read straight
-          return `{const k=${ic}-1;if((k>>>0)===k&&k<${a}.length){const kv=${vc};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k]=kv;else ${a}[k]=String(kv);}else rt.lr(th,${e},${a},${ic},${LV_(v)});}`; }
+          return `{const k=${ic}-1;if((k>>>0)===k){if(k<${a}.length){const kv=${vc};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k]=kv;else ${a}[k]=String(kv);}}else rt.lr(th,${e},${a},${ic},${LV_(v)});}`; }   /* a whole number past the end: nothing to do, no call */
         return st ? `{const k=Math.floor(${ic});if(k>=1&&k<=${a}.length){const kv=${v.c};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k-1]=kv;else ${a}[k-1]=String(kv);}}` : `{const k=Math.floor(${ic});if(k>=1&&k<=${a}.length)${a}[k-1]=${LV_(vals[1])};}`; }
       return t === 'list_add' ? `if(${a}.length<200000)${a}.push(${LV_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${LV_(vals[1])});`
         : t === 'list_delete' ? `rt.ld(th,${e},${a},${ix(vals[0])});` : `rt.li(th,${e},${a},${LV_(vals[0])},${ix(vals[1])});`;
@@ -382,7 +470,9 @@
     // the variables a list of blocks surely sets or changes on every way through it (if else: both sides; if: none)
     function defW(c) { const out = new Set(); for (const k of (c ? R.kids(c) : [])) { const t = k.dataset.type || '';
       if (t === 'set_var' || t === 'change_var') { const m = madeVals(k, t, true); if (m) out.add(m.nm); }
-      else if (t === 'if_else') { const a = defW(R.thenBody(k)), b = defW(R.elseBody(k)); for (const n of a) if (b.has(n)) out.add(n); } } return out; }
+      else if (t === 'if_else') { const a = defW(R.thenBody(k)), b = defW(R.elseBody(k)); for (const n of a) if (b.has(n)) out.add(n); }
+      else if (t === 'call_custom' && HOT) { const f = inlDef(k); if (f) { const pm = HOT.pm || (HOT.pm = []); HOT.inl.push(f.d.definition); pm.push(new Map(f.d.params.map(p => [p, V('0', 'a')])));   // 1 Dec: a My Block written in place counts with its inside
+          try { for (const n of defW(f.c)) out.add(n); } finally { HOT.inl.pop(); pm.pop(); } } } } return out; }
     /* { cond, code } of the hot version of a loop, or null. kind 'r' = repeat (v counts the passes left), 'u' = repeat until (afterwards
        v is 1 when the condition came true, 2 when the loop stopped for time). The loop itself is a plain function next to the made script
        (not inside the script's pausing function), because the browser only turns long-running loops in plain functions into its fastest
@@ -436,7 +526,8 @@
       switch (t) {
         case 'define_custom': return TICK;
         case 'forever': return `${TICK}for(;;){${body(R.thenBody(b))}\n${PASS}}`;
-        case 'repeat': { const hd = `let ${v};for(;;){${v}=(FL(),rt.count(th,${ref(b)}));if(${v}!==null)break;${Y}}${TICK}`, hr = hotLoop(b, 'r', v);
+        case 'repeat': { const k = repK(b), get = `for(;;){${v}=(FL(),rt.count(th,${ref(b)}));if(${v}!==null)break;${Y}}`;
+          const hd = (k === null ? `let ${v};${get}` : `let ${v}=okT?${k}:null;if(${v}===null)${get}`) + TICK, hr = hotLoop(b, 'r', v);
           const LAST = `if(window.GW_REPEAT_LAST_YIELD!==false){${PASS}}`;
           const hot = hr ? `if(okT&&${hr.cond}&&(W||rt.solo1(th))){${hr.code}if(${v}<=0){${LAST}break;}if(th.finished)${RET}if(rt.pause(th,W))${Y}continue;}` : '';
           return `${hd}if(${v}>0)for(;;){${hot}${body(R.thenBody(b))}\nif(--${v}<=0){${LAST}break;}${PASS}}`; }
@@ -445,8 +536,9 @@
             return `let ${v};${COND(v, c)}${TICK}if(!${v})for(;;){${hot}${body(R.thenBody(b))}\n${PASS}${COND(v, c)}if(${v})break;}`; })(); }
         case 'if': return `let ${v};${COND(v, condSrc(b))}${TICK}if(${v}){${body(R.thenBody(b))}}`;
         case 'if_else': return `let ${v};${COND(v, condSrc(b))}${TICK}if(${v}){${body(R.thenBody(b))}}else{${body(R.elseBody(b))}}`;
-        case 'call_custom': return `let ${v},${v}d=th.callStack.length;${FLc}for(;;){${v}=rt.call(th,${ref(b)});if(${v}!==0)break;${Y}}${TICK}` +
-          `if(${v}===2){while(rt.drain(th,${v}d))${Y}if(th.finished)${RET}RS();}else if(${v}!==1){yield*${v}(th,rt);if(th.finished)${RET}if(th.callStack.length>${v}d)th.callStack.length=${v}d;else if(th.callStack.length<${v}d)${RET}RS();}`; // RS after the My Block's frame is gone (it decides 'run without screen refresh')
+        case 'call_custom': { const lf = leafCall(b), ca = callArgs(b), cl = ca === null ? `rt.call(th,${ref(b)})` : `(okT&&rt.cok(th,${ref(b)},${ca[0]})?rt.callA(th,${ref(b)}${ca[1]}):rt.call(th,${ref(b)}))`; const real = `let ${v},${v}d=th.callStack.length;${FLc}for(;;){${v}=${cl};if(${v}!==0)break;${Y}}${TICK}` +
+          `if(${v}===2){while(rt.drain(th,${v}d))${Y}if(th.finished)${RET}RS();}else if(${v}!==1){yield*${v}(th,rt);if(th.finished)${RET}if(th.callStack.length>${v}d)th.callStack.length=${v}d;else if(th.callStack.length<${v}d)${RET}RS();}`;
+          return lf === null ? real : `if(okT&&G.__wsEpoch===${K.ep}){${lf}${TICK}}else{${real}}`; } // RS after the My Block's frame is gone (it decides 'run without screen refresh')
       }
       // every other block: the go-between
       const e = ref(b);
@@ -459,6 +551,9 @@
          sprite (same fence, pen line and redraw rule as the go-between). Typed numbers are kept while nobody types (okT). Off: window.GW_FAST_MOVE = false */
       { const MV = MOVES[t], vals = MV === undefined ? null : moveVals(b, MV);
         if (vals) { stats.madeBlocks++; return `if(okT){th.__gwLast=${e};rt.gx(th,${MV},${N_(vals[0])},${vals[1] ? N_(vals[1]) : '0'});${TICK}}else${old}`; } }
+      /* 1 Dec (Claude, speed, GTA ONLINE): pen blocks as made code: their worked-out inputs go straight to the same pen code (no search of the
+         block and no helper object per block). Typed values and menus are kept while nobody types (okT). Off: window.GW_FAST_PEN = false */
+      if (t === 'ext_cmd' && b.dataset.extId === 'pen' && PEN_OPS.has(b.dataset.opcode) && GW.__penFast && window.GW_FAST_PEN !== false) { const a = penArgs(b); if (a !== null) { stats.madeBlocks++; return `if(okT){th.__gwLast=${e};rt.pen(th,${S(b.dataset.opcode)},{${a}});${TICK}}else${old}`; } }
       const isVar = t === 'set_var' || t === 'change_var', isList = t === 'list_add' || t === 'list_replace' || t === 'list_delete' || t === 'list_insert';
       const slow = isVar && GW.__fastVar ? `{let r;${FLc}while((r=rt.fv(th,${e},${S(t)}))===0)${Y}if(r===1){${TICK}}else${old}}`
         : isList && GW.__fastList ? `{let r;${FLc}while((r=rt.fl(th,${e},${S(t)}))===0)${Y}if(r===1){${TICK}}else${old}}` : old;
@@ -547,5 +642,5 @@
   // during the click out of date)
   let premakeDue = false;
   addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
-  window.GW_FAST = { version: '2.9', start, drive, stats, on, expr, premake };
+  window.GW_FAST = { version: '3.0', start, drive, stats, on, expr, premake };
 })();

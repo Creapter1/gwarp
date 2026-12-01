@@ -778,3 +778,67 @@ before, zoo lines identical to the old build, move 16 / 16, exam 53 / 53, callpa
 stage 2.6, pen.sb3 the same 14 pixels, ep5.js all pass (A 500,000, B 200,000, C same as Scratch after reopen, D 20,000), rec.js
 (200,000 deep: 200,000; endless warp and not-warp: stopped by the guard with the message, 60 FPS, Stop works), keys2.js (Ctrl+C, Pause,
 typing: no start). New tests: tools/gwt/mkep5.py, mkep5rec.py, tools/gwt/ep5/*.js, tools/tw/fair2x.js.
+
+## Table 10 - 1 Dec 2026 ~05:00 US Eastern, G-Warp stage 3.0 (owner: "make sure all is done and make a newer version that beats them"). In work/ (app.html + gw-fast.js), NOT on the PC or the website yet.
+
+Same-run race, `tools/tw/fair2x.js` (TurboWarp, G-Warp 3.0 and G-Warp 2.9 take turns in ONE run, 7 runs, middle value, Turbo off, 30 FPS).
+Seconds, lower is better.
+
+| Test (bench40) | TurboWarp | G-Warp 3.0 | G-Warp 2.9 |
+|---|---|---|---|
+| Count loop | 0.010 | 0.006 | 0.010 |
+| Maths | 0.148 | 0.093 | 0.098 |
+| Lists | 0.048 | 0.021 | 0.031 |
+| If / compare | 0.013 | 0.009 | 0.010 |
+| Pen | 0.054 | 0.035 | 0.038 |
+| Text | 0.057 | 0.023 | 0.026 |
+
+A 3-run round just before it was noisy (pen TurboWarp 0.036 vs 0.043, with 2.9 at 0.076; lists 0.048 / 0.048). The machine was slow in both
+rounds (TurboWarp maths 0.135 to 0.148, it was 0.077 in Table 9), so compare inside a row, not with older tables.
+
+GTA ONLINE (someone else's project from the owner's download, never committed), `ref/fps_tw.js` with key taps, 12 s, TurboWarp packaged
+against the G-Warp editor:
+
+| | TurboWarp | G-Warp 2.9 + pen and x/y as made code (earlier today) | G-Warp 3.0 |
+|---|---|---|---|
+| Steps per second | 14.9 to 17.2 | 5.8 | 6.1 to 6.5 |
+| Script time per step | 7.7 to 9.5 ms | 63 to 70 ms | 53 to 58 ms |
+| Pen blocks run in 3 s | - | 44,511 | 174,670 |
+
+The last row is the real news: 3.0 draws about 4 times as much per second, because the game's 3D points now change (bug 1 below). Before,
+G-Warp skipped most of the work, so its old numbers were not a fair race. TurboWarp still leads this game by about 2.5 times; what is left:
+pen drawing on a 2D canvas (TurboWarp: WebGL), the code-area power lines and sparks (style + layout about 25 % of the page's time while
+running), and many small My Block calls with loops.
+
+What changed:
+1. Scratch parity bug, found in GTA ONLINE: a variable with the same name as an input of the My Block it sits in. "Set P1 (x1) (y1) (z1)"
+   does "set [x1] to (x1)". Real Scratch sets the variable; G-Warp set the input (and a variable block "x1" read the input), so the game's
+   3D points never changed - except inside hot loops, where the in-place calls already did it right. Now variable blocks (read, set,
+   change; made code and the step-by-step runner) never land on an input: `GW9.scopedValue` / `setScopedValue` take `vonly`,
+   `G9.varHome` is variables only. G-Warp's own "typed name in a box" (not in .sb3 projects) still finds inputs, as before.
+   Test: tools/gwt/mkshadow.py -> shadow.sb3: 16 / 16 same as Scratch (2.9: 9 / 16).
+2. Speed: small My Blocks are written in place outside hot loops too (`leafCall`): only when their inside is set / change / move / pen /
+   list blocks, ifs and other such My Blocks (no loop, pause, stop or other block). Inputs are worked out once, in order, before the inside,
+   like a real call. Used while nobody typed and the code area is the one it was made from; else the real call. Off: `GW_FAST_LEAF = false`.
+   Test: tools/gwt/mkleaf.py -> leaf.sb3: 30 / 30 same as Scratch (swap through inputs, same input name inside and outside, ifs, lists,
+   moves, empty inputs, a stop inside and a block that calls itself stay real calls).
+3. Speed: the inputs of a My Block call are worked out by made code and handed over (`rt.cok` + `rt.callA`, up to 16 inputs), not by the
+   block evaluator. Off: `GW_FAST_CALLARGS = false`.
+4. Speed: where a variable lives is remembered per sprite (it was per call frame: one new object for every call).
+5. Speed: "contains" is made code; typed text in "set" (.sb3 projects) is made code.
+6. Speed: the running-block dot layer is kept, not searched for 20 times a second (the search walked the whole code area); the list boxes on
+   the stage are kept in a set (each list change searched the whole page).
+
+Checked again from the Episodes 1-4 list (fixed in v15.70.11): 2,500 variables open in 1.1 s; tan 90 / 270 / -90 = Infinity / -Infinity /
+-Infinity; sqrt 2 = 1.4142135623730951; log 1000 = 2.9999999999999996; Ctrl+S makes one file; t_paint.js (bitmap costume grows, a painted
+new sprite is 300 x 100 not a dot, backdrop not zoomed): all still right.
+
+PenguinMod: not raced yet. It is a TurboWarp fork (PenguinMod-Vm); its packager turns "dangerous optimizations" on by default. The
+PenguinMod-packaged bench files are in the owner's Downloads folder, waiting for him to copy them into the G-Warp Desktop folder.
+
+Tests on 3.0: A.sh / B.sh / D.sh all OK (t_par 0 / 53, t_par2 0 / 28, thin menus 14 / 14, snap 7 / 7, grab, undo, Book 10 / 10, t_book and
+t_save on the whole zoo and the owner's game, t_undob all OK); referee par 58 / 60 (the random glide), par2 40 / 40, probe 72 / 72, mini 22 / 22,
+nat 15 / 15, join 19 / 19, stop 17 / 17, ep 19 / 19, par3 157 / 159, par4 the same 4 lines as before; zoo lines identical to the base build;
+move 16 / 16; cmpmv and pen.sb3 the same as before; exam 53 / 53; callpar 24 / 24; listpar 30 / 32 as before; shadow 16 / 16; leaf 30 / 30;
+ep5.js all pass (A 500,000, B 200,000, C same after reopen, D 20,000), rec.js, keys.js (fresh / after flag / after Stop: 5 / 5 / 5).
+New tests: tools/gwt/mkshadow.py, mkleaf.py, tools/gwt/gta/ (probes; the GTA file itself is never committed).

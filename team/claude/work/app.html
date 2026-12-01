@@ -5737,15 +5737,17 @@ IMPORTANT:
   GW9.refreshRoot=function(rootSlot,node){if(rootSlot)GW9.setSlotNode(rootSlot,node);};
 
   // Evaluator supports recursive expression trees and scoped custom parameters.
-  GW9.scopedValue=function(thread,name){ for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},name))return f.locals[name];break;}} return Object.prototype.hasOwnProperty.call(Engine.variables||{},name)?Engine.variables[name]:''; };
-  GW9.setScopedValue=function(thread,name,val){ for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},name)){f.locals[name]=val;return true;}break;}} Engine.variables[name]=val; return false; };
+  /* 1 Dec (Claude, Scratch parity, found in GTA ONLINE): vonly = asked by a variable block, which never reads a My Block input with the same name
+     (Scratch keeps variables and inputs apart: "set [x1] to (x1)" inside "Set P1 (x1)" sets the variable). Typed names keep the old way. */
+  GW9.scopedValue=function(thread,name,vonly){ if(!vonly)for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},name))return f.locals[name];break;}} return Object.prototype.hasOwnProperty.call(Engine.variables||{},name)?Engine.variables[name]:''; };
+  GW9.setScopedValue=function(thread,name,val,vonly){ if(!vonly)for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},name)){f.locals[name]=val;return true;}break;}} Engine.variables[name]=val; return false; };
   GW9.evalNode=function(thread,node,expected='value',ownerBlock=null){
     if(!node)return expected==='boolean'?false:'';
     const sprite=ownerBlock?.__thread?.sprite || thread?.sprite || Engine.sprites?.[Engine.activeSpriteIndex] || null;
     const n=v=>Number.isFinite(Number(v))?Number(v):0;
     switch(node.type){
       case 'literal':return node.value??'';
-      case 'get_var':return GW9.scopedValue(thread,node.name||'my variable');
+      case 'get_var':return GW9.scopedValue(thread,node.name||'my variable',true);
       case 'parameter':{const gwNm=node.name||'arg1';for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom')return Object.prototype.hasOwnProperty.call(f.locals||{},gwNm)?f.locals[gwNm]:0;}return 0;} /* v15.70.4 (real Scratch): a block input used outside its own block is 0, and it never reads a variable with the same name */
       case 'x_position':return sprite?.x??0;case 'y_position':return sprite?.y??0;case 'direction':return sprite?.direction??90;
       case 'mouse_x':return Engine.mouse?.x??0;case 'mouse_y':return Engine.mouse?.y??0;case 'timer':{const gwNow=Engine.clockNow?Engine.clockNow():performance.now();return (gwNow-(Engine.timerStarted||gwNow))/1000;}
@@ -5803,9 +5805,9 @@ IMPORTANT:
   const gwVarEls=b=>{const ep=window.GW?.__wsEpoch;let e=gwVarCache.get(b);if(e&&e.ep===ep)return e;e={ep,sel:b.querySelector('.block-select'),raw:[...b.querySelectorAll('.block-input')].filter(x=>x.dataset.slotProxy!=='1')[0]||null};gwVarCache.set(b,e);return e;};
   ScriptThread.prototype.executeBlock=function(block){
     const type=block?.dataset?.type||'';
-    if(type==='get_var'){const name=gwVarEls(block).sel?.value||'my variable';return GW9.scopedValue(this,name);}
+    if(type==='get_var'){const name=gwVarEls(block).sel?.value||'my variable';return GW9.scopedValue(this,name,true);}
     if(type==='set_var'||type==='change_var'){
-      const gwE=gwVarEls(block);const name=gwE.sel?.value||'my variable';const raw=gwE.raw?.value??0;const gwS0=block.querySelector('.gw-input-slot[data-slot-index="0"]');let val=(type==='set_var'&&gwS0&&GW9.slotNode(gwS0))?GW9.readSlot(block,0,raw)/* v15.70.5: a block's answer is stored as it is, like Scratch ("05" stays "05") */:GW8.resolveInput(this,block,0,raw);if(type==='set_var'){const s=String(raw??'').trim();const slot0=gwS0;const typedLiteral=!(slot0&&GW9.slotNode(slot0))&&typeof val==='number'&&s!==''&&Number(s)===val;if(typedLiteral)val=s; /* T.5: a typed number is stored as text, like Scratch's VM */GW9.setScopedValue(this,name,val);}else GW9.setScopedValue(this,name,GW8.coerceNumber(GW9.scopedValue(this,name))+GW8.coerceNumber(val)); /* v15.50.4: 'a' + 1 = 1 like Scratch (was 'a1') */GW.refreshVariableMonitors?.();return;
+      const gwE=gwVarEls(block);const name=gwE.sel?.value||'my variable';const raw=gwE.raw?.value??0;const gwS0=block.querySelector('.gw-input-slot[data-slot-index="0"]');let val=(type==='set_var'&&gwS0&&GW9.slotNode(gwS0))?GW9.readSlot(block,0,raw)/* v15.70.5: a block's answer is stored as it is, like Scratch ("05" stays "05") */:GW8.resolveInput(this,block,0,raw);if(type==='set_var'){const s=String(raw??'').trim();const slot0=gwS0;const typedLiteral=!(slot0&&GW9.slotNode(slot0))&&typeof val==='number'&&s!==''&&Number(s)===val;if(typedLiteral)val=s; /* T.5: a typed number is stored as text, like Scratch's VM */GW9.setScopedValue(this,name,val,true);}else GW9.setScopedValue(this,name,GW8.coerceNumber(GW9.scopedValue(this,name,true))+GW8.coerceNumber(val),true); /* v15.50.4: 'a' + 1 = 1 like Scratch (was 'a1') */GW.refreshVariableMonitors?.();return;
     }
     if(type==='point_direction'){ /* v15.50.4: point in direction (abc / empty) keeps the old direction, like Scratch */ const pin=[...block.querySelectorAll(':scope > .block-input')].filter(x=>x.dataset.slotProxy!=='1')[0]; const pv=GW8.resolveInput(this,block,0,pin?.value??''); if(String(pv).trim()===''||!Number.isFinite(Number(pv)))return; }
     if(type==='call_custom'){
@@ -15182,23 +15184,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        input set "so that getParam does not look at earlier stack frames", #1729). The old search went through every frame: slow when calls
        are deep (20,000 calls inside each other took minutes) and it could find an outer block's input. */
     const locals = (th, name) => { const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') return f.locals && hasOwn(f.locals, name) ? f.locals : null; } return null; };
-    G9.scopedValue = function (th, name) {
+    G9.scopedValue = function (th, name, vonly) {
       if (typeof name !== 'string' || E.variables !== PV) return oldGet.apply(this, arguments);
-      const lc = locals(th, name); if (lc) return lc[name];
+      const lc = vonly ? null : locals(th, name); if (lc) return lc[name];
       const sp = ctxSprite(), l = sp ? sp.localVars : null; if (l && hasOwn(l, name)) return l[name];
       return hasOwn(GV, name) ? GV[name] : '';
     };
-    /* 26 Nov (Claude, step 2 speed): the object that holds a variable (My Block inputs, then the sprite's own, then the global ones), or null when
-       variables are not the plain store (then the normal path must be used). Same order as scopedValue / setScopedValue. */
-    G9.varHome = function (th, name) {
+    /* 26 Nov (Claude, step 2 speed): the object that holds a variable (the sprite's own, then the global ones), or null when
+       variables are not the plain store (then the normal path must be used). Same order as scopedValue / setScopedValue for a variable block. */
+    G9.varHome = function (th, name) {   // 1 Dec: variables only (a variable block never reads a My Block input, like Scratch)
       if (E.variables !== PV) return null;
-      const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') { if (f.locals && Object.prototype.hasOwnProperty.call(f.locals, name)) return f.locals; break; } }
       const sp = ctxSprite(), l = sp ? sp.localVars : null; if (l && Object.prototype.hasOwnProperty.call(l, name)) return l;
       return GV;
     };
-    G9.setScopedValue = function (th, name, val) {
+    G9.setScopedValue = function (th, name, val, vonly) {
       if (typeof name !== 'string' || E.variables !== PV) return oldSet.apply(this, arguments);
-      const lc = locals(th, name); if (lc) { lc[name] = val; return true; }
+      const lc = vonly ? null : locals(th, name); if (lc) { lc[name] = val; return true; }
       const sp = ctxSprite(), l = sp ? sp.localVars : null; if (l && hasOwn(l, name)) l[name] = val; else GV[name] = val;
       return false;
     };
@@ -15236,8 +15237,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (t === 'set_var') {
         if (node) val = v; /* v15.70.5 (found with the real Scratch engine): a block's answer is stored exactly as it is - set [v] to (join 0 5) keeps "05" (it became the number 5, so its length was 1 instead of 2) */
         if (!node && typeof val === 'number') { const rs = String((c.raw ? c.raw.value : 0) ?? '').trim(); if (rs !== '' && Number(rs) === val) val = rs; } // a typed number is stored as text, like Scratch's VM
-        G9.setScopedValue(th, name, val);
-      } else { const N = window.GW_CHANGE_INF === false ? G8.coerceNumber : (x => { const n = typeof x === 'number' ? x : Number(x === undefined ? '' : x); return n === n ? n : 0; }); /* 28 Nov (lane C bug 23, real Scratch): "Infinity" and "1e400" add as Infinity (were 0) */ G9.setScopedValue(th, name, N(G9.scopedValue(th, name)) + N(val)); }
+        G9.setScopedValue(th, name, val, true);
+      } else { const N = window.GW_CHANGE_INF === false ? G8.coerceNumber : (x => { const n = typeof x === 'number' ? x : Number(x === undefined ? '' : x); return n === n ? n : 0; }); /* 28 Nov (lane C bug 23, real Scratch): "Infinity" and "1e400" add as Infinity (were 0) */ G9.setScopedValue(th, name, N(G9.scopedValue(th, name, true)) + N(val), true); }
       GW.refreshVariableMonitors?.();
       return true;
     };
@@ -15337,7 +15338,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     G9.itemNum = itemNum;
     const FN = {
       literal: (th, nd) => nd.value ?? '',
-      get_var: (th, nd) => G9.scopedValue(th, nd.name || 'my variable'),
+      get_var: (th, nd) => G9.scopedValue(th, nd.name || 'my variable', true),
       x_position: (th, nd, ow) => spr(th, ow)?.x ?? 0, y_position: (th, nd, ow) => spr(th, ow)?.y ?? 0, direction: (th, nd, ow) => spr(th, ow)?.direction ?? 90,
       size_reporter: (th, nd, ow) => Math.round(spr(th, ow)?.size ?? 100), costume_number: (th, nd, ow) => (spr(th, ow)?.activeCostume ?? 0) + 1,
       mouse_down: () => !!E.mouse?.down,
@@ -16979,6 +16980,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     setPenHueToNumber(a, u) { const s = u.target?.gwSprite; if (s) Pen.state(s).color = wrapColor(Cast.toNumber(a.HUE) / 2); },
     changePenHueBy(a, u) { const s = u.target?.gwSprite; if (s) { const st = Pen.state(s); st.color = wrapColor(st.color + Cast.toNumber(a.HUE) / 2); } }
   };
+  /* 1 Dec (Claude, speed, GTA ONLINE: 16,000 pen colour changes a second went through the extension runner): made code calls the same pen
+     code straight, with inputs it already worked out; then the pen follows the sprite like after every extension block. */
+  GW.__penFast = (op, s, a) => { const f = PenExt[op]; if (typeof f !== 'function' || !s) return; f.call(PenExt, a, { target: s.__gwPenT || (s.__gwPenT = { gwSprite: s }) }); if (s.__pen) Pen.follow(s); };
   // ---- Music (simple built-in sounds made in the browser) ----
   const Music = { tempo: 60, inst: new WeakMap() };
   function tone(midi, secs, instrument) {
@@ -26227,7 +26231,8 @@ body.gw-calm .gw-pl-w .core{animation:none}
   const isCalm = () => { try { return localStorage.getItem(KEY) === 'on'; } catch { return false; } };
   function setCalm(on) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch {} document.body.classList.toggle('gw-calm', on); paint(); }
   const css = document.createElement('style');
-  css.textContent = `.gw1553-dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle,#fff 0 25%,#4ade80 45%,rgba(74,222,128,0) 72%);
+  css.textContent = `.gw1553-layer{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:1}
+    .gw1553-dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle,#fff 0 25%,#4ade80 45%,rgba(74,222,128,0) 72%);
     box-shadow:0 0 8px 3px rgba(74,222,128,.75);pointer-events:none;z-index:30;transition:left .12s linear,top .12s linear,opacity .2s;opacity:0}
     .gw1553-dot.on{opacity:1;animation:gw1553pulse .5s ease-in-out infinite alternate}
     @keyframes gw1553pulse{to{box-shadow:0 0 14px 6px rgba(74,222,128,.95);transform:scale(1.25)}}
@@ -26242,18 +26247,22 @@ body.gw-calm .gw-pl-w .core{animation:none}
     if (!Array.isArray(list) || !list.length) return null; const b = list[Math.max(0, Math.min(list.length - 1, (pc || 1) - 1))];
     return b && b.nodeType === 1 ? b : null;
   }
-  let last = 0;
+  let last = 0, dotLayer = null;
   function frame(now) {
     requestAnimationFrame(frame); if (now - last < 50) return; last = now;
     const ws = by('workspaceCanvas'), e = E(); const live = !!(ws && e.isRunning && !e.isPaused);
     const want = [];
     if (live) for (const t of e.threads || []) { if (t?.finished) continue; const b = current(t); if (b && b.isConnected && b.offsetParent && ws.contains(b)) want.push(b); if (want.length >= 16) break; }
-    const z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1, r = ws ? ws.getBoundingClientRect() : null;
+    /* 1 Dec (Claude): the dots live in their own layer next to the code area, not inside it. Adding a dot to the code area counted as
+       "the code changed" (GW.__wsEpoch), so the first green flag threw away all the made code and the next run started cold again. */
+    const host = ws && ws.parentElement, hr = host ? host.getBoundingClientRect() : null;
+    let layer = dotLayer && dotLayer.parentElement === host ? dotLayer : null;   // kept, not searched for: a search walked the whole code area 20 times a second
+    if (host && !layer && want.length) { layer = dotLayer = document.createElement('div'); layer.className = 'gw1553-layer'; layer.setAttribute('aria-hidden', 'true'); host.appendChild(layer); }
     want.forEach((b, i) => {
       let d = dots[i]; if (!d) { d = document.createElement('div'); d.className = 'gw1553-dot'; d.setAttribute('aria-hidden', 'true'); dots[i] = d; }
-      if (d.parentElement !== ws) ws.appendChild(d);
+      if (d.parentElement !== layer) layer.appendChild(d);
       const br = b.getBoundingClientRect(), hy = (b.querySelector(':scope > .block-c-header') || b).getBoundingClientRect();
-      d.style.left = ((br.left - r.left) / z + ws.scrollLeft) + 'px'; d.style.top = ((hy.top + hy.height / 2 - r.top) / z + ws.scrollTop) + 'px'; d.classList.add('on');
+      d.style.left = (br.left - hr.left + host.scrollLeft) + 'px'; d.style.top = (hy.top + hy.height / 2 - hr.top + host.scrollTop) + 'px'; d.classList.add('on');
     });
     for (let i = want.length; i < dots.length; i++) dots[i].classList.remove('on');
   }
@@ -27355,13 +27364,16 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
  const visible=n=>{const e=E();return arrOf(n)!==null&&e.listVisible?.[n]===true;};
  const stageBox=()=>by('stageCanvas')?.parentElement;
  const K=()=>{const c=by('stageCanvas');return c&&c.getBoundingClientRect().width?c.getBoundingClientRect().width/480:1;};
- function mon(n){return document.querySelector(`.gwc-lm[data-list="${CSS.escape(n)}"]`);}
+ /* 1 Dec (Claude, speed): the list boxes are only made in build(), so they are kept in MADE; looking them up searched the whole page
+    (code area included) for every shown list on every list change */
+ const MADE=new Set();
+ function mon(n){for(const m of MADE){if(!m.isConnected){MADE.delete(m);continue;}if(m.dataset.list===n)return m;}return null;}
  function build(n,idx){const box=stageBox();if(!box)return null;let m=mon(n);if(m)return m;
   if(!POS[n]){const vars=[...document.querySelectorAll('[data-var-monitor]')].filter(v=>v.style.display!=='none'&&v.offsetParent).length;POS[n]={x:5+(idx%4)*108,y:5+vars*26+Math.floor(idx/4)*190,w:100,h:170};}   // next to each other, under the variable boxes
   m=h('div',{class:'gwc-lm','data-list':n,role:'listbox','aria-label':'List '+n});
   const t=h('div',{class:'t',text:n,title:'Drag to move this list. Right-click for import / export / hide.'});
   const rows=h('div',{class:'rows'}),foot=h('div',{class:'f'},h('button',{type:'button',title:'Add an item',text:'+',onclick:e=>{e.stopPropagation();const a=arrOf(n);if(!a)return;a.push('');paint(m,true);edit(m,a.length-1);}}),h('span',{class:'len'}),h('span',{class:'rz',text:'=',title:'Drag to resize'}));
-  m.append(t,rows,foot);box.appendChild(m);place(m);
+  m.append(t,rows,foot);box.appendChild(m);MADE.add(m);place(m);
   rows.addEventListener('scroll',()=>paint(m,true));
   rows.addEventListener('click',e=>{const v=e.target.closest('.v');if(v)edit(m,+v.parentElement.dataset.i);});
   drag(t,m,'move');drag(foot.querySelector('.rz'),m,'size');
@@ -27405,7 +27417,7 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
  function setVisible(n,on){const e=E();e.listVisible=e.listVisible||{};e.listVisible[n]=!!on;try{window.GW?.ensureMonitor?.('list',n);}catch(err){}refresh(true);chips(true);}
  function refresh(force){const ns=names(),box=stageBox();if(!box)return;let i=0;
   /* v15.60.2 (Claude, speed): one lookup of the list boxes instead of one search per list on every list change (a 27-list game ran this every frame) */
-  const mons=new Map();document.querySelectorAll('.gwc-lm').forEach(m=>mons.set(m.dataset.list,m));
+  const mons=new Map();for(const m of MADE){if(m.isConnected)mons.set(m.dataset.list,m);else MADE.delete(m);}
   ns.forEach(n=>{if(visible(n)){const m=build(n,i++);if(m){m.style.display='';paint(m,force);}}else{const m=mons.get(n);if(m&&m.style.display!=='none')m.style.display='none';}});
   mons.forEach((m,k)=>{if(!ns.includes(k))m.remove();});}
  /* palette: list blocks with checkboxes, and checkboxes for the variable blocks */

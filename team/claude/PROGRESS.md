@@ -95,6 +95,15 @@ In `/home/claude/gwt` (each prints its own result line):
 - Speed: `cd /home/claude/ref && node bench.js` and `TAPS=8 node fps.js /home/claude/priv/gh.sb3 12000`.
 - Project zoo for the "done" rule: small (mini, nat, c7), normal (par*, probe, pen, snd), huge (big.sb3 7,200 blocks, vars2500.sb3), every block kind (t_book2 builds one from the whole palette), the owner's game. Add real Scratch projects when the owner gives some.
 
+**1 Dec ~05:15 (owner chat session, lane A): STAGE 3.0 in work/ (app.html + gw-fast.js; GW_FAST.version 3.0). NOT on the PC, NOT on the website.**
+Scratch parity bug fixed (found in GTA ONLINE): a variable named like an input of its My Block ("Set P1 (x1)" does "set [x1] to (x1)") - G-Warp
+set the input, Scratch sets the variable; now variable blocks never read or write inputs (shadow.sb3 16 / 16, was 9 / 16). Speed: small My
+Blocks written in place outside hot loops (leaf.sb3 30 / 30), call inputs as made code, variable homes kept per sprite, "contains" and typed
+"set" text made, no page-wide searches for the running dot layer and the list boxes. Fair test (same-run race, 7 runs): every timed row
+G-Warp, 3.0 ahead of or equal to 2.9 on every row. GTA ONLINE: 6.1 - 6.5 steps/s (TurboWarp 15 - 17) while drawing 4x more than before.
+Episodes 1-4 fixes re-checked (2,500 variables, tan, Ctrl+S, painted sprite, backdrop): still right. Whole test list OK. PenguinMod not raced
+yet (its packaged files are in the owner's Downloads). See VS-TURBOWARP.md Table 10.
+
 **1 Dec ~01:30 (owner chat session, lane A): STAGE 2.9 in work/ (app.html + gw-fast.js; GW_FAST.version 2.9). NOT on the PC, NOT on the website.**
 Episode 5 bugs fixed: My Blocks inside each other have no 128 limit (200,000 deep = Scratch; guard 1,000,000), only the innermost block's
 inputs count (Scratch #1729), key scripts work before the green flag and after Stop, full list message / trophy at 200,000, trophy card moved
