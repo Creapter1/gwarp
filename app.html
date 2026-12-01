@@ -2263,8 +2263,10 @@ body.gw30-stage #gw30NoMotion{display:block}
 </style>
 <style id="gw-v3100-bughunter-css">
 /* v15.31.0 (Claude): Bug Hunter trophy card + list (owner's idea) */
-#gw31Card{position:fixed;right:18px;bottom:18px;z-index:10002;width:min(380px,calc(100vw - 36px));background:linear-gradient(160deg,#1e1b4b,#0f172a 70%);border:1px solid #7c3aed;border-radius:14px;padding:14px 16px;color:#e2e8f0;box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 3px rgba(124,58,237,.18);animation:gw31in .35s cubic-bezier(.2,1.4,.4,1);transition:opacity .8s}
+/* 30 Nov (Episode 5): the card sits at the bottom left of the code area, not over the sprite list and the stage controls */
+#gw31Card{position:fixed;left:84px;bottom:18px;z-index:10002;width:min(380px,calc(100vw - 36px));background:linear-gradient(160deg,#1e1b4b,#0f172a 70%);border:1px solid #7c3aed;border-radius:14px;padding:14px 16px;color:#e2e8f0;box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 3px rgba(124,58,237,.18);animation:gw31in .35s cubic-bezier(.2,1.4,.4,1);transition:opacity .8s}
 #gw31Card.gw31-fade{opacity:0}
+@media (max-width:700px){#gw31Card{left:18px;right:18px;width:auto}}
 @keyframes gw31in{from{transform:translateY(24px) scale(.95);opacity:0}to{transform:none;opacity:1}}
 #gw31Card .gw31-top{display:flex;gap:10px;align-items:center}
 #gw31Card .gw31-trophy{font-size:30px;animation:gw31spin 1.2s ease}
@@ -4975,7 +4977,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.19',label:'Beta v15.70.19',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.20',label:'Beta v15.70.20',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -5735,16 +5737,18 @@ IMPORTANT:
   GW9.refreshRoot=function(rootSlot,node){if(rootSlot)GW9.setSlotNode(rootSlot,node);};
 
   // Evaluator supports recursive expression trees and scoped custom parameters.
-  GW9.scopedValue=function(thread,name){ for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'&&Object.prototype.hasOwnProperty.call(f.locals||{},name))return f.locals[name];} return Object.prototype.hasOwnProperty.call(Engine.variables||{},name)?Engine.variables[name]:''; };
-  GW9.setScopedValue=function(thread,name,val){ for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'&&Object.prototype.hasOwnProperty.call(f.locals||{},name)){f.locals[name]=val;return true;}} Engine.variables[name]=val; return false; };
+  /* 1 Dec (Claude, Scratch parity, found in GTA ONLINE): vonly = asked by a variable block, which never reads a My Block input with the same name
+     (Scratch keeps variables and inputs apart: "set [x1] to (x1)" inside "Set P1 (x1)" sets the variable). Typed names keep the old way. */
+  GW9.scopedValue=function(thread,name,vonly){ if(!vonly)for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},name))return f.locals[name];break;}} return Object.prototype.hasOwnProperty.call(Engine.variables||{},name)?Engine.variables[name]:''; };
+  GW9.setScopedValue=function(thread,name,val,vonly){ if(!vonly)for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},name)){f.locals[name]=val;return true;}break;}} Engine.variables[name]=val; return false; };
   GW9.evalNode=function(thread,node,expected='value',ownerBlock=null){
     if(!node)return expected==='boolean'?false:'';
     const sprite=ownerBlock?.__thread?.sprite || thread?.sprite || Engine.sprites?.[Engine.activeSpriteIndex] || null;
     const n=v=>Number.isFinite(Number(v))?Number(v):0;
     switch(node.type){
       case 'literal':return node.value??'';
-      case 'get_var':return GW9.scopedValue(thread,node.name||'my variable');
-      case 'parameter':{const gwNm=node.name||'arg1';for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'&&Object.prototype.hasOwnProperty.call(f.locals||{},gwNm))return f.locals[gwNm];}return 0;} /* v15.70.4 (real Scratch): a block input used outside its own block is 0, and it never reads a variable with the same name */
+      case 'get_var':return GW9.scopedValue(thread,node.name||'my variable',true);
+      case 'parameter':{const gwNm=node.name||'arg1';for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom')return Object.prototype.hasOwnProperty.call(f.locals||{},gwNm)?f.locals[gwNm]:0;}return 0;} /* v15.70.4 (real Scratch): a block input used outside its own block is 0, and it never reads a variable with the same name */
       case 'x_position':return sprite?.x??0;case 'y_position':return sprite?.y??0;case 'direction':return sprite?.direction??90;
       case 'mouse_x':return Engine.mouse?.x??0;case 'mouse_y':return Engine.mouse?.y??0;case 'timer':{const gwNow=Engine.clockNow?Engine.clockNow():performance.now();return (gwNow-(Engine.timerStarted||gwNow))/1000;}
       case 'answer':return Engine.answer??'';case 'volume_reporter':return sprite?.volume??100;case 'size_reporter':return Math.round(sprite?.size??100);
@@ -5801,13 +5805,13 @@ IMPORTANT:
   const gwVarEls=b=>{const ep=window.GW?.__wsEpoch;let e=gwVarCache.get(b);if(e&&e.ep===ep)return e;e={ep,sel:b.querySelector('.block-select'),raw:[...b.querySelectorAll('.block-input')].filter(x=>x.dataset.slotProxy!=='1')[0]||null};gwVarCache.set(b,e);return e;};
   ScriptThread.prototype.executeBlock=function(block){
     const type=block?.dataset?.type||'';
-    if(type==='get_var'){const name=gwVarEls(block).sel?.value||'my variable';return GW9.scopedValue(this,name);}
+    if(type==='get_var'){const name=gwVarEls(block).sel?.value||'my variable';return GW9.scopedValue(this,name,true);}
     if(type==='set_var'||type==='change_var'){
-      const gwE=gwVarEls(block);const name=gwE.sel?.value||'my variable';const raw=gwE.raw?.value??0;const gwS0=block.querySelector('.gw-input-slot[data-slot-index="0"]');let val=(type==='set_var'&&gwS0&&GW9.slotNode(gwS0))?GW9.readSlot(block,0,raw)/* v15.70.5: a block's answer is stored as it is, like Scratch ("05" stays "05") */:GW8.resolveInput(this,block,0,raw);if(type==='set_var'){const s=String(raw??'').trim();const slot0=gwS0;const typedLiteral=!(slot0&&GW9.slotNode(slot0))&&typeof val==='number'&&s!==''&&Number(s)===val;if(typedLiteral)val=s; /* T.5: a typed number is stored as text, like Scratch's VM */GW9.setScopedValue(this,name,val);}else GW9.setScopedValue(this,name,GW8.coerceNumber(GW9.scopedValue(this,name))+GW8.coerceNumber(val)); /* v15.50.4: 'a' + 1 = 1 like Scratch (was 'a1') */GW.refreshVariableMonitors?.();return;
+      const gwE=gwVarEls(block);const name=gwE.sel?.value||'my variable';const raw=gwE.raw?.value??0;const gwS0=block.querySelector('.gw-input-slot[data-slot-index="0"]');let val=(type==='set_var'&&gwS0&&GW9.slotNode(gwS0))?GW9.readSlot(block,0,raw)/* v15.70.5: a block's answer is stored as it is, like Scratch ("05" stays "05") */:GW8.resolveInput(this,block,0,raw);if(type==='set_var'){const s=String(raw??'').trim();const slot0=gwS0;const typedLiteral=!(slot0&&GW9.slotNode(slot0))&&typeof val==='number'&&s!==''&&Number(s)===val;if(typedLiteral)val=s; /* T.5: a typed number is stored as text, like Scratch's VM */GW9.setScopedValue(this,name,val,true);}else GW9.setScopedValue(this,name,GW8.coerceNumber(GW9.scopedValue(this,name,true))+GW8.coerceNumber(val),true); /* v15.50.4: 'a' + 1 = 1 like Scratch (was 'a1') */GW.refreshVariableMonitors?.();return;
     }
     if(type==='point_direction'){ /* v15.50.4: point in direction (abc / empty) keeps the old direction, like Scratch */ const pin=[...block.querySelectorAll(':scope > .block-input')].filter(x=>x.dataset.slotProxy!=='1')[0]; const pv=GW8.resolveInput(this,block,0,pin?.value??''); if(String(pv).trim()===''||!Number.isFinite(Number(pv)))return; }
     if(type==='call_custom'){
-      const ins=[...block.querySelectorAll('.block-input')].filter(x=>x.dataset.slotProxy!=='1');const name=(ins[0]?.value||'').trim();const def=GW8.customDefs?.[name];if(!def)return;if(this.callStack.length>128){toast('Custom procedure recursion limit reached');return;}const argText=ins[1]?.value||'';const args=argText.split(',').map(s=>s.trim()).filter((_,i)=>i<def.params.length).map(s=>{const scoped=GW9.scopedValue(this,s);const n=Number(s);return s!==''&&scoped!==''?scoped:(Number.isFinite(n)?n:s);});const locals={};def.params.forEach((p,i)=>locals[p]=args[i]??'');this.callStack.push({type:'custom',name:def.name,blocks:def.blocks,pc:0,locals});return;
+      const ins=[...block.querySelectorAll('.block-input')].filter(x=>x.dataset.slotProxy!=='1');const name=(ins[0]?.value||'').trim();const def=GW8.customDefs?.[name];if(!def)return;if(this.callStack.length>(window.GW_CALL_DEPTH_MAX||1000000)){toast('Custom procedure recursion limit reached');return;}const argText=ins[1]?.value||'';const args=argText.split(',').map(s=>s.trim()).filter((_,i)=>i<def.params.length).map(s=>{const scoped=GW9.scopedValue(this,s);const n=Number(s);return s!==''&&scoped!==''?scoped:(Number.isFinite(n)?n:s);});const locals={};def.params.forEach((p,i)=>locals[p]=args[i]??'');this.callStack.push({type:'custom',name:def.name,blocks:def.blocks,pc:0,locals});return;
     }
     return baseExec.call(this,block);
   };
@@ -11916,7 +11920,13 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (f.cur) { const j = ks.indexOf(f.cur); if (j >= 0) return ks[j + 1] ? [ks[j + 1], j + 1] : null; return ks[f.i] ? [ks[f.i], f.i] : null; }
     return ks[0] ? [ks[0], 0] : null;
   }
-  const warpOn = th => !(th.__wgOff > 0) && th.callStack.some(f => f.type === 'custom' && f.warp);
+  /* 30 Nov (Claude, Episode 5 deep calls): "is any My Block on this script's stack run without screen refresh" is kept on each My Block frame
+     (wIn = this one or any below), so deep calls do not search the whole stack for every block. Same answer as before. */
+  const warpOn = th => { if (th.__wgOff > 0) return false; const cs = th.callStack, ep = GW.__warpEp | 0;
+    for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f.type !== 'custom') continue;
+      if (f.wIn === undefined || f.wEp !== ep) { let w = !!f.warp; for (let j = i - 1; !w && j >= 0; j--) { const g = cs[j]; if (g.type !== 'custom') continue; if (g.wIn !== undefined && g.wEp === ep) { w = g.wIn; break; } if (g.warp) w = true; } f.wIn = w; f.wEp = ep; }
+      return f.wIn; }
+    return false; };
   /* ---------- anti-freeze guard for "run without screen refresh" (on by default) ----------
      When a warp My Block keeps hitting the time/ops limit without finishing, warp is switched
      off for ~20 frames (the screen can refresh), then on again, alternating. If it is still
@@ -11964,7 +11974,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     warpOff(def) {
       if (!def) return; def.dataset.warp = 'false'; def.querySelector('.gw7-warp-badge')?.remove();
       const name = Object.values(GW8.customDefs || {}).find(d => d.definition === def)?.name;
-      (Engine.threads || []).forEach(t => (t.callStack || []).forEach(f => { if (f.type === 'custom' && (f.name === name || f.c === def.querySelector(':scope > .block-c-body'))) f.warp = false; }));
+      (Engine.threads || []).forEach(t => (t.callStack || []).forEach(f => { if (f.type === 'custom' && (f.name === name || f.c === def.querySelector(':scope > .block-c-body'))) f.warp = false; })); GW.__warpEp = (GW.__warpEp | 0) + 1;   // the kept warp answers are out of date
       def.classList.remove('gw8-warp-guarded', 'gw8-warp-culprit');
       try { GW8.indexCustomProcedures(); GW8.pushHistory?.('turn off run without screen refresh'); } catch {}
     }
@@ -11976,7 +11986,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     for (let i = 1; i < th.callStack.length; i++) {
       const f = th.callStack[i];
       if (f.type === 'custom') { if (f.live && !f.c?.isConnected) { th.callStack.length = i; return; } continue; }
-      if (f.owner && !th.__root.contains(f.owner) && !th.callStack.slice(0, i).some(g => g.type === 'custom' && g.c?.contains(f.owner))) { th.callStack.length = i; return; }
+      if (f.owner && !th.__root.contains(f.owner)) { let ok = false; for (let j = 0; j < i && !ok; j++) { const g = th.callStack[j]; ok = g.type === 'custom' && !!g.c?.contains(f.owner); } if (!ok) { th.callStack.length = i; return; } }   // Episode 5: no copy of the stack for every frame
     }
   }
   // v15.9.1: a My Block belongs to its sprite (two sprites may each have their own block with the same name, like Scratch)
@@ -12018,7 +12028,10 @@ nodes.push(el);cur=b.next;}return nodes;};
       args = (ins[1]?.value || '').split(',').map(s => s.trim()).slice(0, def0.params.length).map(s => { const sc = GW9.scopedValue(th, s); const n = Number(s); return s !== '' && sc !== '' ? sc : (Number.isFinite(n) && s !== '' ? n : s); });
     }
     const def = customDef(name, th); if (!def) return;
-    if (th.callStack.filter(f => f.type === 'custom').length > 128) { toast('My Blocks: too many calls inside each other (limit 128)'); return; }
+    /* 30 Nov (Claude, Episode 5): Scratch has no limit on My Blocks inside each other (20,000 deep gave 20,000 in real Scratch, G-Warp
+       stopped at 128). The step-by-step runner keeps calls in a list, not in JavaScript, so deep calls are safe; the limit is only a
+       memory guard now (each waiting call is a small object). Was: counted with a filter on every call (slow when deep). */
+    if (th.callStack.length > (window.GW_CALL_DEPTH_MAX || 1000000)) { toast(`My Blocks: too many calls inside each other (limit ${(window.GW_CALL_DEPTH_MAX || 1000000).toLocaleString('en-US')})`); return; }
     const locals = {}; def.params.forEach((p, i) => { locals[p] = args[i] ?? ''; });
     const c = def.definition.querySelector(':scope > .block-c-body');
     th.callStack.push({ type: 'custom', name: def.name, c, cur: null, i: 0, owner: b, locals, warp: def.definition.dataset.warp === 'true', live: !!c?.isConnected, started: performance.now() });
@@ -15167,24 +15180,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   (function fastVars() {
     const G9 = window.GW9, G8 = window.GW8; if (!G9 || !G8 || !G9.scopedValue || window.GW_FAST_VARS === false) return;
     const oldGet = G9.scopedValue, oldSet = G9.setScopedValue;
-    const locals = (th, name) => { const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom' && f.locals && hasOwn(f.locals, name)) return f.locals; } return null; };
-    G9.scopedValue = function (th, name) {
+    /* 30 Nov (Claude, Episode 5): only the innermost My Block's inputs count, like Scratch (scratch-vm gives every call its own, even empty,
+       input set "so that getParam does not look at earlier stack frames", #1729). The old search went through every frame: slow when calls
+       are deep (20,000 calls inside each other took minutes) and it could find an outer block's input. */
+    const locals = (th, name) => { const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') return f.locals && hasOwn(f.locals, name) ? f.locals : null; } return null; };
+    G9.scopedValue = function (th, name, vonly) {
       if (typeof name !== 'string' || E.variables !== PV) return oldGet.apply(this, arguments);
-      const lc = locals(th, name); if (lc) return lc[name];
+      const lc = vonly ? null : locals(th, name); if (lc) return lc[name];
       const sp = ctxSprite(), l = sp ? sp.localVars : null; if (l && hasOwn(l, name)) return l[name];
       return hasOwn(GV, name) ? GV[name] : '';
     };
-    /* 26 Nov (Claude, step 2 speed): the object that holds a variable (My Block inputs, then the sprite's own, then the global ones), or null when
-       variables are not the plain store (then the normal path must be used). Same order as scopedValue / setScopedValue. */
-    G9.varHome = function (th, name) {
+    /* 26 Nov (Claude, step 2 speed): the object that holds a variable (the sprite's own, then the global ones), or null when
+       variables are not the plain store (then the normal path must be used). Same order as scopedValue / setScopedValue for a variable block. */
+    G9.varHome = function (th, name) {   // 1 Dec: variables only (a variable block never reads a My Block input, like Scratch)
       if (E.variables !== PV) return null;
-      const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom' && f.locals && Object.prototype.hasOwnProperty.call(f.locals, name)) return f.locals; }
       const sp = ctxSprite(), l = sp ? sp.localVars : null; if (l && Object.prototype.hasOwnProperty.call(l, name)) return l;
       return GV;
     };
-    G9.setScopedValue = function (th, name, val) {
+    G9.setScopedValue = function (th, name, val, vonly) {
       if (typeof name !== 'string' || E.variables !== PV) return oldSet.apply(this, arguments);
-      const lc = locals(th, name); if (lc) { lc[name] = val; return true; }
+      const lc = vonly ? null : locals(th, name); if (lc) { lc[name] = val; return true; }
       const sp = ctxSprite(), l = sp ? sp.localVars : null; if (l && hasOwn(l, name)) l[name] = val; else GV[name] = val;
       return false;
     };
@@ -15222,8 +15237,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (t === 'set_var') {
         if (node) val = v; /* v15.70.5 (found with the real Scratch engine): a block's answer is stored exactly as it is - set [v] to (join 0 5) keeps "05" (it became the number 5, so its length was 1 instead of 2) */
         if (!node && typeof val === 'number') { const rs = String((c.raw ? c.raw.value : 0) ?? '').trim(); if (rs !== '' && Number(rs) === val) val = rs; } // a typed number is stored as text, like Scratch's VM
-        G9.setScopedValue(th, name, val);
-      } else { const N = window.GW_CHANGE_INF === false ? G8.coerceNumber : (x => { const n = typeof x === 'number' ? x : Number(x === undefined ? '' : x); return n === n ? n : 0; }); /* 28 Nov (lane C bug 23, real Scratch): "Infinity" and "1e400" add as Infinity (were 0) */ G9.setScopedValue(th, name, N(G9.scopedValue(th, name)) + N(val)); }
+        G9.setScopedValue(th, name, val, true);
+      } else { const N = window.GW_CHANGE_INF === false ? G8.coerceNumber : (x => { const n = typeof x === 'number' ? x : Number(x === undefined ? '' : x); return n === n ? n : 0; }); /* 28 Nov (lane C bug 23, real Scratch): "Infinity" and "1e400" add as Infinity (were 0) */ G9.setScopedValue(th, name, N(G9.scopedValue(th, name, true)) + N(val), true); }
       GW.refreshVariableMonitors?.();
       return true;
     };
@@ -15269,6 +15284,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if ((s.x !== x || s.y !== y) && fenceOn()) fence(s);
     return r;
   };
+  /* 30 Nov (Claude, speed): go to x y / set x / set y / change x / change y straight from the made code (gw-fast.js), with the same
+     fence rule as above. k: 0 go to, 1 set x, 2 set y, 3 change x, 4 change y. Off: window.GW_FAST_MOVE = false */
+  GW.__fastMove = (s, k, a, b) => { const x = s.x, y = s.y; if (k === 0) { s.x = a; s.y = b; } else if (k === 1) s.x = a; else if (k === 2) s.y = a; else if (k === 3) s.x += a; else s.y += a; if ((s.x !== x || s.y !== y) && fenceOn()) fenceFast(s); };
+  /* the same fence as fence(), without measuring the sprite again on every move: its box around its own position only changes with the
+     costume, size, direction or rotation style, so it is measured once (at 0,0) and kept on the sprite. Rare cases use fence() itself. */
+  const fenceFast = s => {
+    if (s.stageProxy || !GW.spriteBounds) return; const x = s.x, y = s.y;
+    if (!(Math.abs(x) < 1e9) || !(Math.abs(y) < 1e9) || s.__physX !== undefined) return fence(s);
+    const c = s.costumes ? s.costumes[s.activeCostume] : undefined, cv = c ? c.canvas : undefined, rc = c ? c.rc : undefined, cw = cv ? cv.width : 0, ch = cv ? cv.height : 0, rx = rc ? rc.x : 0, ry = rc ? rc.y : 0, res = c ? c.res : 0; let q = s.__fq;
+    if (!q || q.c !== c || q.cv !== cv || q.cw !== cw || q.ch !== ch || q.rx !== rx || q.ry !== ry || q.res !== res || q.size !== s.size || q.dir !== s.direction || q.rs !== s.rotationStyle || q.fn !== GW.spriteBounds) {
+      s.x = 0; s.y = 0; let b; try { b = GW.spriteBounds(s); } finally { s.x = x; s.y = y; }
+      const w = b.right - b.left, hh = b.top - b.bottom, inset = Math.min(15, Math.floor(Math.min(w, hh) / 2));
+      q = s.__fq = { c, cv, cw, ch, rx, ry, res, size: s.size, dir: s.direction, rs: s.rotationStyle, fn: GW.spriteBounds, ok: Number.isFinite(w) && Number.isFinite(hh), l: b.left, r: b.right, t: b.top, bo: b.bottom, sx: 240 - inset, sy: 180 - inset }; }
+    if (!q.ok) return; const R = x + q.r, L = x + q.l, T = y + q.t, Bm = y + q.bo;
+    if (R < -q.sx) s.x = Math.ceil(x - (q.sx + R)); else if (L > q.sx) s.x = Math.floor(x + (q.sx - L));
+    if (T < -q.sy) s.y = Math.ceil(y - (q.sy + T)); else if (Bm > q.sy) s.y = Math.floor(y + (q.sy - Bm));
+  };
   const execNoFence = ScriptThread.prototype.executeBlock;
   ScriptThread.prototype.executeBlock = function (block) { const s = this.sprite, x = s?.x, y = s?.y; const r = execNoFence.call(this, block); if (s && (s.x !== x || s.y !== y) && fenceOn()) fence(s); return r; };
 
@@ -15306,7 +15338,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     G9.itemNum = itemNum;
     const FN = {
       literal: (th, nd) => nd.value ?? '',
-      get_var: (th, nd) => G9.scopedValue(th, nd.name || 'my variable'),
+      get_var: (th, nd) => G9.scopedValue(th, nd.name || 'my variable', true),
       x_position: (th, nd, ow) => spr(th, ow)?.x ?? 0, y_position: (th, nd, ow) => spr(th, ow)?.y ?? 0, direction: (th, nd, ow) => spr(th, ow)?.direction ?? 90,
       size_reporter: (th, nd, ow) => Math.round(spr(th, ow)?.size ?? 100), costume_number: (th, nd, ow) => (spr(th, ow)?.activeCostume ?? 0) + 1,
       mouse_down: () => !!E.mouse?.down,
@@ -15332,7 +15364,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     { const DG = Math.PI / 180, MID = x => x, hasO = Object.prototype.hasOwnProperty, nf = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
       const MOP = { abs: Math.abs, floor: Math.floor, ceiling: Math.ceil, sqrt: Math.sqrt, sin: x => Math.sin(x * DG), cos: x => Math.cos(x * DG), tan: x => Math.tan(x * DG), asin: x => Math.asin(x) / DG, acos: x => Math.acos(x) / DG, atan: x => Math.atan(x) / DG, ln: Math.log, log: x => Math.log(x) / Math.LN10 /* v15.70.11 (Breaking G-Warp ep. 3): Scratch's own formula - log of 1000 is 2.9999999999999996 there, not 3 */, 'e ^': Math.exp, '10 ^': x => Math.pow(10, x) };
       FN.timer = () => { const n = E.clockNow ? E.clockNow() : performance.now(); return (n - (E.timerStarted || n)) / 1000; };
-      FN.parameter = (th, nd) => { const nm = nd.name || 'arg1', cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom' && f.locals && hasO.call(f.locals, nm)) return f.locals[nm]; } return 0; };
+      FN.parameter = (th, nd) => { const nm = nd.name || 'arg1', cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') return f.locals && hasO.call(f.locals, nm) ? f.locals[nm] : 0; } return 0; };
       FN.mouse_x = () => E.mouse?.x ?? 0; FN.mouse_y = () => E.mouse?.y ?? 0;
       FN.key_pressed = (th, nd) => window.GW.isKeyDown(nd.key || 'space');
       FN.op_length = (th, nd) => String(G9.evalNode(th, nd.args?.[0])).length;
@@ -16725,7 +16757,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let AC = null; const audioCtx = () => AC || (AC = new (window.AudioContext || window.webkitAudioContext)());
   // ---- Pen ----
   const Pen = {
-    canvas() { return by('penCanvas'); }, ctx() { const c = this.canvas(); if (!c) return null; if (c.__gwCtx && !this.pend) return c.__gwCtx; return c.getContext('2d'); },
+    canvas() { return this.__cv || (this.__cv = by('penCanvas')); } /* 30 Nov: looked up once per frame (GW.__penFlush forgets it) */, ctx() { const c = this.canvas(); if (!c) return null; if (c.__gwCtx) return c.__gwCtx; /* 30 Nov: the pen's own drawing no longer draws the waiting lines just to get the canvas (that made every line its own stroke) */ return c.getContext('2d'); },
     state(s) { return s.__pen || (s.__pen = { down: false, color: 66.66, saturation: 100, brightness: 100, transparency: 0, size: 1, x: s.x, y: s.y }); },
     css(st) { const rgb = Color.hsvToRgb({ h: st.color * 360 / 100, s: st.saturation / 100, v: st.brightness / 100 }); return `rgba(${rgb.r},${rgb.g},${rgb.b},${1 - st.transparency / 100})`; },
     clear() { this.pend = null; const c = this.canvas(), g = this.ctx(); if (g) g.clearRect(0, 0, c.width, c.height); },
@@ -16734,24 +16766,24 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        stroke covers the joined shape once). Anything else that uses the pen picture first draws what is waiting: the pen canvas's getContext is
        wrapped, and clear / stamp / see-through colours / a new colour or size draw it at once. Off: window.GW_PEN_BATCH = false */
     pend: null,
-    flush() { const q = this.pend; if (!q) return; this.pend = null; const g = q.g; g.strokeStyle = q.css; g.fillStyle = q.css; g.__gwCss = q.css; g.__gwSS = g.strokeStyle; g.lineCap = 'round'; g.lineWidth = q.lw; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.beginPath(); const a = q.a; for (let i = 0; i < a.length; i += 4) { if (a[i] === a[i + 2] && a[i + 1] === a[i + 3]) { g.moveTo(a[i] + q.r, a[i + 1]); g.arc(a[i], a[i + 1], q.r, 0, Math.PI * 2); } else { g.moveTo(a[i], a[i + 1]); g.lineTo(a[i + 2], a[i + 3]); } } if (q.dots) g.fill(); else g.stroke(); },
-    seg(g, css, size, x0, y0, x1, y1) { GW.__penUsed = true; const c = this.canvas(), kx = c.width / 480, ky = c.height / 360;
+    flush() { const q = this.pend; if (!q) return; this.pend = null; const g = q.g; g.strokeStyle = q.css; g.fillStyle = q.css; g.__gwCss = q.css; g.__gwSS = g.strokeStyle; g.lineCap = 'round'; g.lineWidth = q.lw; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; const a = q.a, N = q.n; for (let j = 0; j < N; j += 8000) { g.beginPath(); for (let i = j, e = Math.min(N, j + 8000); i < e; i += 4) { if (a[i] === a[i + 2] && a[i + 1] === a[i + 3]) { g.moveTo(a[i] + q.r, a[i + 1]); g.arc(a[i], a[i + 1], q.r, 0, Math.PI * 2); } else { g.moveTo(a[i], a[i + 1]); g.lineTo(a[i + 2], a[i + 3]); } } if (q.dots) g.fill(); else g.stroke(); } },
+    seg(g, css, size, x0, y0, x1, y1) { GW.__penUsed = true; const c = this.canvas(); let kx = this.__kx, ky = this.__ky; if (!kx) { kx = this.__kx = c.width / 480; ky = this.__ky = c.height / 360; }
       if (window.GW_PEN_BATCH !== false && !c.__gwWrapGC) { c.__gwWrapGC = 1; const gc = c.getContext.bind(c); c.__gwCtx = gc('2d'); c.getContext = function () { try { Pen.flush(); } catch (e) {} return gc.apply(null, arguments); }; }
-      if (window.GW_PEN_BATCH !== false && c.__gwCtx === g && /^(#|rgb\()/.test(css) || (window.GW_PEN_BATCH !== false && c.__gwCtx === g && /^rgba\(.*,\s*1\)$/.test(css))) {
+      if (window.GW_PEN_BATCH !== false && c.__gwCtx === g && (css === this.__sc ? this.__so : (this.__sc = css, this.__so = /^(#|rgb\()/.test(css) || /^rgba\(.*,\s*1\)$/.test(css)))) {
         if (size === 1 || size === 3) { x0 += 0.5; y0 += 0.5; x1 += 0.5; y1 += 0.5; }
         const lw = Math.max(1, size) * kx, dot = x0 === x1 && y0 === y1; let q = this.pend;
-        if (q && (q.css !== css || q.lw !== lw || q.dots !== dot || q.a.length > 4000)) { this.flush(); q = null; }
-        if (!q) q = this.pend = { g, css, lw, r: Math.max(0.5, size / 2) * kx, dots: dot, a: [] };
-        q.a.push((240 + x0) * kx, (180 - y0) * ky, (240 + x1) * kx, (180 - y1) * ky); return; }
+        if (q && (q.css !== css || q.lw !== lw || q.dots !== dot || q.n > 2000000)) { this.flush(); q = null; } /* 30 Nov: up to 500,000 lines wait for the end of the frame (was 1,000) */
+        if (!q) q = this.pend = { g, css, lw, r: Math.max(0.5, size / 2) * kx, dots: dot, a: this.__buf || (this.__buf = new Float64Array(4096)), n: 0, sz: size }; /* 30 Nov: the waiting lines sit in one number buffer that is kept and used again (no new memory per line) */
+        let a = q.a; const n = q.n; if (n + 4 > a.length) { const b2 = new Float64Array(a.length * 2); b2.set(a); this.__buf = q.a = a = b2; } a[n] = (240 + x0) * kx; a[n + 1] = (180 - y0) * ky; a[n + 2] = (240 + x1) * kx; a[n + 3] = (180 - y1) * ky; q.n = n + 4; return; }
       this.flush(); if (size === 1 || size === 3) { x0 += 0.5; y0 += 0.5; x1 += 0.5; y1 += 0.5; } /* v15.70.3: Scratch moves 1 and 3 wide pen lines half a step so they sit on whole pixels (crisp, not grey) */ /* 26 Nov (Claude, speed): no save/restore per line (it cost most of the pen time); the style is set only when it changed */ const lw = Math.max(1, size) * kx; if (g.__gwCss !== css || g.strokeStyle !== g.__gwSS) { g.strokeStyle = css; g.fillStyle = css; g.__gwCss = css; g.__gwSS = g.strokeStyle; } if (g.lineCap !== 'round') g.lineCap = 'round'; if (g.lineWidth !== lw) g.lineWidth = lw; if (g.globalAlpha !== 1) g.globalAlpha = 1; if (g.globalCompositeOperation !== 'source-over') g.globalCompositeOperation = 'source-over'; g.beginPath(); if (x0 === x1 && y0 === y1) { g.arc((240 + x0) * kx, (180 - y0) * ky, Math.max(0.5, size / 2) * kx, 0, Math.PI * 2); g.fill(); } else { g.moveTo((240 + x0) * kx, (180 - y0) * ky); g.lineTo((240 + x1) * kx, (180 - y1) * ky); g.stroke(); } },
-    follow(s) { const st = s.__pen; if (!st || !st.down) { if (st) { st.x = s.x; st.y = s.y; } return; } if (st.x === s.x && st.y === s.y) return; const g = this.ctx(); if (g) this.seg(g, this.css(st), st.size, st.x, st.y, s.x, s.y); st.x = s.x; st.y = s.y; },
+    follow(s) { const st = s.__pen; if (!st || !st.down) { if (st) { st.x = s.x; st.y = s.y; } return; } if (st.x === s.x && st.y === s.y) return; const g = this.ctx(); if (g) { if (st.__kc !== st.color || st.__ks !== st.saturation || st.__kb !== st.brightness || st.__kt !== st.transparency) { st.__kc = st.color; st.__ks = st.saturation; st.__kb = st.brightness; st.__kt = st.transparency; st.__css = this.css(st); } /* 30 Nov: the colour text is made again only when the pen colour changed */ const q = this.pend, kx = this.__kx; if (q && kx && q.css === st.__css && q.sz === st.size && !q.dots && q.g === g && q.n <= 2000000) { /* one more line of the same colour and size: straight onto the waiting list (the same numbers seg() would add) */ const ky = this.__ky, o = st.size === 1 || st.size === 3 ? 0.5 : 0; let a = q.a; const n = q.n; if (n + 4 > a.length) { const b2 = new Float64Array(a.length * 2); b2.set(a); this.__buf = q.a = a = b2; } a[n] = (240 + st.x + o) * kx; a[n + 1] = (180 - (st.y + o)) * ky; a[n + 2] = (240 + s.x + o) * kx; a[n + 3] = (180 - (s.y + o)) * ky; q.n = n + 4; } else this.seg(g, st.__css, st.size, st.x, st.y, s.x, s.y); } st.x = s.x; st.y = s.y; },
     stamp(s) {
-      const g = this.ctx(), c = s.costumes?.[s.activeCostume]; if (!g || !c?.canvas || !s.visible) return; GW.__penUsed = true; const cv = this.canvas(), kx = cv.width / 480;
+      this.flush(); const g = this.ctx(), c = s.costumes?.[s.activeCostume]; if (!g || !c?.canvas || !s.visible) return; GW.__penUsed = true; const cv = this.canvas(), kx = cv.width / 480;
       g.save(); g.scale(kx, kx); g.translate(240 + s.x, 180 - s.y); if (GW.applyRotation) GW.applyRotation(g, s); else g.rotate((s.direction - 90) * DEG);
       const sc = (s.size || 100) / 100; g.scale(sc, sc); g.globalAlpha = Math.max(0, 1 - (s.ghost || 0) / 100); try { GW.applyEffects?.(g, s); } catch {} GW.drawCostume ? GW.drawCostume(g, c) : g.drawImage(c.canvas, -40, -40, 80, 80); g.restore();
     }
   };
-  GW.__penFlush = () => { try { Pen.flush(); } catch (e) {} };
+  GW.__penFlush = () => { try { Pen.flush(); } catch (e) {} Pen.__cv = null; Pen.__kx = 0; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   /* v15.60.1 (bug hunt P1 + P2): G-Warp has two pen block sets and they used to disagree.
      The old G-Warp blocks keep their state on the sprite (penDown / penColor / penSize); the
@@ -16948,6 +16980,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     setPenHueToNumber(a, u) { const s = u.target?.gwSprite; if (s) Pen.state(s).color = wrapColor(Cast.toNumber(a.HUE) / 2); },
     changePenHueBy(a, u) { const s = u.target?.gwSprite; if (s) { const st = Pen.state(s); st.color = wrapColor(st.color + Cast.toNumber(a.HUE) / 2); } }
   };
+  /* 1 Dec (Claude, speed, GTA ONLINE: 16,000 pen colour changes a second went through the extension runner): made code calls the same pen
+     code straight, with inputs it already worked out; then the pen follows the sprite like after every extension block. */
+  GW.__penFast = (op, s, a) => { const f = PenExt[op]; if (typeof f !== 'function' || !s) return; f.call(PenExt, a, { target: s.__gwPenT || (s.__gwPenT = { gwSprite: s }) }); if (s.__pen) Pen.follow(s); };
   // ---- Music (simple built-in sounds made in the browser) ----
   const Music = { tempo: 60, inst: new WeakMap() };
   function tone(midi, secs, instrument) {
@@ -17009,7 +17044,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   // pen lines follow the sprite while the pen is down (also inside "run without screen refresh")
   (function penHooks(n = 0) {
     if (!GW.extraBlock || !GW.__v1510ext) return n < 80 && setTimeout(() => penHooks(n + 1), 250);
-    const inner = GW.extraBlock; GW.extraBlock = function (th, b) { const r = inner.apply(this, arguments); const s = th?.sprite; if (s?.__pen) Pen.follow(s); return r; };
+    const inner = GW.extraBlock; GW.extraBlock = function (th, b) { const r = inner.apply(this, arguments); const s = th?.sprite; if (s?.__pen) Pen.follow(s); return r; }; GW.__penFollow = s => Pen.follow(s);
     const ex = ScriptThread.prototype.executeBlock; ScriptThread.prototype.executeBlock = function () { const r = ex.apply(this, arguments); const s = this.sprite; if (s?.__pen) Pen.follow(s); return r; };
     const st = ScriptThread.prototype.step; ScriptThread.prototype.step = function () { const r = st.apply(this, arguments); const s = this.sprite; if (s?.__pen) Pen.follow(s); return r; };
   })();
@@ -23009,13 +23044,18 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   }
 
   /* ---------- 2. when [key] pressed ---------- */
+  /* 30 Nov (Claude, Episode 5): "when key pressed" works any time, like Scratch and TurboWarp (it did nothing before the green flag and
+     after Stop). A matching key starts the engine, the same way clicking a sprite or a script already does. While stopped, keys held
+     with Ctrl / Cmd / Alt (the app's own shortcuts: save, open, undo) do not start scripts. Paused stays paused. Off: window.GW_KEYS_IDLE = false */
   function keyHats(ev) {
-    const e = E(); if (!e?.isRunning || e.isPaused) return;
+    const e = E(); if (!e || e.isPaused) return;
+    if (!e.isRunning && (window.GW_KEYS_IDLE === false || ev.ctrlKey || ev.metaKey || ev.altKey)) return;
     if (ev.target?.closest?.('input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,[contenteditable="true"]')) return;
-    const stacks = G().hatStacks ? G().hatStacks('when_key') : [...document.querySelectorAll('#workspaceCanvas > .block-stack')].filter(st => st.firstElementChild?.dataset.type === 'when_key');
+    const stacks = (G().hatStacks ? G().hatStacks('when_key') : [...document.querySelectorAll('#workspaceCanvas > .block-stack')].filter(st => st.firstElementChild?.dataset.type === 'when_key'))
+      .filter(st => { const k = ownSelects(st.firstElementChild)[0]?.value || 'space'; return k === 'any' || G().keyNameToCode?.(k) === ev.code; });
+    if (!stacks.length) return;
+    if (!e.isRunning) { e.isRunning = true; e.isPaused = false; }
     stacks.forEach(st => {
-      const k = ownSelects(st.firstElementChild)[0]?.value || 'space';
-      if (k !== 'any' && G().keyNameToCode?.(k) !== ev.code) return;
       const root = e.sprites?.[Number(st.dataset.owner)], first = st.children[1]; if (!root || !first) return;
       [root, ...e.sprites.filter(s => s.isClone && (s.cloneRoot || s.cloneOf) === root)].forEach(s => {
         if ((e.threads || []).some(t => t.sprite === s && !t.finished && t.blocks && t.blocks[0] === first)) return; // Scratch doesn't restart a key script that is still running
@@ -23307,7 +23347,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     { id: 'stuck', icon: 'snowflake', name: 'Frozen Solid', what: 'A “run without screen refresh” block got stuck and the project was paused.', hint: 'Some blocks run without stopping to breathe…' },
     { id: 'blockerr', icon: 'bomb', name: 'Crash Test Dummy', what: 'A block crashed while running.', hint: 'Feed a block something it really doesn’t expect.' },
     { id: 'apperr', icon: 'fire', name: 'App Breaker', what: 'G-Warp itself hit an error. This is a real bug: please report it!', hint: 'Break G-Warp itself, not just your game.' },
-    { id: 'list', icon: 'scroll', name: 'List Hoarder', what: 'A list got more than 200,000 items (Scratch’s limit).', hint: 'How long can a list get?' },
+    { id: 'list', icon: 'scroll', name: 'List Hoarder', what: 'A list filled up to 200,000 items (Scratch’s limit).', hint: 'How long can a list get?' },
     { id: 'text', icon: 'book', name: 'Word Avalanche', what: 'A variable holds more than a million letters.', hint: 'Join, join, join, join…' },
     { id: 'math', icon: 'divide', name: 'Math Destroyer', what: 'A variable became “Infinity” or “NaN” (not a number).', hint: 'Do the math your teacher said you can’t do.' },
     { id: 'storm', icon: 'bullhorn', name: 'Broadcast Storm', what: 'More than 2,000 “when I receive” scripts started in one second.', hint: 'Shout. Then shout about shouting.' },
@@ -23374,7 +23414,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
       const vals = [e.variables || {}, ...(e.sprites || []).filter(s => !s.isClone).map(s => s.localVars || {})];
       for (const o of vals) for (const k in o) { const v = o[k]; if (typeof v === 'number' && !Number.isFinite(v)) award('math'); else if (typeof v === 'string') { if (v.length > 1e6) award('text'); else if (v === 'NaN' || v === 'Infinity' || v === '-Infinity') award('math'); } }
       const lists = [e.lists || {}, ...(e.sprites || []).filter(s => !s.isClone).map(s => s.localLists || {})];
-      for (const o of lists) for (const k in o) if ((o[k]?.length || 0) > 200000) award('list');
+      for (const o of lists) for (const k in o) if ((o[k]?.length || 0) >= 200000) award('list');
     }, 500);
   }
   function menuItem(n = 0) {
@@ -24035,7 +24075,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     const e = E(); const holders = [e.variables || {}]; const lists = [e.lists || {}];
     const ss = e.sprites || []; for (let i = 0; i < ss.length && i < 3000; i++) { if (ss[i].localVars) holders.push(ss[i].localVars); if (ss[i].localLists) lists.push(ss[i].localLists); }
     for (const o of holders) for (const k in o) { const v = o[k]; if (typeof v === 'string' && v.length > TEXT_MAX) { o[k] = v.slice(0, TEXT_MAX); try { window.GW_BUG_HUNTER?.award?.('text'); } catch {} if (!toldText) { toldText = true; toast(`“${k}” got longer than 16 million letters, so G-Warp cut it there to keep running.`); } } }
-    for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length > LIST_MAX) { l.length = LIST_MAX; try { window.GW_BUG_HUNTER?.award?.('list'); } catch {} if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
+    for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length >= LIST_MAX) { if (l.length > LIST_MAX) l.length = LIST_MAX; try { window.GW_BUG_HUNTER?.award?.('list'); } catch {}   /* Episode 5: adds now stop at the limit, so a full list (not an over-full one) gets the message and the trophy */ if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
   }
   function frame(t) {
     const e = E();
@@ -24510,8 +24550,12 @@ body.gw-calm .gw-pl-w .core{animation:none}
     const fa = window.GW?.__frameAt; if (fa && b.__gwPLf === fa) return; b.__gwPLf = fa; // v15.70.10: a block that runs 1,000 times in one frame lights its wire once, not 1,000 times
     const now = performance.now(); heat.set(b, now); PL.stats.fires++;
     const ws = fromBlock.get(b); if (!ws) return;
-    for (const w of ws) { w.hotAt = now; if (now - (w.sparkAt || 0) > 260) { w.sparkAt = now; spark(w, now); } if (w.to) { const p = toHat.get(w.to); if (p) p.hotAt = now; } }
+    // 30 Nov (speed): the spark is drawn at the next screen frame, not inside the running block (measuring the wire took 1 - 3 ms in the
+    // middle of the first My Block call of a run). Same spark, same frame on screen. Off: window.GW_PL_DEFER = false
+    for (const w of ws) { w.hotAt = now; if (now - (w.sparkAt || 0) > 260) { w.sparkAt = now; if (window.GW_PL_DEFER === false) spark(w, now); else { sparkQ.push(w); if (!sparkRaf) sparkRaf = requestAnimationFrame(sparkFlush); } } if (w.to) { const p = toHat.get(w.to); if (p) p.hotAt = now; } }
   }
+  let sparkQ = [], sparkRaf = 0;
+  function sparkFlush() { sparkRaf = 0; const q = sparkQ, t = performance.now(); sparkQ = []; for (const w of q) { try { spark(w, t); } catch (e) {} } }
   function hatFired(hat) { const p = toHat.get(hat); const now = performance.now(); heat.set(hat, now); PL.stats.hatFires++; if (p) p.hotAt = now; }
   // the runner writes block.__thread just before it runs a block; on the few wire blocks we listen to that write
   function arm(b) {
@@ -26187,7 +26231,8 @@ body.gw-calm .gw-pl-w .core{animation:none}
   const isCalm = () => { try { return localStorage.getItem(KEY) === 'on'; } catch { return false; } };
   function setCalm(on) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch {} document.body.classList.toggle('gw-calm', on); paint(); }
   const css = document.createElement('style');
-  css.textContent = `.gw1553-dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle,#fff 0 25%,#4ade80 45%,rgba(74,222,128,0) 72%);
+  css.textContent = `.gw1553-layer{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:1}
+    .gw1553-dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle,#fff 0 25%,#4ade80 45%,rgba(74,222,128,0) 72%);
     box-shadow:0 0 8px 3px rgba(74,222,128,.75);pointer-events:none;z-index:30;transition:left .12s linear,top .12s linear,opacity .2s;opacity:0}
     .gw1553-dot.on{opacity:1;animation:gw1553pulse .5s ease-in-out infinite alternate}
     @keyframes gw1553pulse{to{box-shadow:0 0 14px 6px rgba(74,222,128,.95);transform:scale(1.25)}}
@@ -26202,18 +26247,22 @@ body.gw-calm .gw-pl-w .core{animation:none}
     if (!Array.isArray(list) || !list.length) return null; const b = list[Math.max(0, Math.min(list.length - 1, (pc || 1) - 1))];
     return b && b.nodeType === 1 ? b : null;
   }
-  let last = 0;
+  let last = 0, dotLayer = null;
   function frame(now) {
     requestAnimationFrame(frame); if (now - last < 50) return; last = now;
     const ws = by('workspaceCanvas'), e = E(); const live = !!(ws && e.isRunning && !e.isPaused);
     const want = [];
     if (live) for (const t of e.threads || []) { if (t?.finished) continue; const b = current(t); if (b && b.isConnected && b.offsetParent && ws.contains(b)) want.push(b); if (want.length >= 16) break; }
-    const z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1, r = ws ? ws.getBoundingClientRect() : null;
+    /* 1 Dec (Claude): the dots live in their own layer next to the code area, not inside it. Adding a dot to the code area counted as
+       "the code changed" (GW.__wsEpoch), so the first green flag threw away all the made code and the next run started cold again. */
+    const host = ws && ws.parentElement, hr = host ? host.getBoundingClientRect() : null;
+    let layer = dotLayer && dotLayer.parentElement === host ? dotLayer : null;   // kept, not searched for: a search walked the whole code area 20 times a second
+    if (host && !layer && want.length) { layer = dotLayer = document.createElement('div'); layer.className = 'gw1553-layer'; layer.setAttribute('aria-hidden', 'true'); host.appendChild(layer); }
     want.forEach((b, i) => {
       let d = dots[i]; if (!d) { d = document.createElement('div'); d.className = 'gw1553-dot'; d.setAttribute('aria-hidden', 'true'); dots[i] = d; }
-      if (d.parentElement !== ws) ws.appendChild(d);
+      if (d.parentElement !== layer) layer.appendChild(d);
       const br = b.getBoundingClientRect(), hy = (b.querySelector(':scope > .block-c-header') || b).getBoundingClientRect();
-      d.style.left = ((br.left - r.left) / z + ws.scrollLeft) + 'px'; d.style.top = ((hy.top + hy.height / 2 - r.top) / z + ws.scrollTop) + 'px'; d.classList.add('on');
+      d.style.left = (br.left - hr.left + host.scrollLeft) + 'px'; d.style.top = (hy.top + hy.height / 2 - hr.top + host.scrollTop) + 'px'; d.classList.add('on');
     });
     for (let i = want.length; i < dots.length; i++) dots[i].classList.remove('on');
   }
@@ -27315,13 +27364,16 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
  const visible=n=>{const e=E();return arrOf(n)!==null&&e.listVisible?.[n]===true;};
  const stageBox=()=>by('stageCanvas')?.parentElement;
  const K=()=>{const c=by('stageCanvas');return c&&c.getBoundingClientRect().width?c.getBoundingClientRect().width/480:1;};
- function mon(n){return document.querySelector(`.gwc-lm[data-list="${CSS.escape(n)}"]`);}
+ /* 1 Dec (Claude, speed): the list boxes are only made in build(), so they are kept in MADE; looking them up searched the whole page
+    (code area included) for every shown list on every list change */
+ const MADE=new Set();
+ function mon(n){for(const m of MADE){if(!m.isConnected){MADE.delete(m);continue;}if(m.dataset.list===n)return m;}return null;}
  function build(n,idx){const box=stageBox();if(!box)return null;let m=mon(n);if(m)return m;
   if(!POS[n]){const vars=[...document.querySelectorAll('[data-var-monitor]')].filter(v=>v.style.display!=='none'&&v.offsetParent).length;POS[n]={x:5+(idx%4)*108,y:5+vars*26+Math.floor(idx/4)*190,w:100,h:170};}   // next to each other, under the variable boxes
   m=h('div',{class:'gwc-lm','data-list':n,role:'listbox','aria-label':'List '+n});
   const t=h('div',{class:'t',text:n,title:'Drag to move this list. Right-click for import / export / hide.'});
   const rows=h('div',{class:'rows'}),foot=h('div',{class:'f'},h('button',{type:'button',title:'Add an item',text:'+',onclick:e=>{e.stopPropagation();const a=arrOf(n);if(!a)return;a.push('');paint(m,true);edit(m,a.length-1);}}),h('span',{class:'len'}),h('span',{class:'rz',text:'=',title:'Drag to resize'}));
-  m.append(t,rows,foot);box.appendChild(m);place(m);
+  m.append(t,rows,foot);box.appendChild(m);MADE.add(m);place(m);
   rows.addEventListener('scroll',()=>paint(m,true));
   rows.addEventListener('click',e=>{const v=e.target.closest('.v');if(v)edit(m,+v.parentElement.dataset.i);});
   drag(t,m,'move');drag(foot.querySelector('.rz'),m,'size');
@@ -27365,7 +27417,7 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
  function setVisible(n,on){const e=E();e.listVisible=e.listVisible||{};e.listVisible[n]=!!on;try{window.GW?.ensureMonitor?.('list',n);}catch(err){}refresh(true);chips(true);}
  function refresh(force){const ns=names(),box=stageBox();if(!box)return;let i=0;
   /* v15.60.2 (Claude, speed): one lookup of the list boxes instead of one search per list on every list change (a 27-list game ran this every frame) */
-  const mons=new Map();document.querySelectorAll('.gwc-lm').forEach(m=>mons.set(m.dataset.list,m));
+  const mons=new Map();for(const m of MADE){if(m.isConnected)mons.set(m.dataset.list,m);else MADE.delete(m);}
   ns.forEach(n=>{if(visible(n)){const m=build(n,i++);if(m){m.style.display='';paint(m,force);}}else{const m=mons.get(n);if(m&&m.style.display!=='none')m.style.display='none';}});
   mons.forEach((m,k)=>{if(!ns.includes(k))m.remove();});}
  /* palette: list blocks with checkboxes, and checkboxes for the variable blocks */
