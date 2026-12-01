@@ -104,6 +104,15 @@ stack block -> hat; (5) dropdowns as wide as the longest choice -> field-sizing:
 opening a project -> sprite object counts. 214 palette blocks connected: all joins flush. Old motion test 4/8 -> 8/8. Whole test list as 3.0;
 fair race (7 runs, twice): every row G-Warp. GW_FAST 3.1. Report: claude.ai/artifact/8FXuBHpzH4eAekmddcsBBZ. Tools: tools/gwt/ep51/.**
 
+**1 Dec ~14:10 (owner chat session, lane A): SHIPPED Episode 5.1 (owner mission: fix the look and motion, then release). Website = v15.70.21
+(main 9e77328; old main kept on backup-main-v15.70.20). PC = v15.69.0s (same code + the private gwarp-ollama.js line; backups
+G-Warp Desktop\backup\before-v15690s-*; note CLAUDE-CHANGES-v15.69.0s.md). Fixed: electricity, running dot and power-line sparks back at full
+speed while a project runs (their timers are run-critical, so gw-run-throttle no longer holds them to once per 5 s); palette category
+switch is one smooth glide (no up-down wobble); when_backdrop hat shape; dropdown widths fit their text; Costumes tab shows the opened
+project. Checked: whole test list same as before, exam 53 / 53, main's raw app.html says 15.70.21, PC files byte-equal to the build,
+PC build with gwarp-ollama.js: leaf 30 / 30, shadow 16 / 16 vs Scratch, no page errors. Still open: cold first green flag (TurboWarp 1-3 ms
+ahead), GTA ONLINE (TurboWarp ~2.5x faster), Update-G-Warp.ps1 fetches only app.html.**
+
 **1 Dec ~10:00 (owner chat session, lane A): SHIPPED (owner: "Update" -> "Both", website first). Website = v15.70.20 (main 9bdc86c, stage 3.0;
 old main kept on backup-main-v15.70.19). PC = v15.69.0r (same code + the private gwarp-ollama.js line; backups G-Warp Desktop\backup\before-v15690r-*;
 note CLAUDE-CHANGES-v15.69.0r.md). Checked: main's raw app.html says 15.70.20; PC files byte-equal to the build; PC build with gwarp-ollama.js:
