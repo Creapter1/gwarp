@@ -396,7 +396,8 @@
         if (x.k === undefined && !/^(false|IP\d+)$/.test(x.c)) { const v = 'IP' + (HOT.pc = (HOT.pc || 0) + 1); pre += `const ${v}=${x.c};`; x = V(v, x.t); }
         bind.set(d.params[i], x); }
       st.push(d.definition); pm.push(bind); let body = null; try { body = hbody(c); } finally { st.pop(); pm.pop(); }
-      return body === null ? null : `{${pre}${body}}`;
+      // 1 Dec (Episode 5.1): the call's power line lights up again (once a frame), as when it was a real call
+      return body === null ? null : `{if(${ref(b)}.__gwPLf!==G.__frameAt)${ref(b)}.__thread=th;${pre}${body}}`;
     }
     /* 1 Dec (Claude, speed, GTA ONLINE: "Set P1 x y z" is three sets and ran 70,000 times every 3 s as a real call): outside hot loops, a call
        of a My Block whose inside only sets, changes, moves, draws with the pen, changes lists, asks "if" and calls other such My Blocks (no loop,
@@ -427,7 +428,10 @@
         bind.set(d.params[i], x); }
       const T0 = TICK; TICK = ''; LST.push(d.definition); IPM.push(bind); let body = null;
       try { body = leafSeq(c); } finally { TICK = T0; LST.pop(); IPM.pop(); }
-      if (body === null) return null; stats.leafCalls = (stats.leafCalls || 0) + 1; return `{${pre}${body}}`;
+      if (body === null) return null; stats.leafCalls = (stats.leafCalls || 0) + 1;
+      // 1 Dec (Episode 5.1): the call's power line lights up as for a real call, and afterwards the script is "on" the call block again
+      // (the running dot and the C-block electricity follow th.__gwLast; the inside never pauses, so nobody sees it in between)
+      return `{${ref(b)}.__thread=th;${pre}${body}th.__gwLast=${ref(b)};}`;
     }
     function hstmt(b) {
       const t = b.dataset.type || '';
@@ -642,5 +646,5 @@
   // during the click out of date)
   let premakeDue = false;
   addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
-  window.GW_FAST = { version: '3.0', start, drive, stats, on, expr, premake };
+  window.GW_FAST = { version: '3.1', start, drive, stats, on, expr, premake };
 })();

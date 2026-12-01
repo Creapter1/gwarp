@@ -95,6 +95,15 @@ In `/home/claude/gwt` (each prints its own result line):
 - Speed: `cd /home/claude/ref && node bench.js` and `TAPS=8 node fps.js /home/claude/priv/gh.sb3 12000`.
 - Project zoo for the "done" rule: small (mini, nat, c7), normal (par*, probe, pen, snd), huge (big.sb3 7,200 blocks, vars2500.sb3), every block kind (t_book2 builds one from the whole palette), the owner's game. Add real Scratch projects when the owner gives some.
 
+**1 Dec ~14:00 (owner chat session, lane A): EPISODE 5.1 (owner: "if the UI is disgusting and doesn't have the old animation ... we haven't
+accomplished anything"). Found + fixed: (1) loop electricity updated once per 5 s while running - gw-run-throttle slowed its 125 ms marker; marker
+and 6 other visual timers (pen pump, cloud vars, run glow, reporter monitors, running look, speech) are gwRunCritical now; made code had no frame for
+the running dot -> GW_MOTION.current() uses th.__gwLast; (2) palette: 3 scrolls per click (scrollIntoView + 30 ms + 900 ms re-aim) -> one glide,
+never backwards (0.5 s instead of 1.1 s); (3) sparks 4/s when busy -> every frame; in-place calls light their wire; (4) when_backdrop drawn as a
+stack block -> hat; (5) dropdowns as wide as the longest choice -> field-sizing: content; (6) Costumes tab kept the old project's picture after
+opening a project -> sprite object counts. 214 palette blocks connected: all joins flush. Old motion test 4/8 -> 8/8. Whole test list as 3.0;
+fair race (7 runs, twice): every row G-Warp. GW_FAST 3.1. Report: claude.ai/artifact/8FXuBHpzH4eAekmddcsBBZ. Tools: tools/gwt/ep51/.**
+
 **1 Dec ~10:00 (owner chat session, lane A): SHIPPED (owner: "Update" -> "Both", website first). Website = v15.70.20 (main 9bdc86c, stage 3.0;
 old main kept on backup-main-v15.70.19). PC = v15.69.0r (same code + the private gwarp-ollama.js line; backups G-Warp Desktop\backup\before-v15690r-*;
 note CLAUDE-CHANGES-v15.69.0r.md). Checked: main's raw app.html says 15.70.20; PC files byte-equal to the build; PC build with gwarp-ollama.js:
