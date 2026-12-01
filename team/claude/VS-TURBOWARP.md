@@ -842,3 +842,7 @@ nat 15 / 15, join 19 / 19, stop 17 / 17, ep 19 / 19, par3 157 / 159, par4 the sa
 move 16 / 16; cmpmv and pen.sb3 the same as before; exam 53 / 53; callpar 24 / 24; listpar 30 / 32 as before; shadow 16 / 16; leaf 30 / 30;
 ep5.js all pass (A 500,000, B 200,000, C same after reopen, D 20,000), rec.js, keys.js (fresh / after flag / after Stop: 5 / 5 / 5).
 New tests: tools/gwt/mkshadow.py, mkleaf.py, tools/gwt/gta/ (probes; the GTA file itself is never committed).
+Fresh page, first green flag (bench.sb3, fair.js, 7 runs, middle value): count 0.001 / 0.001, maths TurboWarp 0.006 vs 0.008, lists 0.003 vs
+0.005, if 0.002 / 0.002, pen G-Warp 0.008 vs 0.012, text TurboWarp 0.002 vs 0.005; clones G-Warp 81 vs 77 frames. Still TurboWarp's by 1 - 3 ms
+on a cold page (as in Tables 8 and 9). The plain-loops row read 99 million (G-Warp) vs 15 million (TurboWarp) this time, the other way round
+from Table 9 (16.7 vs 117 million): TurboWarp's own number fell 8 times, so this row needs a re-check before anyone quotes it.
