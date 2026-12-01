@@ -95,6 +95,12 @@ In `/home/claude/gwt` (each prints its own result line):
 - Speed: `cd /home/claude/ref && node bench.js` and `TAPS=8 node fps.js /home/claude/priv/gh.sb3 12000`.
 - Project zoo for the "done" rule: small (mini, nat, c7), normal (par*, probe, pen, snd), huge (big.sb3 7,200 blocks, vars2500.sb3), every block kind (t_book2 builds one from the whole palette), the owner's game. Add real Scratch projects when the owner gives some.
 
+**1 Dec ~10:00 (owner chat session, lane A): SHIPPED (owner: "Update" -> "Both", website first). Website = v15.70.20 (main 9bdc86c, stage 3.0;
+old main kept on backup-main-v15.70.19). PC = v15.69.0r (same code + the private gwarp-ollama.js line; backups G-Warp Desktop\backup\before-v15690r-*;
+note CLAUDE-CHANGES-v15.69.0r.md). Checked: main's raw app.html says 15.70.20; PC files byte-equal to the build; PC build with gwarp-ollama.js:
+leaf 30 / 30, shadow 16 / 16, no page errors. Not checked: the GitHub Pages page itself (this session cannot reach creapter1.github.io).
+Note: desktop/Update-G-Warp.ps1 only fetches app.html - it does not fetch gw-fast.js, so it would give a PC an old gw-fast.js with a new app.html.**
+
 **1 Dec ~05:15 (owner chat session, lane A): STAGE 3.0 in work/ (app.html + gw-fast.js; GW_FAST.version 3.0). NOT on the PC, NOT on the website.**
 Scratch parity bug fixed (found in GTA ONLINE): a variable named like an input of its My Block ("Set P1 (x1)" does "set [x1] to (x1)") - G-Warp
 set the input, Scratch sets the variable; now variable blocks never read or write inputs (shadow.sb3 16 / 16, was 9 / 16). Speed: small My
