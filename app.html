@@ -201,6 +201,9 @@ window.GW_SAFE=(()=>{const BAD=new Set(['script','iframe','object','embed','link
             outline: none;
             cursor: pointer;
         }
+        /* 1 Dec (Claude, Episode 5.1): a dropdown in a block is as wide as the choice it shows, like Scratch (it was as wide as its longest
+           choice: "key [space         v] pressed", "set [pitch        v] effect to") */
+        .scratch-block select.block-select, .gw7-chip select.gw7-sel { field-sizing: content; }
         .block-select option {
             background: #2b2b3b;
             color: #ffffff;
@@ -4903,7 +4906,7 @@ IMPORTANT:
                 btn.onclick = () => {
                     const cat = btn.getAttribute('data-cat');
                     const targetSec = document.getElementById(`sec-${cat}`);
-                    if (targetSec) {
+                    if (targetSec && !window.GW_PAL_GLIDE) { // 1 Dec: the glide in gw-claude-cat-scroll does it (two scrolls at once made it go up and down)
                         targetSec.scrollIntoView({ behavior: 'smooth' });
                     }
                 };
@@ -4977,7 +4980,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.20',label:'Beta v15.70.20',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.21',label:'Beta v15.70.21',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -8454,7 +8457,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     // Legacy v15.4 init runs late; re-assert for a bounded window, then stop (no observers).
     [60, 200, 500, 900, 1400, 2200, 3200].forEach(ms => setTimeout(enforce, ms));
     // Speech state changes at runtime: cheap, bounded-rate poll instead of a MutationObserver.
-    setInterval(fixSpeech, 250);
+    fixSpeech.gwRunCritical = true; setInterval(fixSpeech, 250);   // 1 Dec: speech bubbles keep up while a project runs
     if (window.GW_V1552_STAGE_FIT?.diagnostics) {
       const orig = window.GW_V1552_STAGE_FIT.diagnostics;
       window.GW_RUN_V1552_STAGE_FIT_TEST = () => {
@@ -8749,7 +8752,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     block.classList.remove('gw-stack-block','gw-hat-block','gw-cap-block','gw-reporter-block','gw-boolean-block');
     const type=block.dataset.type||'';
     if(['repeat','forever','if','if_else','repeat_until','define_custom'].includes(type)||block.classList.contains('block-c-shape')){const header=block.querySelector('.block-c-header');if(header)block.style.setProperty('--gw-block-connector-color',getComputedStyle(header).backgroundColor);block.title='C-block: connect above or below; drop other blocks inside the open middle.';return;}
-    const hats=['when_flag','when_key','when_clicked','when_stage_clicked','when_broadcast','when_clone'];
+    const hats=['when_flag','when_key','when_clicked','when_stage_clicked','when_broadcast','when_clone','when_backdrop']; // 1 Dec (Episode 5.1): "when backdrop switches to" was drawn as a stack block
     const booleans=['op_gt','op_lt','op_contains','op_eq','op_and','op_or','op_not','touching_pointer','touching_sprite','touching_color','color_touching','key_pressed','mouse_down','list_contains','tile_is_solid','touching_tile'];
     const reporters=['list_itemnum','op_mathop','current_part','days_since_2000','backdrop_number','backdrop_name','list_contents','x_position','y_position','direction','costume_number','costume_name','size_reporter','volume_reporter','get_var','op_add','op_sub','op_mul','op_div','op_mod','op_round','op_abs','op_join','op_length','op_letter','op_random','list_item','list_length','timer','current_time','distance_to','sprite_prop','mouse_x','mouse_y','tile_at','behavior_get_attr','behavior_event_actor_name','behavior_event_tile'];
     /* 22 Nov (Claude): answer, username, the camera reporters, My Block inputs and extension reporters / booleans were drawn
@@ -9654,7 +9657,10 @@ nodes.push(el);cur=b.next;}return nodes;};
   function renderCostumeList(force) {
     const side = by('costumesSidebar'); if (!side || !by('gwCostumeStudio')) return;
     const sig = cosSig(); if (!force && sig === CS.sig) return;
-    const spriteChanged = CS.sig.split('|')[0] !== sig.split('|')[0] || CS.sig.split('|')[2] !== sig.split('|')[2];
+    /* 1 Dec (Claude, Episode 5.1): after opening a project the first sprite has the same number and costume number as before, so the
+       paint canvas kept the old project's picture (G-Spark) - now a different sprite object also counts as "another sprite" */
+    const so = spr(), objChanged = !!so && CS.sprObj !== so; CS.sprObj = so;
+    const spriteChanged = objChanged || CS.sig.split('|')[0] !== sig.split('|')[0] || CS.sig.split('|')[2] !== sig.split('|')[2];
     CS.sig = sig;
     const s = spr(); if (!s) return;
     if (spriteChanged && CS.sig0) { bindStacks(); updUndo(); by('gwV153ClearSelection')?.click(); try { CE().loadBitmap(); CE().loadVector(); } catch {} requestAnimationFrame(fitCanvas); }
@@ -12387,7 +12393,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     try { window.GW.__tidyLater?.(idx); } catch {} // v15.70.8: a sprite opened from a .sb3 is tidied the first time its scripts are shown
   };
   const tick = () => { if (Engine.activeSpriteIndex !== shown) GW.showSpriteScripts(Engine.activeSpriteIndex); const on = !!(Engine.isRunning && !Engine.isPaused && (Engine.threads || []).length); if (document.body && document.body.classList.contains('gw8-running') !== on) document.body.classList.toggle('gw8-running', on); };
-  setInterval(tick, 150);
+  tick.gwRunCritical = true; setInterval(tick, 150);   // 1 Dec (Episode 5.1): the running look starts and stops at once again
   const boot = () => { const ws = document.getElementById('workspaceCanvas'); if (!ws) return setTimeout(boot, 200); new MutationObserver(() => GW.showSpriteScripts(Engine.activeSpriteIndex)).observe(ws, { childList: true }); GW.showSpriteScripts(Engine.activeSpriteIndex); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 50), { once: true }); else setTimeout(boot, 50);
 
@@ -16808,7 +16814,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const list = window.Engine?.sprites || (typeof E !== 'undefined' && E.sprites) || [];
     for (const s of list) { if (!s || s.isStage) continue; const st = s.penDown !== undefined ? Pen.sync(s) : s.__pen; if (st && st.down) Pen.follow(s); }
   };
-  setInterval(() => { try { Pen.pump(); } catch (e) { console.warn('[pen pump]', e); } }, 16);
+  setInterval(Object.assign(() => { try { Pen.pump(); } catch (e) { console.warn('[pen pump]', e); } }, { gwRunCritical: true }), 16);   // 1 Dec: keeps its speed while a project runs (it was slowed to once per 5 s)
   const wrapColor = v => ((v % 100) + 100) % 100;
   const penParam = (st, p, v, add) => { p = String(p).toLowerCase(); const cur = add ? (st[p === 'color' ? 'color' : p] ?? 0) : 0; if (p === 'color') st.color = wrapColor(cur + v); else if (p === 'saturation' || p === 'brightness' || p === 'transparency') st[p] = clamp(cur + v, 0, 100); };
   /* 9 Nov (Claude, owner: "check we have every block of Scratch's Pen and the other Scratch extensions, add the missing ones
@@ -19879,7 +19885,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
       }
     } else if (st.state === 'on' && !ws) setState('off');
   }
-  setInterval(tick, 100);
+  tick.gwRunCritical = true; setInterval(tick, 100);   // 1 Dec: cloud variables keep sending while a project runs (were slowed to once per 5 s)
   setInterval(paint, 1000);
 
   /* ---------- a new project closes the old room ---------- */
@@ -24699,10 +24705,13 @@ body.gw-calm .gw-pl-w .core{animation:none}
     if (!PL.live) { PL.live = true; seen = new WeakSet(); (e.threads || []).forEach(t => seen.add(t)); by('workspace')?.classList.add('gw-pl-on'); last = 0; sig = ''; }
     /* v15.70.10 (Claude, steady 30 FPS, measured in the owner's 3D game): when the project's scripts need most of the frame (over 10 ms),
        the wires and sparks are refreshed 4 times a second instead of 60, and the wires are re-measured every 5 s instead of every half second. With a light project nothing changes. */
-    const busy = (window.GW?.__stepMs || 0) > 10; if (busy && now - lastBusy < 250) return; lastBusy = now;
-    const ep = window.GW?.__wsEpoch, z = window.GW_WSZOOM?.() || 1;
-    if (now - last > (busy ? 5000 : 500) || ((ep !== lastEpoch || z !== lastZoom) && now - last > 120)) layout(now);
-    scanThreads();
+    /* 1 Dec (Claude, Episode 5.1, owner: "the electricity ... is very, very slow"): the sparks and poles move every frame again, as at first;
+       only the measuring and the thread scan wait while the project is busy */
+    const busy = (window.GW?.__stepMs || 0) > 10;
+    if (!busy || now - lastBusy >= 250) { lastBusy = now;
+      const ep = window.GW?.__wsEpoch, z = window.GW_WSZOOM?.() || 1;
+      if (now - last > (busy ? 5000 : 500) || ((ep !== lastEpoch || z !== lastZoom) && now - last > 120)) layout(now);
+      scanThreads(); }
     tick(now, false);
   }
   let lastBusy = 0;
@@ -25800,7 +25809,7 @@ body.gw-calm .gw-pl-w .core{animation:none}
     E.threads.slice(before).forEach(th => { th.__gw4950 = st; });
     if (E.threads.length > before) { if (!E.isRunning) { E.isRunning = true; E.isPaused = false; } st.classList.add('gw4950-run'); }
   }
-  setInterval(() => document.querySelectorAll('#workspaceCanvas > .block-stack.gw4950-run').forEach(st => { if (!threadsOf(st).length) st.classList.remove('gw4950-run'); }), 120);
+  setInterval(Object.assign(() => document.querySelectorAll('#workspaceCanvas > .block-stack.gw4950-run').forEach(st => { if (!threadsOf(st).length) st.classList.remove('gw4950-run'); }), { gwRunCritical: true }), 120);   // 1 Dec: a finished script stops glowing at once again
 
   /* v15.50.4: x / y position reporters hide float noise like Scratch's limitPrecision (1.00000000001 -> 1) */
   function wrapXY() { const G = window.GW9; if (!G?.evalNode || G.evalNode.__gw4950) return !!G?.evalNode; const base = G.evalNode;
@@ -26242,6 +26251,10 @@ body.gw-calm .gw-pl-w .core{animation:none}
   const dots = [];
   function current(t) { // the block this script is on now (the innermost loop / custom block it is inside)
     const cs = t?.callStack;
+    /* 1 Dec (Claude, Episode 5.1): made code (gw-fast.js) runs a script without frames and writes the block it is on into th.__gwLast,
+       so the dot stood still and the C-block electricity never lit up. Now: the innermost frame's block, else th.__gwLast, else the rest. */
+    const top = Array.isArray(cs) && cs.length ? cs[cs.length - 1]?.cur : null; if (top && top.nodeType === 1) return top;
+    const L = t?.__gwLast; if (L && L.nodeType === 1 && L.isConnected) return L;
     if (Array.isArray(cs)) for (let k = cs.length - 1; k >= 0; k--) { const c = cs[k]?.cur; if (c && c.nodeType === 1) return c; } // fast runner frames: {type, c, cur, i}
     const list = t?.blocks, pc = t?.pc; // older runner: blocks + pc
     if (!Array.isArray(list) || !list.length) return null; const b = list[Math.max(0, Math.min(list.length - 1, (pc || 1) - 1))];
@@ -26281,7 +26294,7 @@ body.gw-calm .gw-pl-w .core{animation:none}
   }
   function start() { document.body.classList.toggle('gw-calm', isCalm()); addBtn(); requestAnimationFrame(frame); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.GW_MOTION = { setCalm, isCalm: () => document.body.classList.contains('gw-calm'), dots: () => dots.filter(d => d.classList.contains('on')).length };
+  window.GW_MOTION = { setCalm, isCalm: () => document.body.classList.contains('gw-calm'), dots: () => dots.filter(d => d.classList.contains('on')).length, current };
 })();
 </script>
 <style id="gw-v1554-create-melody-css">
@@ -28306,7 +28319,7 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
    if(!el){el=document.createElement('div');el.className='gwc-rmon '+T[t][1];el.dataset.k=k;el.innerHTML='<span></span><b></b>';box.appendChild(el);const H=box.clientHeight,ms=[...box.querySelectorAll('[data-var-monitor],[data-list-monitor],.gwc-rmon,.gwc-lm')].filter(m=>m!==el&&m.style.display!=='none'&&m.offsetParent);let placed=false;for(let col=0;col<4&&!placed;col++){const L=2+col*170;let y=2;ms.forEach(m=>{const ml=m.offsetLeft;if(ml>=L-8&&ml<L+160)y=Math.max(y,m.offsetTop+m.offsetHeight+4);});if(y+24<=H){el.style.left=L+'px';el.style.top=y+'px';placed=true;}}if(!placed){el.style.left='2px';el.style.top=Math.max(2,H-26)+'px';}}
    const lab=(s?s.name+': ':'')+(t==='current_time'?'current '+unitOf():T[t][0]);if(el.firstChild.textContent!==lab)el.firstChild.textContent=lab;
    const v=fmt(val(t,s));if(el.lastChild.textContent!==v)el.lastChild.textContent=v;});}
- setInterval(rows,1000);setInterval(draw,120);window.GW_REPORTER_MONITORS={types:T,on,draw};})();</script>
+ setInterval(rows,1000);draw.gwRunCritical=true;setInterval(draw,120);/* 1 Dec: monitors keep updating while a project runs */window.GW_REPORTER_MONITORS={types:T,on,draw};})();</script>
 <style id="gw-claude-fab-room">/* Claude (2 Nov): room under the backdrop list and the sprite tiles, so the round add buttons never cover them */
 #spritesGrid{padding-bottom:62px}
 #gwFabStage{width:40px;height:40px}#gwFabStage .gwfab-main{width:40px;height:40px}#gwFabStage .gwfab-main i{font-size:16px !important}
@@ -28660,8 +28673,10 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
    last block per script; marking happens 8 times a second. */
 (()=>{let P=null;const hook=()=>{const th=(window.Engine?.threads||[])[0];if(P||!th)return;P=Object.getPrototypeOf(th);const ex=P.executeBlock;if(typeof ex!=='function'||ex.__gwLive)return;
   const w=function(b){this.__gwLast=b;return ex.apply(this,arguments);};w.__gwLive=true;P.executeBlock=w;};
- let marked=[];setInterval(()=>{hook();const now=new Set();if(document.body.classList.contains('gw8-running'))for(const th of (window.Engine?.threads||[])){let b=th&&!th.finished&&th.__gwLast;while(b&&b.closest){const c=b.parentElement?.closest?.('.scratch-block.block-c-shape');if(!c)break;now.add(c);b=c;}}
-  marked.forEach(c=>{if(!now.has(c))c.classList.remove('gw8-live');});now.forEach(c=>c.classList.add('gw8-live'));marked=[...now];},125);})();</script>
+/* 1 Dec (Claude, Episode 5.1): this marker drives the electricity, so it keeps its 8 times a second while a project runs; the editor-helper
+    slow-down (gw-run-throttle.js) had made it once per 5 s - the "very, very slow" electricity */
+ let marked=[];const mark=()=>{hook();const now=new Set();if(document.body.classList.contains('gw8-running'))for(const th of (window.Engine?.threads||[])){let b=th&&!th.finished&&(window.GW_MOTION?.current?GW_MOTION.current(th):th.__gwLast);/* 1 Dec: same block as the running dot (the newer runner never calls executeBlock) */while(b&&b.closest){const c=b.parentElement?.closest?.('.scratch-block.block-c-shape');if(!c)break;now.add(c);b=c;}}
+  marked.forEach(c=>{if(!now.has(c))c.classList.remove('gw8-live');});now.forEach(c=>c.classList.add('gw8-live'));marked=[...now];};mark.gwRunCritical=true;setInterval(mark,125);})();</script>
 <script id="gw-claude-value-bubble">/* Claude (2 Nov, to-do B4, like Scratch): click a reporter (round or pointy block) - in the palette, on its own in
    the code area, or inside another block's slot - and a bubble shows its value right now. */
 (()=>{let down=null;document.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:e.target,at:performance.now()};},true);
@@ -28937,10 +28952,22 @@ body.gwc-no-lists #sec-lists .scratch-block,body.gwc-no-lists #sec-lists .gwc-li
 <script id="gw-claude-cat-scroll">/* Claude (3 Nov): clicking a category (e.g. Events) scrolled PAST it, so its first blocks (when flag clicked) were
    hidden above the palette, and the gap near "Make a Block" looked random. Now the category title always lands at the top. */
 (()=>{const scroller=el=>{let n=el.parentElement;while(n&&n!==document.body){const cs=getComputedStyle(n);if(/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;n=n.parentElement;}return null;};
- function fix(sec,smooth){const sc=scroller(sec);if(!sc)return;const d=sec.getBoundingClientRect().top-sc.getBoundingClientRect().top-4;if(Math.abs(d)>2)sc.scrollTo({top:sc.scrollTop+d,behavior:smooth?'smooth':'auto'});}
+ /* 1 Dec (Claude, Episode 5.1, owner: "from Events to Operators ... it goes up and down, and then it reaches the last one you click on"):
+    a click started three smooth scrolls (scrollIntoView, a re-aim after 30 ms, another after 900 ms) and the list above could change height
+    on the way, so the glide stopped, restarted and stepped back. Now one glide per click: it aims at the category title every frame and
+    never moves backwards, so it goes straight there. A turn of the mouse wheel stops it. */
+ let glide=null;
+ function go(sec){const sc=scroller(sec);if(!sc)return;if(glide)cancelAnimationFrame(glide.raf);
+  const aim=()=>Math.max(0,Math.min(sc.scrollHeight-sc.clientHeight,sc.scrollTop+sec.getBoundingClientRect().top-sc.getBoundingClientRect().top-4));
+  const from=sc.scrollTop,first=aim(),dir=Math.sign(first-from),dur=Math.min(650,260+Math.abs(first-from)*0.06),t0=performance.now(),g=glide={raf:0,last:from};
+  if(!dir)return;
+  const stop=()=>{if(glide===g){cancelAnimationFrame(g.raf);glide=null;}};sc.addEventListener('wheel',stop,{once:true,passive:true});
+  const step=now=>{if(glide!==g)return;const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3),to=aim();let y=from+(to-from)*e;
+   if(k<1&&(y-g.last)*dir<0)y=g.last; g.last=y; sc.scrollTop=y; if(k<1)g.raf=requestAnimationFrame(step);else{glide=null;sc.removeEventListener('wheel',stop);}};
+  g.raf=requestAnimationFrame(step);}
+ window.GW_PAL_GLIDE=go;
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.cat-btn');if(!b)return;const sec=document.getElementById('sec-'+b.getAttribute('data-cat'));if(!sec)return;
-  let user=false;const sc=scroller(sec);const stop=()=>{user=true;};sc&&sc.addEventListener('wheel',stop,{once:true,passive:true});
-  /* owner: keep the old smooth glide - aim the smooth scroll at the right spot, and only nudge at the very end if needed */setTimeout(()=>{if(!user)fix(sec,true);},30);setTimeout(()=>{if(!user)fix(sec,true);},900);},true);})();</script>
+  requestAnimationFrame(()=>go(sec));},true);})();</script>
 <style id="gw-claude-plug-fix">/* Claude 3 Nov (owner bug): the last block INSIDE an if / repeat / forever showed its plug hanging outside the C-block
    (in the air next to the bottom arm). Now it has no plug there - nothing plugs into it - and plugs can never be grabbed. */
 #workspaceCanvas .block-c-body > .scratch-block:last-child::after{display:none !important}
