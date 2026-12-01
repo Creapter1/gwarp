@@ -10,6 +10,7 @@ exports.start = async (dir, { w = 1500, h = 900 } = {}) => {
   // which Playwright can drive (t.openProject / t.saveProject). Nothing else in the app is changed.
   await ctx.addInitScript(() => { try { delete window.showOpenFilePicker; delete window.showSaveFilePicker; window.showOpenFilePicker = undefined; window.showSaveFilePicker = undefined; } catch {} });
   const p = await ctx.newPage(); const log = []; let step = 'load', n = 0;
+  let fileWant = null, fileGot = false; p.on('filechooser', async c => { if (fileWant) { const f = fileWant; fileWant = null; await c.setFiles(f); fileGot = true; } });
   p.on('pageerror', x => log.push({ kind: 'ERROR', step, msg: x.message.slice(0, 300) }));
   p.on('console', m => { if (m.type() === 'error') log.push({ kind: 'console', step, msg: m.text().slice(0, 300) }); });
   p.on('dialog', async d => { log.push({ kind: 'dialog', step, msg: d.type() + ': ' + d.message().slice(0, 200) }); await d.accept().catch(() => {}); });
@@ -26,7 +27,10 @@ exports.start = async (dir, { w = 1500, h = 900 } = {}) => {
     btn: re => p.evaluate(src => { const r = new RegExp(src, 'i'); const x = [...document.querySelectorAll('button')].find(b => b.offsetParent && r.test(((b.title || '') + ' ' + (b.getAttribute('aria-label') || '') + ' ' + b.textContent).trim())); if (!x) return null; x.click(); return (x.title || x.textContent).trim().slice(0, 40); }, re.source),
     tab: name => p.evaluate(nm => { [...document.querySelectorAll('button,[role=tab]')].find(x => x.offsetParent && x.textContent.trim() === nm)?.click(); }, name),  // Code, Costumes, Sounds, Tiles, Animation, Song maker ...
     gmenu: async item => { await p.mouse.click(30, 24); await p.waitForTimeout(500); if (item) await p.getByText(item).first().click(); },  // the G logo = File menu
-    openProject: async file => { const fc = p.waitForEvent('filechooser', { timeout: 10000 }); await p.keyboard.press('Control+o'); const c = await fc; await c.setFiles(file); await p.waitForTimeout(4000); },
+    openProject: async file => { /* 30 Nov (Episode 5): the file-window catcher is on all the time (below). Turning it on per call (waitForEvent) could
+      lose the race with the key press about half the time: the app did open its file window (checked), the test missed it. */
+      fileWant = file; fileGot = false; await p.keyboard.press('Control+o'); for (let i = 0; i < 100 && !fileGot; i++) await p.waitForTimeout(100);
+      if (!fileGot) { fileWant = null; throw new Error('openProject: no file window within 10 s'); } await p.waitForTimeout(4000); },
     saveProject: async to => { const dl = p.waitForEvent('download', { timeout: 15000 }); await p.keyboard.press('Control+s'); const d = await dl; await d.saveAs(to); return d.suggestedFilename(); },
     save: () => fs.writeFileSync(`${dir}/log.json`, JSON.stringify(log, null, 1)),
     end: async () => { t.save(); await b.close(); },

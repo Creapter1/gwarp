@@ -95,6 +95,13 @@ In `/home/claude/gwt` (each prints its own result line):
 - Speed: `cd /home/claude/ref && node bench.js` and `TAPS=8 node fps.js /home/claude/priv/gh.sb3 12000`.
 - Project zoo for the "done" rule: small (mini, nat, c7), normal (par*, probe, pen, snd), huge (big.sb3 7,200 blocks, vars2500.sb3), every block kind (t_book2 builds one from the whole palette), the owner's game. Add real Scratch projects when the owner gives some.
 
+**1 Dec ~01:30 (owner chat session, lane A): STAGE 2.9 in work/ (app.html + gw-fast.js; GW_FAST.version 2.9). NOT on the PC, NOT on the website.**
+Episode 5 bugs fixed: My Blocks inside each other have no 128 limit (200,000 deep = Scratch; guard 1,000,000), only the innermost block's
+inputs count (Scratch #1729), key scripts work before the green flag and after Stop, full list message / trophy at 200,000, trophy card moved
+off the sprite list. Ctrl+O after Ctrl+S was the test helper, not the app (helper fixed). Whole test list run on 2.9: all OK, answers the same.
+Fair test (same-run race with the old build): all timed rows G-Warp, 2.9 ahead of the old build everywhere. Still TurboWarp's: fresh-page first
+run (1 - 2 ms), list read + replace (1 ms), calls with inputs (1 ms), clones (2 frames). See VS-TURBOWARP.md Table 9.
+
 **30 Nov ~13:30 (owner chat session, lane A): STAGE 2.8 in work/ (app.html: 6 lines, the call-wire spark; gw-fast.js; GW_FAST.version 2.8). NOT on the PC, NOT on the website.**
 Owner 12:21: "beat them on everything, 2.5 - 3 ms ahead is good". Fair test: all 6 rows G-Warp by 2 - 16 ms. Lists alone: tie (list
 adding ahead, read + replace 0.008 -> 0.005, TurboWarp 0.004 - 0.005). First green flag on a fresh page: from 1 - 4 ms behind to a tie /

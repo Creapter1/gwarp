@@ -1,0 +1,10 @@
+const H=require('/tmp/ep2/h.js');(async()=>{H.APP=process.argv[2];const t=await H.start(process.argv[3]);const p=t.p;await p.mouse.click(700,500);await t.openProject('/tmp/ep5/ep5.sb3');await p.waitForTimeout(1500);
+const Z=()=>p.evaluate(()=>(Engine.lists.Z||[]).length);const clr=()=>p.evaluate(()=>{Engine.lists.Z=[]});const st=()=>p.evaluate(()=>({run:!!Engine.isRunning,paused:!!Engine.isPaused,An:String(Engine.variables.A_n)}));
+const press=async k=>{await p.keyboard.press('Escape');await p.mouse.click(1250,320);await p.waitForTimeout(200);await p.keyboard.press(k);await p.waitForTimeout(1200);};
+const r={};await press('Control+c');r.ctrlC_stopped=await Z();await clr();
+await press('c');r.c_stopped=await Z();r.state=await st();await clr();
+await p.evaluate(()=>document.getElementById('stopBtn').click());await p.waitForTimeout(300);
+await p.getByText('Pause',{exact:true}).first().click().catch(()=>{});await p.waitForTimeout(300);r.pausedState=await st();await p.evaluate(()=>document.activeElement&&document.activeElement.blur());await p.keyboard.press('c');r.afterKey=await st();await p.waitForTimeout(1200);r.c_paused=await Z();await clr();
+await p.evaluate(()=>document.getElementById('stopBtn').click());await p.waitForTimeout(300);
+const inp=await p.$('input[type=text], input:not([type])');await inp.click();await p.keyboard.type('c');await p.waitForTimeout(1200);r.c_typing=await Z();await p.keyboard.press('Escape');
+console.log(JSON.stringify(r));await t.end();})();

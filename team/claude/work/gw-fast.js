@@ -97,7 +97,7 @@
       const locals = {}; if (fc.params.length) { let args; try { args = window.GW_V1580_MYBLOCKS.callInfo(th, b).args; } catch (e) { if (e && e === R.RETRY()) return 0; throw e; } const ps = fc.params; for (let i = 0; i < ps.length; i++) locals[ps[i]] = args[i] ?? ''; }
       cs.push({ type: 'custom', name: fc.name, c: fc.c, cur: null, i: 0, owner: b, locals, warp: fc.def.getAttribute('data-warp') === 'true', live: true, started: performance.now() });   // taking a definition out changes the code area, so a kept one is still on the page
       return fc.fn || 2; }
-    try { R.callCustom(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast] call', e); return 1; } if (cs.length <= n) return 1; const f = cs[cs.length - 1]; if (f.type !== 'custom' || !f.c) return 2; const fn = fnFor(R.kids(f.c), f.c);
+    try { R.callCustom(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast] call', e); return 1; } if (cs.length <= n) return 1; const f = cs[cs.length - 1]; if (f.type !== 'custom' || !f.c) return 2; if (n >= 120) return 2;   /* Episode 5: deeper than 120, the step-by-step runner takes over (made code would nest in JavaScript and run out of stack) */ const fn = fnFor(R.kids(f.c), f.c);
     try { const G8 = window.GW8, nm = b.dataset.proc, all = nm && G8 && G8.customDefsAll && G8.customDefsAll[nm], d = all && all.length === 1 && G8.customDefs && G8.customDefs[nm] === all[0] ? all[0] : null;
       if (d && d.name === f.name && d.definition && d.definition.querySelector(':scope > .block-c-body') === f.c && window.GW_V1580_MYBLOCKS && window.GW_V1580_MYBLOCKS.callInfo && f.live) b.__gwFC = { ep: GW.__wsEpoch, te: GW.__typeEp, name: f.name, c: f.c, def: d.definition, params: d.params.slice(), fn };
     } catch (e) {}
@@ -123,7 +123,7 @@
   // where a list lives: the running sprite's own lists when it has one with this name, else the shared ones (the same order as Engine.lists)
   rt.lh = (th, nm) => { const VS = window.GW_VARS; if (!VS || !VS.globalLists) return null; const E = window.Engine, sp = window.GW.__ctxSprite || E.sprites?.[E.activeSpriteIndex] || null, l = sp ? sp.localLists : null; return l && hasOwn.call(l, nm) ? l : VS.globalLists(); };
   // where a My Block input lives: the nearest My Block frame that has it (the same search as the old "parameter" reporter), or null
-  rt.ph = (th, nm) => { const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom' && f.locals && hasOwn.call(f.locals, nm)) return f.locals; } return null; };
+  rt.ph = (th, nm) => { const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') return f.locals && hasOwn.call(f.locals, nm) ? f.locals : null; } return null; };   // only the innermost My Block's inputs, like Scratch
   const LG = (h, nm) => (h !== null ? (h[nm] || (h[nm] = [])) : GW.list(nm));
   // set / change when the holder was not found (variables are not the plain store): the old way
   rt.setV = (th, b, nm, x) => { th.__gwLast = b; const o = rt.vh(th, nm); if (o) o[nm] = x; else window.GW9.setScopedValue(th, nm, x); rt.mv = 1; };
@@ -547,5 +547,5 @@
   // during the click out of date)
   let premakeDue = false;
   addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
-  window.GW_FAST = { version: '2.8', start, drive, stats, on, expr, premake };
+  window.GW_FAST = { version: '2.9', start, drive, stats, on, expr, premake };
 })();

@@ -2263,8 +2263,10 @@ body.gw30-stage #gw30NoMotion{display:block}
 </style>
 <style id="gw-v3100-bughunter-css">
 /* v15.31.0 (Claude): Bug Hunter trophy card + list (owner's idea) */
-#gw31Card{position:fixed;right:18px;bottom:18px;z-index:10002;width:min(380px,calc(100vw - 36px));background:linear-gradient(160deg,#1e1b4b,#0f172a 70%);border:1px solid #7c3aed;border-radius:14px;padding:14px 16px;color:#e2e8f0;box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 3px rgba(124,58,237,.18);animation:gw31in .35s cubic-bezier(.2,1.4,.4,1);transition:opacity .8s}
+/* 30 Nov (Episode 5): the card sits at the bottom left of the code area, not over the sprite list and the stage controls */
+#gw31Card{position:fixed;left:84px;bottom:18px;z-index:10002;width:min(380px,calc(100vw - 36px));background:linear-gradient(160deg,#1e1b4b,#0f172a 70%);border:1px solid #7c3aed;border-radius:14px;padding:14px 16px;color:#e2e8f0;box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 3px rgba(124,58,237,.18);animation:gw31in .35s cubic-bezier(.2,1.4,.4,1);transition:opacity .8s}
 #gw31Card.gw31-fade{opacity:0}
+@media (max-width:700px){#gw31Card{left:18px;right:18px;width:auto}}
 @keyframes gw31in{from{transform:translateY(24px) scale(.95);opacity:0}to{transform:none;opacity:1}}
 #gw31Card .gw31-top{display:flex;gap:10px;align-items:center}
 #gw31Card .gw31-trophy{font-size:30px;animation:gw31spin 1.2s ease}
@@ -5735,8 +5737,8 @@ IMPORTANT:
   GW9.refreshRoot=function(rootSlot,node){if(rootSlot)GW9.setSlotNode(rootSlot,node);};
 
   // Evaluator supports recursive expression trees and scoped custom parameters.
-  GW9.scopedValue=function(thread,name){ for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'&&Object.prototype.hasOwnProperty.call(f.locals||{},name))return f.locals[name];} return Object.prototype.hasOwnProperty.call(Engine.variables||{},name)?Engine.variables[name]:''; };
-  GW9.setScopedValue=function(thread,name,val){ for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'&&Object.prototype.hasOwnProperty.call(f.locals||{},name)){f.locals[name]=val;return true;}} Engine.variables[name]=val; return false; };
+  GW9.scopedValue=function(thread,name){ for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},name))return f.locals[name];break;}} return Object.prototype.hasOwnProperty.call(Engine.variables||{},name)?Engine.variables[name]:''; };
+  GW9.setScopedValue=function(thread,name,val){ for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},name)){f.locals[name]=val;return true;}break;}} Engine.variables[name]=val; return false; };
   GW9.evalNode=function(thread,node,expected='value',ownerBlock=null){
     if(!node)return expected==='boolean'?false:'';
     const sprite=ownerBlock?.__thread?.sprite || thread?.sprite || Engine.sprites?.[Engine.activeSpriteIndex] || null;
@@ -5744,7 +5746,7 @@ IMPORTANT:
     switch(node.type){
       case 'literal':return node.value??'';
       case 'get_var':return GW9.scopedValue(thread,node.name||'my variable');
-      case 'parameter':{const gwNm=node.name||'arg1';for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'&&Object.prototype.hasOwnProperty.call(f.locals||{},gwNm))return f.locals[gwNm];}return 0;} /* v15.70.4 (real Scratch): a block input used outside its own block is 0, and it never reads a variable with the same name */
+      case 'parameter':{const gwNm=node.name||'arg1';for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom')return Object.prototype.hasOwnProperty.call(f.locals||{},gwNm)?f.locals[gwNm]:0;}return 0;} /* v15.70.4 (real Scratch): a block input used outside its own block is 0, and it never reads a variable with the same name */
       case 'x_position':return sprite?.x??0;case 'y_position':return sprite?.y??0;case 'direction':return sprite?.direction??90;
       case 'mouse_x':return Engine.mouse?.x??0;case 'mouse_y':return Engine.mouse?.y??0;case 'timer':{const gwNow=Engine.clockNow?Engine.clockNow():performance.now();return (gwNow-(Engine.timerStarted||gwNow))/1000;}
       case 'answer':return Engine.answer??'';case 'volume_reporter':return sprite?.volume??100;case 'size_reporter':return Math.round(sprite?.size??100);
@@ -5807,7 +5809,7 @@ IMPORTANT:
     }
     if(type==='point_direction'){ /* v15.50.4: point in direction (abc / empty) keeps the old direction, like Scratch */ const pin=[...block.querySelectorAll(':scope > .block-input')].filter(x=>x.dataset.slotProxy!=='1')[0]; const pv=GW8.resolveInput(this,block,0,pin?.value??''); if(String(pv).trim()===''||!Number.isFinite(Number(pv)))return; }
     if(type==='call_custom'){
-      const ins=[...block.querySelectorAll('.block-input')].filter(x=>x.dataset.slotProxy!=='1');const name=(ins[0]?.value||'').trim();const def=GW8.customDefs?.[name];if(!def)return;if(this.callStack.length>128){toast('Custom procedure recursion limit reached');return;}const argText=ins[1]?.value||'';const args=argText.split(',').map(s=>s.trim()).filter((_,i)=>i<def.params.length).map(s=>{const scoped=GW9.scopedValue(this,s);const n=Number(s);return s!==''&&scoped!==''?scoped:(Number.isFinite(n)?n:s);});const locals={};def.params.forEach((p,i)=>locals[p]=args[i]??'');this.callStack.push({type:'custom',name:def.name,blocks:def.blocks,pc:0,locals});return;
+      const ins=[...block.querySelectorAll('.block-input')].filter(x=>x.dataset.slotProxy!=='1');const name=(ins[0]?.value||'').trim();const def=GW8.customDefs?.[name];if(!def)return;if(this.callStack.length>(window.GW_CALL_DEPTH_MAX||1000000)){toast('Custom procedure recursion limit reached');return;}const argText=ins[1]?.value||'';const args=argText.split(',').map(s=>s.trim()).filter((_,i)=>i<def.params.length).map(s=>{const scoped=GW9.scopedValue(this,s);const n=Number(s);return s!==''&&scoped!==''?scoped:(Number.isFinite(n)?n:s);});const locals={};def.params.forEach((p,i)=>locals[p]=args[i]??'');this.callStack.push({type:'custom',name:def.name,blocks:def.blocks,pc:0,locals});return;
     }
     return baseExec.call(this,block);
   };
@@ -11916,7 +11918,13 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (f.cur) { const j = ks.indexOf(f.cur); if (j >= 0) return ks[j + 1] ? [ks[j + 1], j + 1] : null; return ks[f.i] ? [ks[f.i], f.i] : null; }
     return ks[0] ? [ks[0], 0] : null;
   }
-  const warpOn = th => !(th.__wgOff > 0) && th.callStack.some(f => f.type === 'custom' && f.warp);
+  /* 30 Nov (Claude, Episode 5 deep calls): "is any My Block on this script's stack run without screen refresh" is kept on each My Block frame
+     (wIn = this one or any below), so deep calls do not search the whole stack for every block. Same answer as before. */
+  const warpOn = th => { if (th.__wgOff > 0) return false; const cs = th.callStack, ep = GW.__warpEp | 0;
+    for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f.type !== 'custom') continue;
+      if (f.wIn === undefined || f.wEp !== ep) { let w = !!f.warp; for (let j = i - 1; !w && j >= 0; j--) { const g = cs[j]; if (g.type !== 'custom') continue; if (g.wIn !== undefined && g.wEp === ep) { w = g.wIn; break; } if (g.warp) w = true; } f.wIn = w; f.wEp = ep; }
+      return f.wIn; }
+    return false; };
   /* ---------- anti-freeze guard for "run without screen refresh" (on by default) ----------
      When a warp My Block keeps hitting the time/ops limit without finishing, warp is switched
      off for ~20 frames (the screen can refresh), then on again, alternating. If it is still
@@ -11964,7 +11972,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     warpOff(def) {
       if (!def) return; def.dataset.warp = 'false'; def.querySelector('.gw7-warp-badge')?.remove();
       const name = Object.values(GW8.customDefs || {}).find(d => d.definition === def)?.name;
-      (Engine.threads || []).forEach(t => (t.callStack || []).forEach(f => { if (f.type === 'custom' && (f.name === name || f.c === def.querySelector(':scope > .block-c-body'))) f.warp = false; }));
+      (Engine.threads || []).forEach(t => (t.callStack || []).forEach(f => { if (f.type === 'custom' && (f.name === name || f.c === def.querySelector(':scope > .block-c-body'))) f.warp = false; })); GW.__warpEp = (GW.__warpEp | 0) + 1;   // the kept warp answers are out of date
       def.classList.remove('gw8-warp-guarded', 'gw8-warp-culprit');
       try { GW8.indexCustomProcedures(); GW8.pushHistory?.('turn off run without screen refresh'); } catch {}
     }
@@ -11976,7 +11984,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     for (let i = 1; i < th.callStack.length; i++) {
       const f = th.callStack[i];
       if (f.type === 'custom') { if (f.live && !f.c?.isConnected) { th.callStack.length = i; return; } continue; }
-      if (f.owner && !th.__root.contains(f.owner) && !th.callStack.slice(0, i).some(g => g.type === 'custom' && g.c?.contains(f.owner))) { th.callStack.length = i; return; }
+      if (f.owner && !th.__root.contains(f.owner)) { let ok = false; for (let j = 0; j < i && !ok; j++) { const g = th.callStack[j]; ok = g.type === 'custom' && !!g.c?.contains(f.owner); } if (!ok) { th.callStack.length = i; return; } }   // Episode 5: no copy of the stack for every frame
     }
   }
   // v15.9.1: a My Block belongs to its sprite (two sprites may each have their own block with the same name, like Scratch)
@@ -12018,7 +12026,10 @@ nodes.push(el);cur=b.next;}return nodes;};
       args = (ins[1]?.value || '').split(',').map(s => s.trim()).slice(0, def0.params.length).map(s => { const sc = GW9.scopedValue(th, s); const n = Number(s); return s !== '' && sc !== '' ? sc : (Number.isFinite(n) && s !== '' ? n : s); });
     }
     const def = customDef(name, th); if (!def) return;
-    if (th.callStack.filter(f => f.type === 'custom').length > 128) { toast('My Blocks: too many calls inside each other (limit 128)'); return; }
+    /* 30 Nov (Claude, Episode 5): Scratch has no limit on My Blocks inside each other (20,000 deep gave 20,000 in real Scratch, G-Warp
+       stopped at 128). The step-by-step runner keeps calls in a list, not in JavaScript, so deep calls are safe; the limit is only a
+       memory guard now (each waiting call is a small object). Was: counted with a filter on every call (slow when deep). */
+    if (th.callStack.length > (window.GW_CALL_DEPTH_MAX || 1000000)) { toast(`My Blocks: too many calls inside each other (limit ${(window.GW_CALL_DEPTH_MAX || 1000000).toLocaleString('en-US')})`); return; }
     const locals = {}; def.params.forEach((p, i) => { locals[p] = args[i] ?? ''; });
     const c = def.definition.querySelector(':scope > .block-c-body');
     th.callStack.push({ type: 'custom', name: def.name, c, cur: null, i: 0, owner: b, locals, warp: def.definition.dataset.warp === 'true', live: !!c?.isConnected, started: performance.now() });
@@ -15167,7 +15178,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   (function fastVars() {
     const G9 = window.GW9, G8 = window.GW8; if (!G9 || !G8 || !G9.scopedValue || window.GW_FAST_VARS === false) return;
     const oldGet = G9.scopedValue, oldSet = G9.setScopedValue;
-    const locals = (th, name) => { const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom' && f.locals && hasOwn(f.locals, name)) return f.locals; } return null; };
+    /* 30 Nov (Claude, Episode 5): only the innermost My Block's inputs count, like Scratch (scratch-vm gives every call its own, even empty,
+       input set "so that getParam does not look at earlier stack frames", #1729). The old search went through every frame: slow when calls
+       are deep (20,000 calls inside each other took minutes) and it could find an outer block's input. */
+    const locals = (th, name) => { const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') return f.locals && hasOwn(f.locals, name) ? f.locals : null; } return null; };
     G9.scopedValue = function (th, name) {
       if (typeof name !== 'string' || E.variables !== PV) return oldGet.apply(this, arguments);
       const lc = locals(th, name); if (lc) return lc[name];
@@ -15178,7 +15192,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        variables are not the plain store (then the normal path must be used). Same order as scopedValue / setScopedValue. */
     G9.varHome = function (th, name) {
       if (E.variables !== PV) return null;
-      const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom' && f.locals && Object.prototype.hasOwnProperty.call(f.locals, name)) return f.locals; }
+      const cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') { if (f.locals && Object.prototype.hasOwnProperty.call(f.locals, name)) return f.locals; break; } }
       const sp = ctxSprite(), l = sp ? sp.localVars : null; if (l && Object.prototype.hasOwnProperty.call(l, name)) return l;
       return GV;
     };
@@ -15349,7 +15363,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     { const DG = Math.PI / 180, MID = x => x, hasO = Object.prototype.hasOwnProperty, nf = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
       const MOP = { abs: Math.abs, floor: Math.floor, ceiling: Math.ceil, sqrt: Math.sqrt, sin: x => Math.sin(x * DG), cos: x => Math.cos(x * DG), tan: x => Math.tan(x * DG), asin: x => Math.asin(x) / DG, acos: x => Math.acos(x) / DG, atan: x => Math.atan(x) / DG, ln: Math.log, log: x => Math.log(x) / Math.LN10 /* v15.70.11 (Breaking G-Warp ep. 3): Scratch's own formula - log of 1000 is 2.9999999999999996 there, not 3 */, 'e ^': Math.exp, '10 ^': x => Math.pow(10, x) };
       FN.timer = () => { const n = E.clockNow ? E.clockNow() : performance.now(); return (n - (E.timerStarted || n)) / 1000; };
-      FN.parameter = (th, nd) => { const nm = nd.name || 'arg1', cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom' && f.locals && hasO.call(f.locals, nm)) return f.locals[nm]; } return 0; };
+      FN.parameter = (th, nd) => { const nm = nd.name || 'arg1', cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') return f.locals && hasO.call(f.locals, nm) ? f.locals[nm] : 0; } return 0; };
       FN.mouse_x = () => E.mouse?.x ?? 0; FN.mouse_y = () => E.mouse?.y ?? 0;
       FN.key_pressed = (th, nd) => window.GW.isKeyDown(nd.key || 'space');
       FN.op_length = (th, nd) => String(G9.evalNode(th, nd.args?.[0])).length;
@@ -23026,13 +23040,18 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   }
 
   /* ---------- 2. when [key] pressed ---------- */
+  /* 30 Nov (Claude, Episode 5): "when key pressed" works any time, like Scratch and TurboWarp (it did nothing before the green flag and
+     after Stop). A matching key starts the engine, the same way clicking a sprite or a script already does. While stopped, keys held
+     with Ctrl / Cmd / Alt (the app's own shortcuts: save, open, undo) do not start scripts. Paused stays paused. Off: window.GW_KEYS_IDLE = false */
   function keyHats(ev) {
-    const e = E(); if (!e?.isRunning || e.isPaused) return;
+    const e = E(); if (!e || e.isPaused) return;
+    if (!e.isRunning && (window.GW_KEYS_IDLE === false || ev.ctrlKey || ev.metaKey || ev.altKey)) return;
     if (ev.target?.closest?.('input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,[contenteditable="true"]')) return;
-    const stacks = G().hatStacks ? G().hatStacks('when_key') : [...document.querySelectorAll('#workspaceCanvas > .block-stack')].filter(st => st.firstElementChild?.dataset.type === 'when_key');
+    const stacks = (G().hatStacks ? G().hatStacks('when_key') : [...document.querySelectorAll('#workspaceCanvas > .block-stack')].filter(st => st.firstElementChild?.dataset.type === 'when_key'))
+      .filter(st => { const k = ownSelects(st.firstElementChild)[0]?.value || 'space'; return k === 'any' || G().keyNameToCode?.(k) === ev.code; });
+    if (!stacks.length) return;
+    if (!e.isRunning) { e.isRunning = true; e.isPaused = false; }
     stacks.forEach(st => {
-      const k = ownSelects(st.firstElementChild)[0]?.value || 'space';
-      if (k !== 'any' && G().keyNameToCode?.(k) !== ev.code) return;
       const root = e.sprites?.[Number(st.dataset.owner)], first = st.children[1]; if (!root || !first) return;
       [root, ...e.sprites.filter(s => s.isClone && (s.cloneRoot || s.cloneOf) === root)].forEach(s => {
         if ((e.threads || []).some(t => t.sprite === s && !t.finished && t.blocks && t.blocks[0] === first)) return; // Scratch doesn't restart a key script that is still running
@@ -23324,7 +23343,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     { id: 'stuck', icon: 'snowflake', name: 'Frozen Solid', what: 'A “run without screen refresh” block got stuck and the project was paused.', hint: 'Some blocks run without stopping to breathe…' },
     { id: 'blockerr', icon: 'bomb', name: 'Crash Test Dummy', what: 'A block crashed while running.', hint: 'Feed a block something it really doesn’t expect.' },
     { id: 'apperr', icon: 'fire', name: 'App Breaker', what: 'G-Warp itself hit an error. This is a real bug: please report it!', hint: 'Break G-Warp itself, not just your game.' },
-    { id: 'list', icon: 'scroll', name: 'List Hoarder', what: 'A list got more than 200,000 items (Scratch’s limit).', hint: 'How long can a list get?' },
+    { id: 'list', icon: 'scroll', name: 'List Hoarder', what: 'A list filled up to 200,000 items (Scratch’s limit).', hint: 'How long can a list get?' },
     { id: 'text', icon: 'book', name: 'Word Avalanche', what: 'A variable holds more than a million letters.', hint: 'Join, join, join, join…' },
     { id: 'math', icon: 'divide', name: 'Math Destroyer', what: 'A variable became “Infinity” or “NaN” (not a number).', hint: 'Do the math your teacher said you can’t do.' },
     { id: 'storm', icon: 'bullhorn', name: 'Broadcast Storm', what: 'More than 2,000 “when I receive” scripts started in one second.', hint: 'Shout. Then shout about shouting.' },
@@ -23391,7 +23410,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
       const vals = [e.variables || {}, ...(e.sprites || []).filter(s => !s.isClone).map(s => s.localVars || {})];
       for (const o of vals) for (const k in o) { const v = o[k]; if (typeof v === 'number' && !Number.isFinite(v)) award('math'); else if (typeof v === 'string') { if (v.length > 1e6) award('text'); else if (v === 'NaN' || v === 'Infinity' || v === '-Infinity') award('math'); } }
       const lists = [e.lists || {}, ...(e.sprites || []).filter(s => !s.isClone).map(s => s.localLists || {})];
-      for (const o of lists) for (const k in o) if ((o[k]?.length || 0) > 200000) award('list');
+      for (const o of lists) for (const k in o) if ((o[k]?.length || 0) >= 200000) award('list');
     }, 500);
   }
   function menuItem(n = 0) {
@@ -24052,7 +24071,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     const e = E(); const holders = [e.variables || {}]; const lists = [e.lists || {}];
     const ss = e.sprites || []; for (let i = 0; i < ss.length && i < 3000; i++) { if (ss[i].localVars) holders.push(ss[i].localVars); if (ss[i].localLists) lists.push(ss[i].localLists); }
     for (const o of holders) for (const k in o) { const v = o[k]; if (typeof v === 'string' && v.length > TEXT_MAX) { o[k] = v.slice(0, TEXT_MAX); try { window.GW_BUG_HUNTER?.award?.('text'); } catch {} if (!toldText) { toldText = true; toast(`“${k}” got longer than 16 million letters, so G-Warp cut it there to keep running.`); } } }
-    for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length > LIST_MAX) { l.length = LIST_MAX; try { window.GW_BUG_HUNTER?.award?.('list'); } catch {} if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
+    for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length >= LIST_MAX) { if (l.length > LIST_MAX) l.length = LIST_MAX; try { window.GW_BUG_HUNTER?.award?.('list'); } catch {}   /* Episode 5: adds now stop at the limit, so a full list (not an over-full one) gets the message and the trophy */ if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
   }
   function frame(t) {
     const e = E();

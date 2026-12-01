@@ -732,3 +732,49 @@ Honest notes:
   same output as 2.6, exam 53 / 53, pen.sb3 the same 14 pixels. The app tests of section 5 (undo, save, Book, the owner's game) were run
   on 2.7, NOT again on 2.8: run A.sh / B.sh before shipping (app.html changed by 6 lines, the spark).
 - `tools/gwt/coldrun.js project.sb3` prints, for the first green flags of a page, each hot loop's time and every engine helper call over 0.15 ms.
+
+
+## Table 9 - 1 Dec 2026 ~01:30 US Eastern, G-Warp stage 2.9 (owner: "fix all the Episode 5 bugs, then test and benchmark again"). In work/ (app.html + gw-fast.js), NOT on the PC or the website yet.
+
+Same-run race, `tools/tw/fair2x.js` (TurboWarp, G-Warp 2.9 and the build from before these fixes take turns in ONE run, 7 runs, middle value,
+Turbo off, 30 FPS). Seconds, lower is better.
+
+| Test (bench40) | TurboWarp | G-Warp 2.9 | G-Warp before the fixes |
+|---|---|---|---|
+| Maths | 0.077 | 0.073 | 0.080 |
+| Lists | 0.038 | 0.023 | 0.031 |
+| If / compare | 0.010 | 0.007 | 0.011 |
+| Pen | 0.035 | 0.031 | 0.035 |
+| Text | 0.037 | 0.020 | 0.031 |
+
+Two plain fair2 rounds (9 runs) on 2.9 before that: count / maths / lists / if / text G-Warp; pen TurboWarp both times (0.019 vs 0.022 / 0.023)
+and lists a tie once (0.024 / 0.024). The same-run race above and a pen-only test (pen40: 0.015 / 0.013 / 0.013 vs TurboWarp 0.016) say
+noise, not the fixes: 2.9 is ahead of the old build on every row. This machine swings 30 % between rounds.
+
+Fresh page, first green flag (bench.sb3, 7 runs): TurboWarp 0.000 / 0.005 / 0.002 / 0.001 / 0.009 / 0.002, G-Warp 0.001 / 0.007 / 0.004 / 0.002 /
+0.008 / 0.003 (count / maths / lists / if / pen / text); plain loops 117 million vs 16.7 million; clones 88 vs 90 frames. The old build in its own
+run: the same shape (lists 0.006). Still TurboWarp's, as in Table 8.
+My Block calls (calls10, 7 runs): no inputs tie, 2 inputs 0.001 vs 0.000 (old build 0.002), plain tie. Lists alone: adding G-Warp, read + replace
+TurboWarp by about 1 ms (as in Table 8).
+
+What changed (Episode 5 bugs):
+1. My Blocks inside each other: no 128 limit (Scratch has none). The step-by-step runner keeps calls in a list, so 200,000 deep works
+   (0.8 s; real Scratch 0.3 s). Made code goes no deeper than 120 calls (deeper, the step-by-step runner takes over; made code would run
+   out of JavaScript stack). A memory guard stays at 1,000,000 frames (`GW_CALL_DEPTH_MAX`), with a message.
+2. Only the innermost My Block's inputs count, like Scratch (scratch-vm #1729). The old search went through every frame for every variable:
+   20,000 deep took minutes. Same answers on every referee / zoo test (line by line).
+3. "Is warp on" is kept per My Block frame (`wIn`), the frame pruning no longer copies the stack per frame.
+4. "When key pressed" works before the green flag and after Stop, like Scratch / TurboWarp (`GW_KEYS_IDLE`). Not while paused, not with
+   Ctrl / Cmd / Alt while stopped (the app's shortcuts), not while typing in a box.
+5. Lists stop at 200,000 items in fast and normal code (from earlier today); the "list is full" message and the List Hoarder trophy now come
+   at exactly 200,000 (they waited for "more than 200,000", which can no longer happen).
+6. The trophy card sits at the bottom left of the code area (it covered the sprite list); on phones it spans the width.
+7. Ctrl+O after Ctrl+S: NOT an app bug. Checked: the app opened its file window every time, with the user's key press still active. The test
+   helper turned file-window catching on per call and lost the race about half the time; tools/gwt/h.js now catches all the time
+   (8 / 8 and 5 / 5 after the change).
+
+Tests on 2.9: A.sh / B.sh / D.sh (undo, save / reopen, Book, thin menus, grab, drag, the owner's game: all OK), C2.sh (every referee count as
+before, zoo lines identical to the old build, move 16 / 16, exam 53 / 53, callpar 24 / 24, listpar 30 / 32 as before), final.sh identical to
+stage 2.6, pen.sb3 the same 14 pixels, ep5.js all pass (A 500,000, B 200,000, C same as Scratch after reopen, D 20,000), rec.js
+(200,000 deep: 200,000; endless warp and not-warp: stopped by the guard with the message, 60 FPS, Stop works), keys2.js (Ctrl+C, Pause,
+typing: no start). New tests: tools/gwt/mkep5.py, mkep5rec.py, tools/gwt/ep5/*.js, tools/tw/fair2x.js.
