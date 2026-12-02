@@ -12306,8 +12306,21 @@ nodes.push(el);cur=b.next;}return nodes;};
     return S.map((s, i) => [s, i]).sort((a, b) => (key(a[0]) - key(b[0])) || ((a[0].isClone ? 0 : 1) - (b[0].isClone ? 0 : 1)) || (b[0].isClone && a[0].isClone ? b[1] - a[1] : a[1] - b[1])).map(x => x[0]); };
   const imgCache = new Map();
   const imageFor = src => { let im = imgCache.get(src); if (!im) { im = new Image(); im.src = src; imgCache.set(src, im); } return im; };
+  /* Episode 5.3 (Claude, owner's game "The worst day": its stage sets "brightness effect to -20", so the dark grey backdrop is black in
+     Scratch / TurboWarp; G-Warp kept the stage's effects on its hidden "Stage" sprite and never drew them - the game looked grey).
+     Now the stage's colour / brightness / whirl / fisheye / pixelate / mosaic (same formulas as sprites) and ghost are drawn on the
+     backdrop. No effects: exactly the old drawing. Off: window.GW_STAGE_FX = false */
+  const bdFx = { cv: null, sig: '' };
+  const stageFxOf = () => { if (window.GW_STAGE_FX === false) return null; const S = Engine.sprites; for (let i = 0; i < S.length; i++) { const s = S[i]; if (s && s.stageProxy && !s.isClone) { const k = GW.__fxKeyOf ? GW.__fxKeyOf(s) : '', g = Math.max(0, Math.min(100, Number(s.ghost) || 0)); return k || g ? { k, g } : null; } } return null; };
   GW.paintBackdrop = ctx => {
     const bd = Engine.backdrops?.[Engine.activeBackdrop]; if (!bd) return;
+    const fx = stageFxOf();
+    if (fx) { const im = bd.image ? imageFor(bd.image) : null, ready = !im || (im.complete && im.naturalWidth);
+      if (ready) { const sig = (bd.image || '') + '|' + (bd.color || '#fff') + '|' + (bd.rc ? bd.rc.x + ',' + bd.rc.y : '') + '|' + (bd.res || 1);
+        if (!bdFx.cv || bdFx.sig !== sig) { const c = bdFx.cv = document.createElement('canvas'); c.width = 480; c.height = 360; const x = c.getContext('2d'); x.fillStyle = bd.color || '#fff'; x.fillRect(0, 0, 480, 360);
+          if (im) { if (bd.rc) x.drawImage(im, 240 - bd.rc.x, 180 - bd.rc.y, im.naturalWidth / (bd.res || 1), im.naturalHeight / (bd.res || 1)); else x.drawImage(im, 0, 0, 480, 360); } bdFx.sig = sig; }
+        const src = fx.k && GW.__fxCanvas ? GW.__fxCanvas(bdFx.cv, fx.k, { res: 1 }) : bdFx.cv;
+        ctx.save(); ctx.globalAlpha = 1 - fx.g / 100; ctx.drawImage(src, 0, 0, 480, 360); ctx.restore(); return; } }
     if (bd.image) { const im = imageFor(bd.image); if (im.complete && im.naturalWidth) { if (bd.rc) ctx.drawImage(im, 240 - bd.rc.x, 180 - bd.rc.y, im.naturalWidth / (bd.res || 1), im.naturalHeight / (bd.res || 1)); else ctx.drawImage(im, 0, 0, 480, 360); } }
     ctx.fillStyle = bd.color || '#fff'; ctx.fillRect(0, 0, 480, 360);
   };
@@ -15116,6 +15129,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const FXK = ['color', 'brightness', 'whirl', 'fisheye', 'pixelate', 'mosaic'];
   GW.applyEffects = (ctx, s) => { const fx = s.effects; curFilter = ''; if (!fx) return; let k = '';
     for (const n of FXK) { let v = Math.round(Number(fx[n]) || 0); if (n === 'color') v = ((v % 200) + 200) % 200; if (v) k += n + ':' + v + ';'; } curFilter = k; };
+  // Episode 5.3: the same effect key and result canvas for the backdrop (the stage's own effects, see GW.paintBackdrop)
+  GW.__fxKeyOf = s => { const fx = s && s.effects; if (!fx) return ''; let k = ''; for (const n of FXK) { let v = Math.round(Number(fx[n]) || 0); if (n === 'color') v = ((v % 200) + 200) % 200; if (v) k += n + ':' + v + ';'; } return k; };
+  GW.__fxCanvas = (cv, key, c) => (window.GW_FX_POOL !== false ? fxGet(cv, key, c || { res: 1 }) : cv);
   function gwFx(src, out, key, c) {
     const fx = {}; key.split(';').forEach(p => { const [n, v] = p.split(':'); if (n) fx[n] = Number(v); });
     const geo = fx.whirl || fx.fisheye || fx.pixelate || fx.mosaic;
@@ -15214,9 +15230,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return m[lvl];
   }
   const baseDraw = GW.drawCostume;
+  /* Episode 5.3 (Claude, owner's game "The worst day": its whole map is one 14,000-pixel-wide costume drawn with brightness -20; the
+     pixel-by-pixel effect works on at most 600x600 pixels, so the map came out blurred). Brightness alone (the usual "darkness" effect)
+     of a BIG costume (over 600x600 pixels) is drawn by the browser's own filter now, at full size and with no copy: Scratch's formula,
+     colour + brightness/100, cut to 0..1 (feComponentTransfer, linear, on colours without alpha mixed in; like the scratch-render shader it
+     works after the costume is scaled - checked against real Scratch with mkbright.py: 0.62 vs 0.86 mean difference). Small costumes,
+     other effects and brightness together with another effect stay on the pixel-by-pixel path. Off: window.GW_FX_GPU = false;
+     every costume: window.GW_FX_GPU = 'all' */
+  const BRF = new Set(); let brSvg = null;
+  const brFilter = v => { const id = 'gwBr' + (v < 0 ? 'm' + (-v) : v); if (!BRF.has(id)) { const NS = 'http://www.w3.org/2000/svg';
+      if (!brSvg || !brSvg.isConnected) { brSvg = document.createElementNS(NS, 'svg'); brSvg.setAttribute('width', '0'); brSvg.setAttribute('height', '0'); brSvg.setAttribute('aria-hidden', 'true'); brSvg.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none'); document.body.appendChild(brSvg); BRF.clear(); }
+      const f = document.createElementNS(NS, 'filter'); f.id = id; f.setAttribute('color-interpolation-filters', 'sRGB'); f.setAttribute('x', '0'); f.setAttribute('y', '0'); f.setAttribute('width', '1'); f.setAttribute('height', '1');
+      const t = document.createElementNS(NS, 'feComponentTransfer'); for (const ch of ['R', 'G', 'B']) { const fn = document.createElementNS(NS, 'feFunc' + ch); fn.setAttribute('type', 'linear'); fn.setAttribute('slope', '1'); fn.setAttribute('intercept', String(v / 100)); t.appendChild(fn); }
+      f.appendChild(t); brSvg.appendChild(f); BRF.add(id); } return 'url(#' + id + ')'; };
+  const BR_ONLY = /^brightness:(-?\d+);$/;
   if (baseDraw) GW.drawCostume = (ctx, c) => {
     if (!c?.canvas) { curFilter = ''; return baseDraw(ctx, c); }
     let cv = c.canvas;
+    const br = curFilter && window.GW_FX_GPU !== false && (window.GW_FX_GPU === 'all' || cv.width * cv.height > 360000) ? BR_ONLY.exec(curFilter) : null;   // only where the pixel path would work on a smaller copy
+    if (br) { curFilter = ''; const pf = ctx.filter; ctx.filter = brFilter(+br[1]);
+      try { let sz = 1; try { const t = ctx.getTransform(); sz = Math.hypot(t.a, t.b) / (c.res || 1); } catch {} const d = mipFor(cv, sz); if (d === c.canvas) baseDraw(ctx, c); else { const b = GW.costumeBox(c); ctx.drawImage(d, b.x0, b.y0, b.w, b.h); } } finally { ctx.filter = pf; }
+      return; }
     if (curFilter && window.GW_FX_POOL !== false) cv = fxGet(cv, curFilter, c);
     else if (curFilter) {
       const key = curFilter; let m = fcache.get(cv); if (!m) { m = new Map(); fcache.set(cv, m); }
