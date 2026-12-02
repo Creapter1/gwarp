@@ -11002,7 +11002,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     const vol = h('input', { id: 'gwArrVol', type: 'range', min: '30', max: '150', step: '5', value: String(S.vol), 'aria-label': 'Volume', oninput: e => { S.vol = +e.target.value; const v = by('gwArrVolVal'); if (v) v.textContent = S.vol + '%'; if (P.b?.__master) P.b.__master.gain.setTargetAtTime(0.95 * S.vol / 100, P.ctx.currentTime, 0.03); } });
     const root = h('div', { id: 'gwArr' },
       h('div', { class: 'gwarr-head' },
-        h('div', {}, h('h3', { class: 'gw7-title', text: 'Song maker' }), h('p', { class: 'gw7-sub', text: 'Choose a genre, mood and theme, then press Generate. Click blocks to turn parts on or off, click energy icons to make a part calmer or wilder, and stack up to 3 instruments on each row.' })),
+        h('div', {}, h('h3', { class: 'gw7-title', text: 'Song maker' }), h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds change at once), then press Generate for a new song. Click a square to make that part lighter or harder (or off), click an energy icon to make the whole part wilder, and stack up to 3 instruments on each row.' })),
         h('div', { class: 'gwarr-meta', id: 'gwArrMeta' })),
       h('div', { class: 'gwarr-style' },
         h('div', { class: 'gwarr-field gwarr-tagfield' }, h('span', { text: 'Genre' }), genreSel, h('div', { class: 'gwarr-tags', id: 'gwArrTags-genres' })),
@@ -11099,9 +11099,15 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (seek) { const p = +seek.dataset.seek; if (e.ctrlKey || e.metaKey || e.shiftKey) { togglePartSelection(p, e.ctrlKey || e.metaKey); renderGrid(); setStatus(S.sel.size + ' part' + (S.sel.size === 1 ? '' : 's') + ' selected. Use Duplicate.'); } else play(p); return; }
     if (cell) { const [st, p] = cell.dataset.cell.split(':'), v = S.grid[st][+p] | 0;
       const next = v === 0 ? 2 : v === 1 ? Math.min(5, 3 + Math.min(3, level(S.energy[+p]))) : v >= 5 ? 0 : v + 1;   // off -> light -> medium -> hard -> extreme -> off
-      S.grid[st][+p] = next; renderGrid(); setStatus(next ? `${STEMS.find(x => x.id === st)?.label || st}, part ${+p + 1}: ${SQ_NAME[next - 2]}` : `${STEMS.find(x => x.id === st)?.label || st}, part ${+p + 1}: off`); return; }
+      S.grid[st][+p] = next; refresh(); setStatus(next ? `${STEMS.find(x => x.id === st)?.label || st}, part ${+p + 1}: ${SQ_NAME[next - 2]}` : `${STEMS.find(x => x.id === st)?.label || st}, part ${+p + 1}: off`); return; }
     const dy = e.target.closest('[data-dyn]'); if (dy) { const p = +dy.dataset.dyn; S.dyn[p] = !S.dyn[p]; renderGrid(); setStatus(S.dyn[p] ? `Part ${p + 1} has a twist: a new tune, other chords and a busier beat.` : `Part ${p + 1} plays the main tune again.`); return; }
-    if (en) { const p = +en.dataset.energy, e = realEnergy(p); setStatus(e < 0 ? `Part ${p + 1} is silent - add melody, bass or drums.` : `Part ${p + 1}: ${(EN[ENERGY_ORDER[e]] || { label: ENERGY_ORDER[e] }).label}. Energy follows the blocks - click a block to make it harder or softer.`); return; }
+    if (en) { // v15.70.22 (owner, Episode 5.2: every action must make sense): an energy icon makes its whole part one step wilder
+      const p = +en.dataset.energy, ids = STEMS.map(x => x.id).filter(id => (S.grid[id][p] | 0) > 0);
+      if (!ids.length) { setStatus(`Part ${p + 1} is silent - click a square in it to add melody, bass or drums.`); return; }
+      const now = realEnergy(p), tries = [2, 3, 4, 5].map(v => { ids.forEach(id => { S.grid[id][p] = v; }); return [v, realEnergy(p)]; });
+      const pick = tries.find(t => t[1] > now) || tries[0];   // the next wilder energy, or back to the calmest
+      ids.forEach(id => { S.grid[id][p] = pick[0]; }); refresh();
+      setStatus(`Part ${p + 1}: ${(EN[ENERGY_ORDER[pick[1]]] || { label: '' }).label}${pick[1] > now ? '' : ' (back to the calmest)'} - click the icon again for wilder.`); return; }
   }
   /* layer picker */
   function openLayers(stem, anchor) {
@@ -11159,9 +11165,9 @@ nodes.push(el);cur=b.next;}return nodes;};
     g.appendChild(h('div', { class: 'gwarr-corner', text: 'Time' }));
     for (let p = 0; p < S.parts; p++) { const chosen = S.sel instanceof Set && S.sel.has(p); g.appendChild(h('button', { type: 'button', class: 'gwarr-time' + (chosen ? ' sel' : '') + (sectionAt(p).i ? ' alt alt' + sectionAt(p).i : ''), 'data-col': String(p), 'data-seek': String(p), 'aria-selected': String(chosen), style: chosen ? 'outline:2px solid #fff;outline-offset:-2px' : '', title: `Play from ${fmt(p * ps)} (${GENRE[sectionAt(p).genre].label} sounds)`, text: fmt(p * ps) })); }
     g.appendChild(h('div', { class: 'gwarr-corner', text: 'Energy' }));
-    for (let p = 0; p < S.parts; p++) { const e = realEnergy(p), m = e < 0 ? { color: '#3a3f5a', emoji: '·', label: 'Silent' } : EN[ENERGY_ORDER[e]]; g.appendChild(h('button', { type: 'button', class: 'gwarr-energy' + (e < 0 ? ' silent' : ''), 'data-energy': String(p), 'data-col': String(p), style: `--c:${m.color};opacity:${e < 0 ? .45 : 1}`, title: e < 0 ? `Part ${p + 1}: Silent - add melody, bass or drums. Energy follows the blocks.` : `Part ${p + 1}: ${m.label}, from the blocks. Energy follows the blocks.`, 'aria-label': `Part ${p + 1} energy ${m.label}`, ...(m.emoji === '·' ? { text: '·' } : { html: `<i class="fa-solid ${m.emoji}" aria-hidden="true"></i>` }) })); }
+    for (let p = 0; p < S.parts; p++) { const e = realEnergy(p), m = e < 0 ? { color: '#3a3f5a', emoji: '·', label: 'Silent' } : EN[ENERGY_ORDER[e]]; g.appendChild(h('button', { type: 'button', class: 'gwarr-energy' + (e < 0 ? ' silent' : ''), 'data-energy': String(p), 'data-col': String(p), style: `--c:${m.color};opacity:${e < 0 ? .45 : 1}`, title: e < 0 ? `Part ${p + 1}: silent - click a square in this part to add melody, bass or drums.` : `Part ${p + 1}: ${m.label}. Click to make the whole part wilder.`, 'aria-label': `Part ${p + 1} energy ${m.label}`, ...(m.emoji === '·' ? { text: '·' } : { html: `<i class="fa-solid ${m.emoji}" aria-hidden="true"></i>` }) })); }
     g.appendChild(h('div', { class: 'gwarr-corner', text: 'Twist', title: 'A twist plays a new tune, other chords and a busier beat. Songs over 1 minute get them after the first minute.' }));
-    for (let p = 0; p < S.parts; p++) { const on = !!S.dyn?.[p]; g.appendChild(h('button', { type: 'button', class: 'gwarr-dyn' + (on ? ' on' : ''), 'data-dyn': String(p), 'data-col': String(p), 'aria-pressed': String(on), title: on ? `Part ${p + 1}: twist on (new tune, other chords, busier beat). Click to turn off.` : `Part ${p + 1}: main tune. Click to add a twist.`, 'aria-label': `Part ${p + 1} twist ${on ? 'on' : 'off'}`, text: on ? '✦' : '·' })); }
+    for (let p = 0; p < S.parts; p++) { const on = !!S.dyn?.[p]; g.appendChild(h('button', { type: 'button', class: 'gwarr-dyn' + (on ? ' on' : ''), 'data-dyn': String(p), 'data-col': String(p), 'aria-pressed': String(on), title: on ? `Part ${p + 1}: twist on (new tune, other chords, busier beat). Click to turn off.` : `Part ${p + 1}: main tune. Click to add a twist.`, 'aria-label': `Part ${p + 1} twist ${on ? 'on' : 'off'}`, text: on ? '✦' : '+' })); }
     STEMS.forEach(st => {
       const ls = layers(st.id);
       g.appendChild(h('div', { class: 'gwarr-rowlabel', style: `--c:${st.color}`, title: st.help },
@@ -11174,7 +11180,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       }
     });
     g.appendChild(h('div', { class: 'gwarr-corner', text: 'Chords' }));
-    for (let p = 0; p < S.parts; p++) { const c = chordsOfPart(p); g.appendChild(h('div', { class: 'gwarr-chord', 'data-col': String(p), title: c.map(v => v.name).join(' then '), text: c[0].name + ' ' + c[1].name })); }
+    for (let p = 0; p < S.parts; p++) { const c = chordsOfPart(p); g.appendChild(h('div', { class: 'gwarr-chord', 'data-col': String(p), title: c.map(v => v.name).join(' then '), text: c.slice(0, 2).map(v => String(v.name).replace('maj7', 'M7')).join('\n') })); }
     /* 23 Nov (Claude, owner): under every phrase its own Duplicate and Add, so any phrase (not just the last) can be copied */
     g.appendChild(h('div', { class: 'gwarr-corner', text: 'Phrase' }));
     for (let p = 0; p < S.parts; p += PH) { const w = Math.min(PH, S.parts - p), t = `parts ${p + 1}${w > 1 ? '–' + (p + w) : ''}`;
@@ -29885,7 +29891,12 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
 (()=>{setInterval(()=>{const ov=document.getElementById('gwArrOverview'),g=document.getElementById('gwArrGrid');if(!ov||!g||!ov.offsetParent)return;
  const row=g.querySelector('.gwarr-cell')?.parentElement;const cells=row?[...row.querySelectorAll(':scope > .gwarr-cell')]:[];if(cells.length<2)return;
  const gl=g.getBoundingClientRect().left,a=cells[0].getBoundingClientRect(),z=cells[cells.length-1].getBoundingClientRect();
- const ml=Math.round(a.left-gl),w=Math.round(z.right-a.left);if(ov.__gwcAl!==ml+'|'+w){ov.__gwcAl=ml+'|'+w;ov.style.marginLeft=ml+'px';ov.style.width=w+'px';ov.style.boxSizing='border-box';}},300);})();</script>
+ const ml=Math.round(a.left-gl),w=Math.round(z.right-a.left);if(ov.__gwcAl!==ml+'|'+w){ov.__gwcAl=ml+'|'+w;ov.style.marginLeft=ml+'px';ov.style.width=w+'px';ov.style.boxSizing='border-box';}
+ if(!document.getElementById('gwArrOvLabel')){const l=document.createElement('span');l.id='gwArrOvLabel';l.textContent='Whole song';l.title='The whole song: color = energy of each part. Click the bar to play from a part.';ov.before(l);}
+ const lb=document.getElementById('gwArrOvLabel');if(lb&&lb.__w!==ml){lb.__w=ml;lb.style.width=Math.max(0,ml-10)+'px';}},300);})();</script>
+<style id="gw-ep52-song-css">#gwArrOvLabel{float:left;margin-top:12px;height:30px;line-height:30px;font:700 11.5px system-ui;color:var(--gw7-mute,#94a3b8);white-space:nowrap;overflow:hidden}
+.gwarr-grid .gwarr-chord{white-space:pre-line;line-height:1.15;font-size:10px;text-overflow:clip}
+.gwarr-dyn:not(.on){color:var(--gw7-mute,#94a3b8);font-weight:800;opacity:.75}.gwarr-dyn:not(.on):hover{opacity:1;color:#fff}</style>
 <style id="gw-claude-song-voice-css">
 #gwcVoiceRow{display:none;align-items:stretch;gap:0;margin-top:8px}#gwcVoiceRow.show{display:flex}
 #gwcVoiceRow .lab{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 8px;border-radius:12px;border:1px solid #f43f5e;background:#1f0d17;color:#fecdd3;font:800 12.5px system-ui;box-sizing:border-box}
