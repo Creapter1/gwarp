@@ -13627,7 +13627,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       h('p', { text: 'To give young creators a fast, friendly studio that grows with them: easy enough for a first project, with power tools for bigger ones, while staying close to Scratch so moving between them is easy.' }),
       h('h3', { text: 'Thanks' }),
       h('p', { text: 'G-Warp is inspired by Scratch and TurboWarp. It uses Tailwind CSS, Font Awesome and JSZip, and was built with help from AI coding assistants.' }),
-      h('p', { class: 'gw8-legal', text: 'Scratch is a project of the Scratch Foundation, in collaboration with the Lifelong Kindergarten Group at the MIT Media Lab. G-Warp is an independent project and is not affiliated with, endorsed by, or sponsored by the Scratch Foundation, MIT or TurboWarp.' ),
+      h('p', { class: 'gw8-legal', text: 'Scratch is a project of the Scratch Foundation, in collaboration with the Lifelong Kindergarten Group at the MIT Media Lab. G-Warp is an independent project and is not affiliated with, endorsed by, or sponsored by the Scratch Foundation, MIT or TurboWarp.' }),
       h('p', { class: 'gw8-legal', text: 'The G-Warp code is free under the MIT License. The name G-Warp, the G logo and the mascots (G-Spark, Graffy, Grapher and Griffy) belong to Creapter1 and are not part of that license: if you build your own app from the code, give it your own name, logo and mascots (see TRADEMARK.md).' }));
     const terms = h('div', { class: 'gw8-about', 'data-tab': 'agreement' },
       h('p', { class: 'gw8-draft', text: 'Draft · This is a simple agreement until the full license is written.' }),
@@ -27605,7 +27605,7 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
   g.title='File menu: new, open, save, restore, play together on Wi-Fi, quit';g.setAttribute('aria-haspopup','menu');
   const name=[...document.querySelectorAll('.app-title,header *')].find(e=>e.children.length===0&&/^G Wrapper$/.test(e.textContent.trim()));
   if(name){name.style.cursor='pointer';name.title=g.title;name.addEventListener('click',()=>g.click());}
-  if(!seen()){g.classList.add('gwc-new');setTimeout(()=>{if(seen())return;const r=g.getBoundingClientRect(),t=document.createElement('div');t.className='gwc-logo-tip';t.textContent='Click the G for File: new, open, save…';t.style.left=(r.right+12)+'px';t.style.top=Math.max(4,r.top+r.height/2-16)+'px';t.classList.add('gwc-logo-tip-side');document.body.appendChild(t);setTimeout(()=>t.remove(),7000);},3500);}
+  if(!seen()){g.classList.add('gwc-new');setTimeout(()=>{if(seen())return;const r=g.getBoundingClientRect(),t=document.createElement('div');t.className='gwc-logo-tip';t.textContent='Click the G for File: new, open, save…';t.style.left=Math.max(4,r.left)+'px';t.style.top=(r.bottom+10)+'px';/* v15.70.22: under the G (its arrow points up at it), so it no longer covers the name, version and Share button */document.body.appendChild(t);setTimeout(()=>t.remove(),7000);},3500);}
   const done=()=>{mark();g.classList.remove('gwc-new');document.querySelector('.gwc-logo-tip')?.remove();};
   g.addEventListener('click',done);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')done();});}
  boot();})();</script>
