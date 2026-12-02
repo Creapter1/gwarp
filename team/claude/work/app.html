@@ -4125,7 +4125,7 @@ IMPORTANT:
                 if (GW.frameGate && !GW.frameGate(now)) { if (GW.smoothFrame) GW.smoothFrame(now, gwDraw); requestAnimationFrame(renderLoop); return; }
                 if (GW.smoothBefore) GW.smoothBefore(now);
                 const delta = now - Engine.lastFrameTime;
-                Engine.lastFrameTime = now;
+                Engine.lastFrameTime = now; Engine.__tickN = (Engine.__tickN || 0) + 1; /* Episode 5.3: frames done, for "game first" */
                 Engine.actualFps = Math.round(1000 / (delta || 16));
 
                 const fpsCounter = document.getElementById('fpsCounter');
@@ -5918,7 +5918,7 @@ IMPORTANT:
   const baseExec=ScriptThread.prototype.executeBlock;
   GW8.indexCustomProcedures=function(){
     GW8.customDefs={};
-    document.querySelectorAll('#workspaceCanvas > .block-stack').forEach(st=>{const f=st.firstElementChild;if(f?.dataset.type==='define_custom'){const ins=[...f.querySelectorAll(':scope .block-input')];const name=(ins[0]?.value||'do something').trim();const params=(ins[1]?.value||'').split(',').map(s=>s.trim()).filter(Boolean);const body=[...(f.querySelector('.block-c-body')?.children||[])].filter(x=>x.classList.contains('scratch-block'));GW8.customDefs[name]={name,params,blocks:body,definition:f};}});return GW8.customDefs;};
+    document.querySelectorAll('#workspaceCanvas > .block-stack').forEach(st=>{const f=st.firstElementChild;if(f?.dataset.type==='define_custom'){const ins=[...f.querySelectorAll(':scope .block-input')];const raw=ins[0]?.value||'do something',name=raw.trim();const params=(ins[1]?.value||'').split(',').map(s=>s.trim()).filter(Boolean);const body=[...(f.querySelector('.block-c-body')?.children||[])].filter(x=>x.classList.contains('scratch-block'));GW8.customDefs[name]={name,params,blocks:body,definition:f};if(raw!==name)GW8.customDefs[raw]=GW8.customDefs[name];/* Episode 5.3: a name with a space at the end ("value = read from encoded ") is also found by its calls, which keep the space */}});return GW8.customDefs;};
   // v15.47.1 (Claude): the variable menu and value box of a set/change block are found once until the code area changes
   const gwVarCache=new WeakMap();
   const gwVarEls=b=>{const ep=window.GW?.__wsEpoch;let e=gwVarCache.get(b);if(e&&e.ep===ep)return e;e={ep,sel:b.querySelector('.block-select'),raw:[...b.querySelectorAll('.block-input')].filter(x=>x.dataset.slotProxy!=='1')[0]||null};gwVarCache.set(b,e);return e;};
@@ -12124,9 +12124,10 @@ nodes.push(el);cur=b.next;}return nodes;};
       const r = baseIndex.apply(this, arguments), all = {};
       document.querySelectorAll('#workspaceCanvas > .block-stack').forEach(st => {
         const f = st.firstElementChild; if (f?.dataset.type !== 'define_custom') return;
-        const ins = [...f.querySelectorAll(':scope .block-input')], name = (ins[0]?.value || 'do something').trim(), d0 = GW8.customDefs?.[name];
+        const ins = [...f.querySelectorAll(':scope .block-input')], raw = ins[0]?.value || 'do something', name = raw.trim(), d0 = GW8.customDefs?.[name];
         const d = d0 && d0.definition === f ? d0 : { name, params: (ins[1]?.value || '').split(',').map(x => x.trim()).filter(Boolean), blocks: [...(f.querySelector('.block-c-body')?.children || [])].filter(x => x.classList.contains('scratch-block')), definition: f };
         (all[name] || (all[name] = [])).push(d);
+        if (raw !== name) (all[raw] || (all[raw] = [])).push(d); // Episode 5.3: calls keep the space at the end of a name, like Scratch's own block names
       });
       GW8.customDefsAll = all; return r;
     };
@@ -12140,9 +12141,18 @@ nodes.push(el);cur=b.next;}return nodes;};
     }
     return GW8.customDefs?.[name];
   }
+  /* Episode 5.3 (Claude, owner's game "The worst day": a call whose define was not found looked through the whole code area again on EVERY
+     call - 435 times in 5 s, the game stood still at 1 frame a second). A name that is still not found is looked for again only after the
+     code area changed. */
+  let cdMiss = null, cdMissEp = -1;
   function customDef(name, th) {
     let d = pickDef(name, th);
-    if (!d || !d.definition?.isConnected || !GW8.customDefsAll) { try { GW8.indexCustomProcedures(); } catch {} d = pickDef(name, th); }
+    if (!d || !d.definition?.isConnected || !GW8.customDefsAll) {
+      const ep = window.GW?.__wsEpoch; if (ep !== undefined && ep !== cdMissEp) { cdMissEp = ep; cdMiss = new Set(); }
+      if (ep !== undefined && d === undefined && GW8.customDefsAll && cdMiss.has(name)) return d;
+      try { GW8.indexCustomProcedures(); } catch {} d = pickDef(name, th);
+      if (!d && ep !== undefined) cdMiss.add(name);
+    }
     return d;
   }
   function callCustom(th, b) {
@@ -15137,7 +15147,61 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (geo) img.data.set(D); x.putImageData(img, 0, 0);
   }
   let fcache = new WeakMap(), mip = new WeakMap();
-  const resetDrawCaches = () => { fcache = new WeakMap(); mip = new WeakMap(); };
+  /* Episode 5.3 (Claude, 2 Dec, owner's game "The worst day"): its 150 menu sparks each have their own brightness + pixelate, changed
+     every frame, so every frame made 150 new canvases and read 150 costumes back from the graphics card: 3,000 canvases a second, 57% of
+     the time, 11 frames a second. Same formulas as gwFx above (scratch-render's shader, pixel by pixel), but a costume's pixels are read
+     ONCE, and the result canvases are reused: a costume keeps its 48 latest results, the oldest one is painted over for a new value.
+     A changing effect now costs the pixel maths and one putImageData. Off: window.GW_FX_POOL = false (the old way above). */
+  let FXSRC = new WeakMap(), FXOUT = new WeakMap(), fxTmp = null;
+  function fxSrc(src) {
+    let o = FXSRC.get(src); if (o) return o;
+    let W = src.width, H = src.height; const cap = Math.sqrt(360000 / Math.max(1, W * H));
+    if (cap < 1) { W = Math.max(1, Math.round(W * cap)); H = Math.max(1, Math.round(H * cap)); }
+    if (!fxTmp) fxTmp = document.createElement('canvas');
+    fxTmp.width = W; fxTmp.height = H; const x = fxTmp.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, W, H); x.drawImage(src, 0, 0, W, H);
+    let d = null; try { d = x.getImageData(0, 0, W, H).data; } catch (e) {}
+    o = { W, H, d, sw: src.width, sh: src.height }; FXSRC.set(src, o); return o;
+  }
+  function fxPaint(so, out, key, c) {
+    const fx = {}; key.split(';').forEach(p => { const [n, v] = p.split(':'); if (n) fx[n] = Number(v); });
+    const geo = fx.whirl || fx.fisheye || fx.pixelate || fx.mosaic, W = so.W, H = so.H, S = so.d;
+    let x = out.__gwX; if (!x) x = out.__gwX = out.getContext('2d');
+    let img = out.__gwImg; if (!img || img.width !== W || img.height !== H) img = out.__gwImg = new ImageData(W, H);
+    const D = img.data;
+    const uC = (fx.color || 0) / 200, uB = (fx.brightness || 0) * 2.55, hasC = !!fx.color, hasB = !!fx.brightness;
+    const mos = fx.mosaic ? Math.max(1, Math.min(512, Math.round((Math.abs(fx.mosaic) + 10) / 10))) : 0;
+    const res = c && c.res || 1, pix = fx.pixelate ? Math.abs(fx.pixelate) / 10 : 0, tw = pix ? (so.sw / res) / pix : 0, th = pix ? (so.sh / res) / pix : 0;
+    const wh = fx.whirl ? -fx.whirl * Math.PI / 180 : 0, fe = fx.fisheye ? Math.max(0, (fx.fisheye + 100) / 100) : 0, hasF = !!fx.fisheye;
+    for (let py = 0, o = 0; py < H; py++) for (let px = 0; px < W; px++, o += 4) {
+      let i = o;
+      if (geo) { let u = (px + 0.5) / W, v = (py + 0.5) / H;
+        if (mos) { u = (u * mos) % 1; v = (v * mos) % 1; }
+        if (pix) { u = (Math.floor(u * tw) + 0.5) / tw; v = (Math.floor(v * th) + 0.5) / th; }
+        if (wh) { const ox = u - 0.5, oy = v - 0.5, f = Math.max(1 - Math.hypot(ox, oy) / 0.5, 0), a = wh * f * f, sn = Math.sin(a), cs = Math.cos(a); u = cs * ox + sn * oy + 0.5; v = -sn * ox + cs * oy + 0.5; }
+        if (hasF) { const vx = (u - 0.5) / 0.5, vy = (v - 0.5) / 0.5, len = Math.hypot(vx, vy); if (len > 0) { const r = Math.pow(Math.min(len, 1), fe) * Math.max(1, len); u = 0.5 + r * vx / len * 0.5; v = 0.5 + r * vy / len * 0.5; } }
+        if (u < 0 || u >= 1 || v < 0 || v >= 1) { D[o + 3] = 0; continue; }
+        i = ((v * H | 0) * W + (u * W | 0)) * 4; }
+      const al = S[i + 3]; if (!al) { D[o + 3] = 0; continue; }
+      let r = S[i], g = S[i + 1], b = S[i + 2];
+      if (hasC) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let vv = mx / 255, sa = mx ? d / mx : 0, h = 0;
+        if (d) { h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+        if (vv < 0.055) { h = 0; sa = 1; vv = 0.055; } else if (sa < 0.09) { h = 0; sa = 0.09; }
+        h = (h + uC) % 1; const k = h * 6, f = k - Math.floor(k), p = vv * (1 - sa), q = vv * (1 - sa * f), t = vv * (1 - sa * (1 - f));
+        switch (Math.floor(k) % 6) { case 0: r = vv; g = t; b = p; break; case 1: r = q; g = vv; b = p; break; case 2: r = p; g = vv; b = t; break; case 3: r = p; g = q; b = vv; break; case 4: r = t; g = p; b = vv; break; default: r = vv; g = p; b = q; }
+        r *= 255; g *= 255; b *= 255; }
+      if (hasB) { r += uB; g += uB; b += uB; }
+      D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = al; }
+    x.putImageData(img, 0, 0);
+  }
+  function fxGet(src, key, c) {
+    let m = FXOUT.get(src); if (!m) { m = new Map(); FXOUT.set(src, m); }
+    let f = m.get(key); if (f) { m.delete(key); m.set(key, f); return f; }   // newest at the end
+    const so = fxSrc(src); if (!so.d) return src;
+    if (m.size >= 48) { const k0 = m.keys().next().value; f = m.get(k0); m.delete(k0); } else f = document.createElement('canvas');
+    if (f.width !== so.W || f.height !== so.H) { f.width = so.W; f.height = so.H; }
+    fxPaint(so, f, key, c); m.set(key, f); return f;
+  }
+  const resetDrawCaches = () => { fcache = new WeakMap(); mip = new WeakMap(); FXSRC = new WeakMap(); FXOUT = new WeakMap(); };
   document.addEventListener('click', e => { if (e.target.closest?.('#greenFlagBtn,#stopBtn')) resetDrawCaches(); }, true);
   // small sprites are drawn from a smaller copy of their costume (much faster with hundreds of clones)
   function mipFor(cv, s) {
@@ -15151,7 +15215,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if (baseDraw) GW.drawCostume = (ctx, c) => {
     if (!c?.canvas) { curFilter = ''; return baseDraw(ctx, c); }
     let cv = c.canvas;
-    if (curFilter) {
+    if (curFilter && window.GW_FX_POOL !== false) cv = fxGet(cv, curFilter, c);
+    else if (curFilter) {
       const key = curFilter; let m = fcache.get(cv); if (!m) { m = new Map(); fcache.set(cv, m); }
       let f = m.get(key);
       if (!f) { if (m.size > 256) m.clear(); f = document.createElement('canvas'); gwFx(cv, f, key, c); m.set(key, f); }
@@ -24832,7 +24897,7 @@ body.gw-calm .gw-pl-w .core{animation:none}
   function visible() { const t = performance.now(); if (t - visAt < 500) return visIs; visAt = t; const ws = by('workspace'); return (visIs = !!ws && ws.offsetWidth > 0 && ws.offsetHeight > 0); }
   function loop(now) {
     requestAnimationFrame(loop);
-    const e = E(), live = PL.on && !!e?.isRunning && visible();
+    const e = E(), live = PL.on && !!e?.isRunning && !window.GW_GAME_FIRST_ON?.() && visible(); // Episode 5.3: hidden while "game first" is on
     if (!live) { if (PL.live || PL.wires.length || PL.poles.length) hide(); return; }
     if (!PL.live) { PL.live = true; seen = new WeakSet(); (e.threads || []).forEach(t => seen.add(t)); by('workspace')?.classList.add('gw-pl-on'); last = 0; sig = ''; }
     /* v15.70.10 (Claude, steady 30 FPS, measured in the owner's 3D game): when the project's scripts need most of the frame (over 10 ms),
@@ -26395,7 +26460,7 @@ body.gw-calm .gw-pl-w .core{animation:none}
   let last = 0, dotLayer = null;
   function frame(now) {
     requestAnimationFrame(frame); if (now - last < 50) return; last = now;
-    const ws = by('workspaceCanvas'), e = E(); const live = !!(ws && e.isRunning && !e.isPaused);
+    const ws = by('workspaceCanvas'), e = E(); const live = !!(ws && e.isRunning && !e.isPaused && !window.GW_GAME_FIRST_ON?.()); // Episode 5.3: no dots while "game first" is on
     const want = [];
     if (live) for (const t of e.threads || []) { if (t?.finished) continue; const b = current(t); if (b && b.isConnected && b.offsetParent && ws.contains(b)) want.push(b); if (want.length >= 16) break; }
     /* 1 Dec (Claude): the dots live in their own layer next to the code area, not inside it. Adding a dot to the code area counted as
@@ -30080,5 +30145,33 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   if(n.endsWith('.sb3')){let ok=true;try{ok=window.GW_CONFIRM?await window.GW_CONFIRM('Open this project?','“'+f.name+'” will replace the project that is open now. Save first if you want to keep it.','Open it','Cancel'):confirm('Open '+f.name+'? The open project will be replaced.');}catch(err){ok=false;}
    if(ok){try{await window.GW8.importSB3(f);}catch(err){console.warn(err);toast('Could not open '+f.name);}}return;}
   toast('Drop a picture on the Costumes tab or a sound on the Sounds tab. G-Warp can open .sb3 projects dropped anywhere.');});})();</script>
+<script id="gw-ep53-game-first">
+/* Episode 5.3 (Claude, 2 Dec, owner: "my games run very slow"): GAME FIRST. Measured on the owner's own game "The worst day": while it
+   ran, the code area's own animations (128 moving power-line wires, the running-block dots, the logo) used the browser's drawing time, so
+   the game got 9 frames a second with the code open (40 with them stopped). Now, while a project runs and cannot keep its frame rate
+   (under 85% of its FPS for about a second), G-Warp stops every code-area animation until the project stops: power lines and dots are
+   hidden, CSS animations stand still. A light project keeps all of them. The game itself is never changed.
+   Off: window.GW_GAME_FIRST = false.  Always while running: window.GW_GAME_FIRST = 'always'. */
+(() => {
+  const root = document.documentElement, E = () => window.Engine || {};
+  const css = document.createElement('style'); css.id = 'gw-ep53-game-first-css';
+  css.textContent = 'html.gw-game-first *,html.gw-game-first *::before,html.gw-game-first *::after{animation-play-state:paused!important}';
+  document.head.appendChild(css);
+  let on = false, lowFor = 0, lastT = 0, lastN = 0, told = false;
+  const set = v => { if (v === on) return; on = v; root.classList.toggle('gw-game-first', v);
+    if (v && !told) { told = true; try { window.GW?.toast?.('Game first: the code area stands still while this game runs, so the game gets the full speed.'); } catch (e) {} } };
+  window.GW_GAME_FIRST_ON = () => on;
+  setInterval(Object.assign(() => {
+    const e = E(), now = performance.now(), n = e.__tickN || 0;
+    if (!(e.isRunning && !e.isPaused) || window.GW_GAME_FIRST === false) { set(false); lowFor = 0; lastT = now; lastN = n; return; }
+    if (window.GW_GAME_FIRST === 'always') { set(true); return; }
+    if (on || document.visibilityState !== 'visible') { lastT = now; lastN = n; return; }
+    const dt = now - lastT; if (dt < 450) return;
+    const rate = (n - lastN) * 1000 / dt, want = Math.min(60, window.GW_SETTINGS?.targetFps?.() || 30);
+    lastT = now; lastN = n; lowFor = rate < want * 0.85 ? lowFor + dt : 0;
+    if (lowFor >= 900) set(true);
+  }, { gwRunCritical: true }), 250);
+})();
+</script>
 </body>
 </html>
