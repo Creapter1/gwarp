@@ -18432,6 +18432,14 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     const g = st.view?.querySelector('#gw18Bones'), on = st.view?.querySelector('#gw18Onion'); if (!g) return;
     g.textContent = ''; on.textContent = ''; const u = U(), pose = curPose(), S = solve(st.anim, pose);
     if (st.mode === 'animate' && st.onion && st.frame > 0) { const P = solve(st.anim, st.anim.frames[st.frame - 1]); st.anim.bones.forEach(b => { const s = P.get(b.id); on.appendChild(sv('line', { x1: s.jx, y1: s.jy, x2: s.ex, y2: s.ey, stroke: '#94a3b8', 'stroke-width': 3, 'stroke-dasharray': '4 3', 'vector-effect': 'non-scaling-stroke', opacity: '.7', 'stroke-linecap': 'round' })); }); }
+    /* v15.70.22 (owner, Episode 5.2: "where the bones are and how it works" must be clear at a glance): a dashed line in the
+       parent's colour joins every bone to the bone it hangs from (shoulders and hips on the body bone), so the default G
+       reads like a stick figure: spine, shoulder line, hip line, arms, legs. */
+    st.anim.bones.forEach(b => { if (!b.parent) return; const c = S.get(b.id), p = S.get(b.parent), pb = st.anim.bones.find(x => x.id === b.parent); if (!c || !p || !pb) return;
+      const dx = p.ex - p.jx, dy = p.ey - p.jy, L = Math.hypot(dx, dy) || 1, t = Math.max(0, Math.min(L, ((c.jx - p.jx) * dx + (c.jy - p.jy) * dy) / L)), fx = p.jx + dx / L * t, fy = p.jy + dy / L * t;
+      if (Math.hypot(c.jx - fx, c.jy - fy) < 2 * u) return;
+      g.appendChild(sv('line', { x1: fx, y1: fy, x2: c.jx, y2: c.jy, stroke: boneColor(pb), 'stroke-width': 2.5, 'stroke-dasharray': '5 3', 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round', opacity: '.9', 'pointer-events': 'none' }));
+      g.appendChild(sv('circle', { cx: fx, cy: fy, r: 3 * u, fill: boneColor(pb), stroke: '#fff', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' })); });
     st.anim.bones.forEach(b => {
       const s = S.get(b.id), sel = st.bone === b.id, col = boneColor(b);
       g.appendChild(sv('line', { x1: s.jx, y1: s.jy, x2: s.ex, y2: s.ey, stroke: '#0f172a', 'stroke-width': sel ? 9 : 7, 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round', opacity: '.55', 'data-bone': b.id, 'data-kind': 'bone' }));
@@ -18718,7 +18726,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     document.querySelectorAll('#gw18Anim [data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === st.tool); b.disabled = st.mode !== 'rig'; });
     const tip = by('gw18Tip'); if (tip) tip.textContent = st.mode === 'rig'
       ? (st.tool === 'bone' ? 'Add bones: drag from empty space to start a figure. Drag from a red dot, from a bone, or from a shape that already moves with a bone to add a bone that hangs from that spot (like G-Spark’s shoulders). Bones get names like left arm / right leg, so Ready-made moves work.' : st.tool === 'attach' ? 'Attach: click a bone, then click the shapes it should move (they glow). Click a shape again to let go of it.' : 'Select: click a bone; drag its red end to change its length and angle, drag the orange base to move the figure.')
-      : 'Animate: drag a red bone end to turn it around its joint (the bones after it follow). Drag the orange base to move the whole figure. Add frames at the bottom.';
+      : 'Animate: drag a red bone end to turn it around its joint (the bones after it follow). Dashed lines show what each bone hangs from: arms on the shoulders, legs on the hips. Drag the orange base to move the whole figure. Add frames at the bottom.';
     const fps = by('gw18Fps'); if (fps && st.anim) fps.value = String(st.anim.fps || 8);
     const lp = by('gw18Loop'); if (lp && st.anim) lp.checked = loops();
     const n = st.anim?.frames.length || 0, len = by('gw18Len'); if (len) len.textContent = `${n} frame${n === 1 ? '' : 's'} · ${(n / Math.max(1, st.anim?.fps || 8)).toFixed(1)} s`;
@@ -27644,7 +27652,7 @@ let t=0;document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='gwCos
   const u=Math.max(vb[2],vb[3])/100;
   if(floor){const y=floorY(vb);g.appendChild(sv('line',{x1:vb[0]-vb[2],x2:vb[0]+vb[2]*2,y1:y,y2:y,stroke:'#4ade80','stroke-width':1.2*u,'stroke-dasharray':`${3*u} ${2*u}`,opacity:.9}));
    const t=sv('text',{x:vb[0]+1.5*u,y:y-1.5*u,'font-size':4*u,'font-weight':800,fill:'#4ade80'});t.textContent='floor ⇕';g.appendChild(t);}
-  const r=3.2*u;g.appendChild(sv('circle',{cx:rc.x,cy:rc.y,r,fill:'none',stroke:'#fde047','stroke-width':0.9*u}));
+  const r=3.2*u;g.appendChild(sv('circle',{cx:rc.x,cy:rc.y,r,fill:'none',stroke:'#fde047','stroke-width':0.9*u}));{const c=sv('text',{x:rc.x+r*2.1,y:rc.y-r*1.3,'font-size':3.6*u,'font-weight':800,fill:'#fde047'});c.textContent='centre';g.appendChild(c);}
   g.appendChild(sv('path',{d:`M${rc.x-r*1.8} ${rc.y}H${rc.x+r*1.8}M${rc.x} ${rc.y-r*1.8}V${rc.y+r*1.8}`,stroke:'#fde047','stroke-width':0.9*u}));}
  /* Claude (3 Nov, owner): the floor starts right UNDER THE FEET (not at the bottom edge of the costume), and you can
     drag the green line up or down. Saved per animation (anim.floorY). The bones stop on it (floorPose in the anim code). */
