@@ -1576,11 +1576,8 @@ body.gw-calm #workspaceCanvas .scratch-block[data-type="when_flag"]::before,body
 #workspaceCanvas > .block-stack.gw8-other-sprite{display:none !important}
 /* unsupported Scratch blocks kept from an import */
 .scratch-block.gw7-unsupported{background:repeating-linear-gradient(135deg,#475569 0 8px,#3f4a5c 8px 16px) !important;color:#fde68a;border:1px dashed #fbbf24;font-style:italic}
-/* importing / updating: the dancing G */
+/* importing / updating: the loading screen (scene = GW_LOADER, Episode 5.2) */
 #gw8ImportBusy{position:fixed;inset:0;z-index:100003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(5,7,15,.78);color:#eef0fa;font-size:15px}
-.gw8-g-dance{display:grid;place-items:center;width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font:1000 46px/1 system-ui,sans-serif;box-shadow:0 10px 40px rgba(79,70,229,.6);animation:gw8Dance 1.1s ease-in-out infinite}
-@keyframes gw8Dance{0%{transform:translateY(0) rotate(0)}20%{transform:translateY(-14px) rotate(-18deg) scale(1.05)}40%{transform:translateY(0) rotate(0)}60%{transform:translateY(-14px) rotate(18deg) scale(1.05)}80%{transform:translateY(0) rotate(360deg)}100%{transform:translateY(0) rotate(360deg)}}
-body.gw-calm .gw8-g-dance{animation:gw8Pulse 1.6s ease-in-out infinite}@keyframes gw8Pulse{50%{opacity:.6}}
 #gw8ImportReport{position:fixed;right:18px;bottom:18px;z-index:100003;width:min(380px,calc(100vw - 32px));background:#121629;border:1px solid #3b2a77;border-radius:14px;padding:14px;color:#eef0fa;font-size:12.5px;line-height:1.45;box-shadow:0 20px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px}
 #gw8ImportReport b{font-size:14px}
 #gw8ImportReport p{margin:0}
@@ -2385,13 +2382,132 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.tagName==='SELEC
 document.addEventListener('keydown',e=>{const t=e.target;if(!t||t.tagName!=='SELECT'||!window.Engine?.isRunning)return;if(GAME.has(e.key)||/^[a-z0-9]$/i.test(e.key))e.preventDefault();},true);})();
 </script>
 <style id="gw-claude-a6-drag">.gwarr-time.gw-dragging{outline:2px dashed #a855f7;opacity:.7;cursor:grabbing}.gwarr-time.gw-drop{box-shadow:inset 0 0 0 2px #a855f7;background:rgba(168,85,247,.25)}</style><style id="gw-claude-tools-nov8">#gwpeBShape button,#gwRsBar button{border:1px solid #475569;background:#1e293b;color:#e2e8f0;border-radius:6px;padding:2px 8px;font:600 12px system-ui;cursor:pointer}#gwpeBShape button.on{background:#7c3aed;border-color:#a78bfa}#gwRsBar{gap:4px;align-items:center}#gwRsBar button:disabled{opacity:.45;cursor:default}#gwpeBShape{gap:4px}</style></head>
+<style id="gw-ep52-loader">/* v15.70.22 (owner, Episode 5.2): mascot loading screens instead of the spinning G.
+   net  = opening from the internet: files rain from the internet cloud, G-Spark catches them and tosses them into his backpack.
+   disk = opening from the computer: a cart rides the power line (edge to edge), full of code blocks; he unloads them one by one,
+          walks away, the empty cart leaves, he walks back and the next cart comes. Loops until the project is loaded, then he stops.
+   Only transform/opacity animate, so it keeps moving while the page is busy loading. */
+.gwl{position:relative;width:300px;height:236px;flex:none;pointer-events:none}
+.gwl.disk{width:100vw;height:240px}
+.gwl>*,.gwl-car>*{position:absolute}
+.gwl svg{display:block;width:100%;height:100%;overflow:visible}
+.gwl-guy{left:calc(50% - 72px);top:100px;width:144px;height:132px}
+.gwl-walk,.gwl-tilt,.gwl-tilt>*{position:absolute;left:0;top:0;width:100%;height:100%}
+.gwl-shadow{position:absolute;left:24px;top:117px;width:96px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)}
+.gwl-tilt{transform-origin:50% 91%}
+.gwl-pack{transform-origin:50% 64%}
+.gwl-armL{transform-origin:25.83% 47.27%}.gwl-armR{transform-origin:74.17% 47.27%}
+.gwl-legL{transform-origin:40% 70.9%}.gwl-legR{transform-origin:60% 70.9%}
+/* net */
+.gwl-cloud{left:90px;top:0;width:120px;height:64px;animation:gwlBreathe 2.4s ease-in-out infinite}
+.gwl-file{width:22px;height:28px;top:134px;opacity:0}
+.gwl-file.l{left:84px;animation:gwlFileL 2.4s linear infinite}
+.gwl-file.r{left:194px;animation:gwlFileR 2.4s linear -1.2s infinite}
+.net .gwl-armL{animation:gwlNetArmL 2.4s ease-in-out infinite}
+.net .gwl-armR{animation:gwlNetArmR 2.4s ease-in-out -1.2s infinite}
+.net .gwl-tilt{animation:gwlNetTilt 2.4s ease-in-out infinite}
+.net .gwl-pack{animation:gwlGulpNet 1.2s ease-out infinite}
+.gwl-drop{top:54px;width:6px;height:6px;border-radius:2px;opacity:0;animation:gwlDrop 1.3s ease-in infinite}
+@keyframes gwlBreathe{50%{transform:scale(1.04)}}
+@keyframes gwlDrop{0%{opacity:0;transform:none}15%{opacity:.9}70%{opacity:.45}100%{opacity:0;transform:translateY(58px)}}
+@keyframes gwlFileL{0%{opacity:0;transform:translate(29px,-98px) scale(.5) rotate(-12deg);animation-timing-function:ease-in}8%{opacity:1}
+ 38%{transform:none;animation-timing-function:ease-out}48%{opacity:1;transform:translateY(-3px);animation-timing-function:ease-out}
+ 60%{transform:translate(43px,-72px) scale(.85) rotate(190deg);animation-timing-function:ease-in}72%{opacity:1;transform:translate(55px,-40px) scale(.62) rotate(360deg)}
+ 77%,100%{opacity:0;transform:translate(55px,-32px) scale(.35) rotate(360deg)}}
+@keyframes gwlFileR{0%{opacity:0;transform:translate(-29px,-98px) scale(.5) rotate(12deg);animation-timing-function:ease-in}8%{opacity:1}
+ 38%{transform:none;animation-timing-function:ease-out}48%{opacity:1;transform:translateY(-3px);animation-timing-function:ease-out}
+ 60%{transform:translate(-43px,-72px) scale(.85) rotate(-190deg);animation-timing-function:ease-in}72%{opacity:1;transform:translate(-55px,-40px) scale(.62) rotate(-360deg)}
+ 77%,100%{opacity:0;transform:translate(-55px,-32px) scale(.35) rotate(-360deg)}}
+@keyframes gwlNetArmL{0%,10%{transform:none}26%{transform:rotate(70deg)}38%{transform:rotate(64deg)}46%{transform:rotate(72deg)}58%{transform:rotate(132deg)}70%{transform:rotate(24deg)}80%,100%{transform:none}}
+@keyframes gwlNetArmR{0%,10%{transform:none}26%{transform:rotate(-70deg)}38%{transform:rotate(-64deg)}46%{transform:rotate(-72deg)}58%{transform:rotate(-132deg)}70%{transform:rotate(-24deg)}80%,100%{transform:none}}
+@keyframes gwlNetTilt{0%,100%{transform:rotate(1deg)}10%{transform:none}32%{transform:translateY(-2px) rotate(-3deg)}44%{transform:rotate(-2deg)}56%{transform:none}82%{transform:translateY(-2px) rotate(3deg)}94%{transform:rotate(2deg)}}
+@keyframes gwlGulpNet{0%,44%,100%{transform:none}52%{transform:translateY(2px) scale(1.07,.93)}62%{transform:scale(.97,1.04)}74%{transform:none}}
+/* disk */
+.gwl-pole{top:96px;width:7px;height:140px;border-radius:3px;background:linear-gradient(#3b3170,#1f1a40)}
+.gwl-pole::before{content:'';position:absolute;top:12px;left:-12px;width:31px;height:5px;border-radius:3px;background:#3b3170}
+.gwl-pole.l{left:14px}.gwl-pole.r{right:14px}
+.gwl-line{left:0;right:0;top:108px;height:5px;overflow:hidden}
+.gwl-line::before{content:'';position:absolute;left:0;right:0;top:1.5px;height:2px;background:#5b4bd6}
+.gwl-flow{left:0;top:1px;height:3px;width:calc(100% + 48px);background:repeating-linear-gradient(90deg,transparent 0 30px,#c4b5fd 30px 38px,transparent 38px 48px);animation:gwlFlow .6s linear infinite}
+.gwl-ground{left:0;right:0;top:232px;height:1px;background:linear-gradient(90deg,transparent,#2a2550 18%,#2a2550 82%,transparent)}
+.gwl-car{left:calc(50% + 37px);top:106px;width:120px;height:77px;animation:gwlCar 7.2s ease-in-out infinite}
+.gwl-car>.back,.gwl-car>.front{left:0;top:0;width:100%;height:100%}
+.gwl-spark{left:26px;top:-7px;width:67px;height:14px;animation:gwlZap .24s steps(2,end) infinite}
+.gwl-blk{top:34px;width:22px;height:18px}
+.gwl-blk.b0{left:7px;animation:gwlB0 7.2s ease-in-out infinite}.gwl-blk.b1{left:33.4px;animation:gwlB1 7.2s ease-in-out infinite}
+.gwl-blk.b2{left:59.8px;animation:gwlB2 7.2s ease-in-out infinite}.gwl-blk.b3{left:86.2px;animation:gwlB3 7.2s ease-in-out infinite}
+.disk .gwl-walk{animation:gwlWalk 7.2s ease-in-out infinite}
+.disk .gwl-tilt{animation:gwlStep 7.2s ease-in-out infinite}
+.disk .gwl-legL{animation:gwlLegL 7.2s ease-in-out infinite}.disk .gwl-legR{animation:gwlLegR 7.2s ease-in-out infinite}
+.disk .gwl-armL{animation:gwlDiskArmL 7.2s ease-in-out infinite}.disk .gwl-armR{animation:gwlDiskArmR 7.2s ease-in-out infinite}
+.disk .gwl-pack{animation:gwlGulpDisk 7.2s ease-out infinite}
+@keyframes gwlFlow{to{transform:translateX(-48px)}}
+@keyframes gwlZap{to{opacity:.25}}
+@keyframes gwlCar{0%{transform:translateX(70vw);animation-timing-function:cubic-bezier(.2,.7,.3,1)}16%,27%{transform:none}29.5%,39%{transform:translateX(-26.4px)}
+ 41.5%,51%{transform:translateX(-52.8px)}53.5%,74%{transform:translateX(-79.2px);animation-timing-function:ease-in}88%,100%{transform:translateX(-80vw)}}
+@keyframes gwlB0{0%,19%{transform:none;opacity:1}20%{transform:translateY(-5px)}23%{transform:translate(-36px,-70px) rotate(-190deg) scale(.85)}
+ 25.5%{opacity:1;transform:translate(-55px,-40px) rotate(-360deg) scale(.6)}26.5%,88%{opacity:0;transform:translate(-55px,-34px) scale(.35)}89%,100%{transform:none;opacity:1}}
+@keyframes gwlB1{0%,31.5%{transform:none;opacity:1}32.5%{transform:translateY(-5px)}35.5%{transform:translate(-36px,-70px) rotate(-190deg) scale(.85)}
+ 38%{opacity:1;transform:translate(-55px,-40px) rotate(-360deg) scale(.6)}39%,88%{opacity:0;transform:translate(-55px,-34px) scale(.35)}89%,100%{transform:none;opacity:1}}
+@keyframes gwlB2{0%,43.5%{transform:none;opacity:1}44.5%{transform:translateY(-5px)}47.5%{transform:translate(-36px,-70px) rotate(-190deg) scale(.85)}
+ 50%{opacity:1;transform:translate(-55px,-40px) rotate(-360deg) scale(.6)}51%,88%{opacity:0;transform:translate(-55px,-34px) scale(.35)}89%,100%{transform:none;opacity:1}}
+@keyframes gwlB3{0%,55.5%{transform:none;opacity:1}56.5%{transform:translateY(-5px)}59.5%{transform:translate(-36px,-70px) rotate(-190deg) scale(.85)}
+ 62%{opacity:1;transform:translate(-55px,-40px) rotate(-360deg) scale(.6)}63%,88%{opacity:0;transform:translate(-55px,-34px) scale(.35)}89%,100%{transform:none;opacity:1}}
+@keyframes gwlDiskArmR{0%,17%,26.5%,29.5%,39%,41.5%,51%,53.5%,63%,66%,76%,88%,98%,100%{transform:none}
+ 19%,31.5%,43.5%,55.5%{transform:rotate(-70deg)}20%,32.5%,44.5%,56.5%{transform:rotate(-64deg)}22.5%,35%,47%,59%{transform:rotate(-142deg)}
+ 25%,37.5%,49.5%,61.5%{transform:rotate(-25deg)}68.5%,73.5%,90.5%,95.5%{transform:rotate(12deg)}71%,93%{transform:rotate(-14deg)}}
+@keyframes gwlDiskArmL{0%,66%,76%,88%,98%,100%{transform:none}68.5%,73.5%,90.5%,95.5%{transform:rotate(-14deg)}71%,93%{transform:rotate(12deg)}}
+@keyframes gwlLegL{0%,66%,76%,88%,98%,100%{transform:none}68.5%,73.5%,90.5%,95.5%{transform:rotate(18deg)}71%,93%{transform:rotate(-18deg)}}
+@keyframes gwlLegR{0%,66%,76%,88%,98%,100%{transform:none}68.5%,73.5%,90.5%,95.5%{transform:rotate(-18deg)}71%,93%{transform:rotate(18deg)}}
+@keyframes gwlStep{0%,66%,71%,76%,88%,93%,98%,100%{transform:none}68.5%,73.5%,90.5%,95.5%{transform:translateY(-3px)}}
+@keyframes gwlWalk{0%,66%{transform:none}76%,88%{transform:translateX(46px)}98%,100%{transform:none}}
+@keyframes gwlGulpDisk{0%,25%,29.5%,37.5%,42%,49.5%,54%,61.5%,66%,100%{transform:none}
+ 26.5%,39%,51%,63%{transform:translateY(2px) scale(1.07,.93)}28%,40.5%,52.5%,64.5%{transform:scale(.97,1.04)}}
+/* head start: the action is already going when the screen appears (fast loads only show it for about a second) */
+.gwl-file.l,.net .gwl-armL,.net .gwl-tilt,.net .gwl-pack{animation-delay:-.4s}.gwl-file.r,.net .gwl-armR{animation-delay:-1.6s}
+.disk .gwl-car,.disk .gwl-blk,.disk .gwl-walk,.disk .gwl-tilt,.disk .gwl-legL,.disk .gwl-legR,.disk .gwl-armL,.disk .gwl-armR,.disk .gwl-pack{animation-delay:-.9s}
+.gwl.gwl-stop *{animation-play-state:paused !important}
+@media (prefers-reduced-motion:reduce){.gwl *{animation:none !important}.gwl-file{opacity:1}}
+body.gw-calm .gwl *{animation:none !important}body.gw-calm .gwl-file{opacity:1}
+#gw8ImportBusy b,#gwStartLoad b{font-weight:700;letter-spacing:.2px}</style>
 <body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 font-sans">
-<div id="gwStartLoad" role="status" style="position:fixed;inset:0;z-index:100004;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#05070f;color:#eef0fa;font:15px system-ui,sans-serif;transition:opacity .25s"><span class="gw8-g-dance" aria-hidden="true">G</span><b>Loading G-Warp…</b></div>
-<script id="gw-v1560-start-loading">/* v15.60.0 (Claude, owner: loading screen "for both fast PC and slow PC"): the dancing G while the app starts.
+<script id="gw-ep52-loader-js">/* v15.70.22 (Episode 5.2): builds the mascot loading scenes styled by #gw-ep52-loader.
+   GW_LOADER.scene('net'|'disk') -> element; GW_LOADER.hide(overlay) stops him, fades the overlay out and removes it. */
+window.GW_LOADER=(function(){
+ var n=0,V='<svg viewBox="0 0 120 110">',E='</svg>',INK='#2e1065';
+ function part(c,body){return '<div class="'+c+'">'+V+body+E+'</div>';}
+ function guy(id){
+  return '<div class="gwl-guy"><div class="gwl-walk"><div class="gwl-shadow"></div><div class="gwl-tilt">'
+  +part('gwl-pack','<rect x="22" y="3" width="76" height="68" rx="17" fill="#f59e0b" stroke="'+INK+'" stroke-width="2.5"/><rect x="15" y="40" width="12" height="22" rx="5" fill="#d97706" stroke="'+INK+'" stroke-width="2"/><rect x="93" y="40" width="12" height="22" rx="5" fill="#d97706" stroke="'+INK+'" stroke-width="2"/><ellipse cx="60" cy="9.5" rx="25" ry="5.5" fill="#451a03"/><path d="M36 10.5Q60 18 84 10.5" fill="none" stroke="#fcd34d" stroke-width="3" stroke-linecap="round"/>')
+  +part('gwl-legL','<path d="M48 78L44 96" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="40" cy="99" rx="8.5" ry="4.5" fill="'+INK+'"/>')
+  +part('gwl-legR','<path d="M72 78L76 96" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="80" cy="99" rx="8.5" ry="4.5" fill="'+INK+'"/>')
+  +part('gwl-body','<defs><linearGradient id="gwlG'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><rect x="30" y="18" width="60" height="62" rx="17" fill="url(#gwlG'+id+')" stroke="'+INK+'" stroke-width="2.5"/><path d="M72 36A17 17 0 1 0 73 60L73 50L61 50" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 26L44 26" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M36 20v12M84 20v12" stroke="#b45309" stroke-width="4.5" stroke-linecap="round"/>')
+  +part('gwl-armL','<path d="M31 52L17 62" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="14" cy="64" r="6.5" fill="#fff" stroke="'+INK+'" stroke-width="2"/>')
+  +part('gwl-armR','<path d="M89 52L103 62" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="106" cy="64" r="6.5" fill="#fff" stroke="'+INK+'" stroke-width="2"/>')
+  +'</div></div></div>';}
+ var FILE='<svg viewBox="0 0 22 28"><path d="M3 1h11l7 7v17a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#eef0fa" stroke="'+INK+'" stroke-width="1.5"/><path d="M14 1v7h7" fill="#c4b5fd" stroke="'+INK+'" stroke-width="1.5" stroke-linejoin="round"/><g stroke-width="2.2" stroke-linecap="round"><path d="M5 13h10" stroke="#a855f7"/><path d="M5 17h7" stroke="#38bdf8"/><path d="M5 21h9" stroke="#34d399"/></g></svg>';
+ var CLOUD='<svg viewBox="0 0 120 64"><path d="M30 57a18 18 0 0 1-3-36 25 25 0 0 1 46-9 18 18 0 0 1 22 13 16 16 0 0 1-3 32z" fill="#161c38" stroke="#4f46e5" stroke-width="2"/><g fill="none" stroke="#a5b4fc" stroke-width="2.2"><circle cx="60" cy="35" r="13"/><ellipse cx="60" cy="35" rx="5.5" ry="13"/><path d="M47 35h26M49.5 28h21M49.5 42h21"/></g></svg>';
+ function blk(i,c){return '<div class="gwl-blk b'+i+'"><svg viewBox="0 0 18 15"><path d="M1 3a2 2 0 0 1 2-2h2l1.5 1.5h3L11 1h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="'+c+'" stroke="rgba(0,0,0,.4)"/><path d="M4.5 8h8" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/></svg></div>';}
+ function car(id){
+  return '<div class="gwl-car"><div class="back"><svg viewBox="0 0 100 64"><path d="M30 5L22 38M70 5L78 38" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/><circle cx="30" cy="3" r="4" fill="#1e1b4b" stroke="#a5b4fc" stroke-width="1.6"/><circle cx="70" cy="3" r="4" fill="#1e1b4b" stroke="#a5b4fc" stroke-width="1.6"/></svg></div>'
+  +'<div class="gwl-spark"><svg viewBox="0 0 56 12"><path d="M8 0l-3 5h4l-3 6M48 0l-3 5h4l-3 6" fill="none" stroke="#fde047" stroke-width="1.6" stroke-linejoin="round"/></svg></div>'
+  +blk(0,'#4c97ff')+blk(1,'#9966ff')+blk(2,'#ffab19')+blk(3,'#59c059')
+  +'<div class="front"><svg viewBox="0 0 100 64"><defs><linearGradient id="gwlC'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#4338ca"/></linearGradient></defs><rect x="3" y="36" width="94" height="26" rx="7" fill="url(#gwlC'+id+')" stroke="'+INK+'" stroke-width="2"/><rect x="7" y="39" width="86" height="4" rx="2" fill="#c4b5fd" opacity=".55"/><path d="M50 46a6 6 0 1 0 6 6h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/></svg></div></div>';}
+ function scene(mode){var id=++n,net=mode==='net',d=document.createElement('div');d.className='gwl '+(net?'net':'disk');d.setAttribute('aria-hidden','true');
+  d.innerHTML=net
+   ?'<div class="gwl-cloud">'+CLOUD+'</div>'+['#a855f7:132:-.2','#38bdf8:146:-.7','#34d399:158:-1','#a5b4fc:170:-.45'].map(function(x){x=x.split(':');return '<i class="gwl-drop" style="left:'+x[1]+'px;background:'+x[0]+';animation-delay:'+x[2]+'s"></i>';}).join('')+guy(id)+'<div class="gwl-file l">'+FILE+'</div><div class="gwl-file r">'+FILE+'</div>'
+   :'<div class="gwl-ground"></div><div class="gwl-pole l"></div><div class="gwl-pole r"></div><div class="gwl-line"><i class="gwl-flow" style="position:absolute"></i></div>'+car(id)+guy(id);
+  return d;}
+ function stop(el){if(el)el.querySelectorAll('.gwl').forEach(function(s){s.classList.add('gwl-stop');});}
+ function hide(el){if(!el||!el.isConnected)return;el.removeAttribute('id');stop(el);el.style.transition='opacity .22s';el.style.opacity='0';setTimeout(function(){el.remove();},240);}
+ return {scene:scene,stop:stop,hide:hide};
+})();</script>
+<div id="gwStartLoad" role="status" style="position:fixed;inset:0;z-index:100004;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#05070f;color:#eef0fa;font:15px system-ui,sans-serif;transition:opacity .25s"><b>Loading G-Warp…</b></div><script>(function(){var e=document.getElementById('gwStartLoad');e.insertBefore(GW_LOADER.scene(/^https?:$/.test(location.protocol)?'net':'disk'),e.firstChild);})();</script>
+<script id="gw-v1560-start-loading">/* v15.60.0 (Claude, owner: loading screen "for both fast PC and slow PC"): the loading screen (G-Spark, Episode 5.2) while the app starts.
    Fast PC: shows at least 1.2 s. Slow PC: stays until the whole page has loaded and drawn once. Opening a project link (#scratch=…)
    hands over to the project loading screen, which waits for every costume (v15.59.0). Never longer than 30 s. */
 (() => { const el = document.getElementById('gwStartLoad'), t0 = performance.now();
-  const done = () => { if (!el.isConnected) return; el.style.opacity = '0'; setTimeout(() => el.remove(), 260); };
+  const done = () => { if (!el.isConnected) return; window.GW_LOADER?.stop(el); el.style.opacity = '0'; setTimeout(() => el.remove(), 260); };
   const after = () => requestAnimationFrame(() => requestAnimationFrame(() => {
     const wait = Math.max(0, 1200 - (performance.now() - t0));
     setTimeout(() => { if (!/scratch=|project=|#open/.test(location.hash)) return done();
@@ -13255,15 +13371,14 @@ nodes.push(el);cur=b.next;}return nodes;};
   }
   function showBusy(on) {
     let el = by('gw8ImportBusy');
-    if (on && !el) { el = h('div', { id: 'gw8ImportBusy', role: 'status' }, h('span', { class: 'gw8-g-dance', 'aria-hidden': 'true', text: 'G' }), h('b', { text: 'Opening Scratch project…' })); document.body.appendChild(el); }
-    if (!on && el) { // v15.59.0 (Claude, owner: "the loading screen ... make sure the whole project is 100% loaded before you do anything"):
-      // since v15.22.0 the rest of the costumes are drawn in the background, so on a slow computer the project opened half-loaded.
-      // Now the dancing G stays, with a count, until every costume is ready (a "Use it now" link appears after 8 s, just in case).
-      const st = window.GW_LAZY_COSTUMES, b = el.querySelector('b'), t0 = performance.now();
-      if (!st || st.ready || !st.total) { el.remove(); return; }
-      const tick = () => { const s2 = window.GW_LAZY_COSTUMES; if (!el.isConnected) return; if (!s2 || s2.ready || s2 !== st) { el.remove(); return; }
+    if (on && !el) { el = h('div', { id: 'gw8ImportBusy', role: 'status' }, window.GW_LOADER.scene('disk'), h('b', { text: 'Opening Scratch project…' })); document.body.appendChild(el); }
+    if (!on && el) { // v15.59.0 (owner: "make sure the whole project is 100% loaded before you do anything"): the loading screen
+      // stays, with a count, until every costume is ready. v15.70.22 (Episode 5.2): no "Use it now" skip - it has to finish anyway.
+      const st = window.GW_LAZY_COSTUMES, b = el.querySelector('b');
+      if (!st || st.ready || !st.total) { window.GW_LOADER.hide(el); return; }
+      el.dataset.gwTick = '1';
+      const tick = () => { const s2 = window.GW_LAZY_COSTUMES; if (!el.isConnected) return; if (!s2 || s2.ready || s2 !== st) { window.GW_LOADER.hide(el); return; }
         if (b) b.textContent = `Loading pictures… ${Math.min(100, Math.round(s2.done / s2.total * 100))}% (${s2.done}/${s2.total})`;
-        if (performance.now() - t0 > 8000 && !el.querySelector('.gw-busy-skip')) { const a = h('a', { href: '#', class: 'gw-busy-skip', text: 'Use it now', style: 'display:block;margin-top:10px;color:#a5b4fc;font-size:13px' }); a.onclick = e => { e.preventDefault(); el.remove(); }; el.appendChild(a); }
         setTimeout(tick, 100); };
       tick();
     }
@@ -13443,7 +13558,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   /* ---------- 3. updater ---------- */
   function versionOf(html) { const m = html.match(/GW_BUILD\s*=\s*\{\s*version\s*:\s*'([^']+)'/); return m ? m[1] : (html.match(/G-Warp Desktop v([\d.]+)/) || [])[1] || null; }
   const cmpVer = (a, b) => { const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };
-  function busy(text) { let el = by('gw8ImportBusy'); if (!el) { el = h('div', { id: 'gw8ImportBusy', role: 'status' }, h('span', { class: 'gw8-g-dance', 'aria-hidden': 'true', text: 'G' }), h('b', { id: 'gw8BusyText' })); document.body.appendChild(el); } by('gw8BusyText').textContent = text; return el; }
+  function busy(text) { let el = by('gw8ImportBusy'); if (!el) { el = h('div', { id: 'gw8ImportBusy', role: 'status' }, window.GW_LOADER.scene('disk'), h('b', { id: 'gw8BusyText' })); document.body.appendChild(el); } by('gw8BusyText').textContent = text; return el; }
   async function applyUpdate(file) {
     const html = await file.text();
     if (!/<html[\s>]/i.test(html) || !/G-?Warp|G Wrapper/i.test(html)) { toast('That file isn’t a G-Warp app file (.html).'); return false; }
@@ -13457,7 +13572,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     const loader = `<script id="gw-carry-project" type="application/json">${carry}<\/script>
 <script id="gw-carry-loader">(function(){var d=document.getElementById('gw-carry-project');if(!d)return;var json=d.textContent;d.remove();
 var ov=document.createElement('div');ov.setAttribute('style','position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(5,7,15,.85);color:#fff;font:700 15px system-ui,sans-serif');
-ov.innerHTML='<span style="display:grid;place-items:center;width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,#7c3aed,#4f46e5);font:1000 46px/1 system-ui;animation:gwCarryDance 1.1s ease-in-out infinite">G</span><b>Bringing your project over…</b><style>@keyframes gwCarryDance{0%,40%,100%{transform:translateY(0) rotate(0)}20%{transform:translateY(-14px) rotate(-18deg)}60%{transform:translateY(-14px) rotate(18deg)}80%{transform:rotate(360deg)}}</style>';
+if(window.GW_LOADER){ov.innerHTML='<b>Bringing your project over…</b>';ov.insertBefore(GW_LOADER.scene('disk'),ov.firstChild);}else ov.innerHTML='<span style="display:grid;place-items:center;width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,#7c3aed,#4f46e5);font:1000 46px/1 system-ui;animation:gwCarryDance 1.1s ease-in-out infinite">G</span><b>Bringing your project over…</b><style>@keyframes gwCarryDance{0%,40%,100%{transform:translateY(0) rotate(0)}20%{transform:translateY(-14px) rotate(-18deg)}60%{transform:translateY(-14px) rotate(18deg)}80%{transform:rotate(360deg)}}</style>';
 var start=Date.now();function go(){if(!document.body){return setTimeout(go,100);}if(!ov.isConnected)document.body.appendChild(ov);
 if(!(window.GW&&GW.loadProject&&document.getElementById('workspaceCanvas'))||Date.now()-start<1200){if(Date.now()-start<20000)return setTimeout(go,150);}
 try{if(json&&json!=='null'){var f=new File([json],'carried-project.gwarp.json',{type:'application/json'});Promise.resolve(GW.loadProject(f)).catch(function(e){console.warn(e);}).then(function(){setTimeout(function(){ov.remove();},400);});}else ov.remove();}catch(e){console.warn(e);ov.remove();}}
@@ -17580,8 +17695,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   async function loadFromWeb(text) {
     const p = Web.parse(text); if (!p) { toast('That doesn’t look like a project link or number.'); return false; }
     // v15.14.0: PenguinMod links work (read like PenguinMod's own editor; see GW_PENGUINMOD)
-    const bar = h('div', { id: 'gw10WebBusy', role: 'status', class: 'gw10-web-busy', text: 'Loading…' }); document.body.appendChild(bar);
-    const progress = t => { bar.textContent = t; };
+    // v15.70.22 (Episode 5.2): the internet loading screen (files rain into G-Spark's backpack) instead of the small "Loading…" pill
+    let ov = document.getElementById('gw8ImportBusy');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'gw8ImportBusy'; ov.setAttribute('role', 'status'); ov.append(window.GW_LOADER.scene('net'), Object.assign(document.createElement('b'), { textContent: 'Loading…' })); document.body.appendChild(ov); }
+    const tag = ov.querySelector('b'), progress = t => { if (tag) tag.textContent = t; };
     try {
       const r = p.kind === 'scratch' ? await Web.fromScratch(p.id, progress) : p.kind === 'penguinmod' ? await window.GW_PENGUINMOD.fromPenguinMod(p.id, progress) : await Web.fromUrl(p.url, progress);
       progress('Opening…');
@@ -17593,7 +17710,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (ok) toast(`Loaded ${label}`);
       return ok;
     } catch (e) { toast(e.message || String(e)); window.GW_HEALTH?.event?.('error', `Loading from the web failed: ${String(e?.message || e).slice(0, 160)}`); return false; }
-    finally { bar.remove(); }
+    finally { if (!ov.dataset.gwTick) window.GW_LOADER.hide(ov); }
   }
   window.GW_WEB = { parse: Web.parse, open: openFromWeb, load: loadFromWeb };
 
