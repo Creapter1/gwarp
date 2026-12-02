@@ -3,7 +3,7 @@
 The G-Warp source code is free under the MIT License (see LICENSE).
 That license covers the code only.
 
-The name "G-Warp", the G logo and the mascots (G-Spark, Graffy, Grapher the DJ)
+The name "G-Warp", the G logo and the mascots (G-Spark, Graffy, Grapher the DJ, Griffy)
 belong to Creapter1. They are not covered by the MIT License. You may not use
 them in your own app, site, game or product, or in a way that suggests your work
 is G-Warp or made by Creapter1.

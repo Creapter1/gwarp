@@ -2481,7 +2481,7 @@ window.GW_LOADER=(function(){
   +part('gwl-pack','<rect x="22" y="3" width="76" height="68" rx="17" fill="#f59e0b" stroke="'+INK+'" stroke-width="2.5"/><rect x="15" y="40" width="12" height="22" rx="5" fill="#d97706" stroke="'+INK+'" stroke-width="2"/><rect x="93" y="40" width="12" height="22" rx="5" fill="#d97706" stroke="'+INK+'" stroke-width="2"/><ellipse cx="60" cy="9.5" rx="25" ry="5.5" fill="#451a03"/><path d="M36 10.5Q60 18 84 10.5" fill="none" stroke="#fcd34d" stroke-width="3" stroke-linecap="round"/>')
   +part('gwl-legL','<path d="M48 78L44 96" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="40" cy="99" rx="8.5" ry="4.5" fill="'+INK+'"/>')
   +part('gwl-legR','<path d="M72 78L76 96" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="80" cy="99" rx="8.5" ry="4.5" fill="'+INK+'"/>')
-  +part('gwl-body','<defs><linearGradient id="gwlG'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><rect x="30" y="18" width="60" height="62" rx="17" fill="url(#gwlG'+id+')" stroke="'+INK+'" stroke-width="2.5"/><path d="M72 36A17 17 0 1 0 73 60L73 50L61 50" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 26L44 26" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M36 20v12M84 20v12" stroke="#b45309" stroke-width="4.5" stroke-linecap="round"/>')
+  +part('gwl-body','<metadata>gw-mark:cr1-2026</metadata><defs><linearGradient id="gwlG'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><rect x="30" y="18" width="60" height="62" rx="17" fill="url(#gwlG'+id+')" stroke="'+INK+'" stroke-width="2.5"/><path d="M72 36A17 17 0 1 0 73 60L73 50L61 50" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 26L44 26" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M36 20v12M84 20v12" stroke="#b45309" stroke-width="4.5" stroke-linecap="round"/>')
   +part('gwl-armL','<path d="M31 52L17 62" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="14" cy="64" r="6.5" fill="#fff" stroke="'+INK+'" stroke-width="2"/>')
   +part('gwl-armR','<path d="M89 52L103 62" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="106" cy="64" r="6.5" fill="#fff" stroke="'+INK+'" stroke-width="2"/>')
   +'</div></div></div>';}
@@ -13627,7 +13627,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       h('p', { text: 'To give young creators a fast, friendly studio that grows with them: easy enough for a first project, with power tools for bigger ones, while staying close to Scratch so moving between them is easy.' }),
       h('h3', { text: 'Thanks' }),
       h('p', { text: 'G-Warp is inspired by Scratch and TurboWarp. It uses Tailwind CSS, Font Awesome and JSZip, and was built with help from AI coding assistants.' }),
-      h('p', { class: 'gw8-legal', text: 'Scratch is a project of the Scratch Foundation, in collaboration with the Lifelong Kindergarten Group at the MIT Media Lab. G-Warp is an independent project and is not affiliated with, endorsed by, or sponsored by the Scratch Foundation, MIT or TurboWarp.' }));
+      h('p', { class: 'gw8-legal', text: 'Scratch is a project of the Scratch Foundation, in collaboration with the Lifelong Kindergarten Group at the MIT Media Lab. G-Warp is an independent project and is not affiliated with, endorsed by, or sponsored by the Scratch Foundation, MIT or TurboWarp.' ),
+      h('p', { class: 'gw8-legal', text: 'The G-Warp code is free under the MIT License. The name G-Warp, the G logo and the mascots (G-Spark, Graffy, Grapher and Griffy) belong to Creapter1 and are not part of that license: if you build your own app from the code, give it your own name, logo and mascots (see TRADEMARK.md).' }));
     const terms = h('div', { class: 'gw8-about', 'data-tab': 'agreement' },
       h('p', { class: 'gw8-draft', text: 'Draft · This is a simple agreement until the full license is written.' }),
       h('h3', { text: 'G-Warp User Agreement' }),
@@ -18167,7 +18168,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
      is finished, this becomes the first sprite of a new project. */
   const by = id => document.getElementById(id);
   const E = window.Engine;
-  const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="110" viewBox="0 0 120 110">'
+  const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="110" viewBox="0 0 120 110"><metadata>G-Warp G logo / G-Spark (c) 2026 Creapter1. All rights reserved. Not covered by the MIT code license; see TRADEMARK.md. gw-mark:cr1-2026</metadata>'
     + '<defs><linearGradient id="gwMascotGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>'
     + '<g id="legL"><path d="M48 78 L44 96" stroke="#2e1065" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="40" cy="99" rx="8.5" ry="4.5" fill="#2e1065"/></g>'
     + '<g id="legR"><path d="M72 78 L76 96" stroke="#2e1065" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="80" cy="99" rx="8.5" ry="4.5" fill="#2e1065"/></g>'
@@ -22597,7 +22598,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
      VECTOR costume (G-Warp's own drawing: the purple G badge with little arms and feet, no face, no cats).
      Owner: “everybody's first move is to delete the first sprite's costume and use that sprite” — so it is one plain
      vector costume called “costume1”: paint a new one and delete it, or edit its shapes directly. */
-  const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="110" viewBox="0 0 120 110">'
+  const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="110" viewBox="0 0 120 110"><metadata>G-Warp G logo / G-Spark (c) 2026 Creapter1. All rights reserved. Not covered by the MIT code license; see TRADEMARK.md. gw-mark:cr1-2026</metadata>'
     + '<defs><linearGradient id="gwMascotGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>'
     + '<g id="legL"><path d="M48 78 L44 96" stroke="#2e1065" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="40" cy="99" rx="8.5" ry="4.5" fill="#2e1065"/></g>'
     + '<g id="legR"><path d="M72 78 L76 96" stroke="#2e1065" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="80" cy="99" rx="8.5" ry="4.5" fill="#2e1065"/></g>'
