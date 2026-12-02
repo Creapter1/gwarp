@@ -394,8 +394,12 @@
       } catch (e) { return ''; }
     };
     let last = null, busy = false;
+    /* Episode 5.3 (Claude, 2 Dec, owner's games): making this fingerprint turns every costume into text (0.4 s on a small game, seconds on
+       a big one); it ran 12 s after opening and every 3 minutes, even in the middle of a game. While a project runs it waits now
+       (a running game is not an edit). */
+    const running = () => { const E = W.Engine; return !!(E && E.isRunning && !E.isPaused) && W.GW_RESTORE_WHILE_RUNNING !== true; };
     const tick = async (force) => {
-      if (busy || D.hidden) return false;
+      if (busy || D.hidden || (!force && running())) return false;
       const s = stamp();
       if (!s) return false;
       if (force || last === null) { last = s; return false; }
@@ -412,7 +416,8 @@
         return false;
       } finally { busy = false; }
     };
-    setTimeout(() => { last = stamp(); }, 12000);
+    const prime = () => { if (running()) { setTimeout(prime, 5000); return; } last = stamp(); };
+    setTimeout(prime, 12000);
     setInterval(() => { tick(false); }, 180000);
     FIX.restoreTick = (force) => tick(!!force);
     FIX.restorePrime = () => { last = stamp(); return last; };

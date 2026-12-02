@@ -5,9 +5,9 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const [sb3, engine, steps, pageArg] = process.argv.slice(2);
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--js-flags=--max-old-space-size=8000'] });
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--js-flags=--max-old-space-size=8000', ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(' ') : [])] });
   const p = await b.newPage({ viewport: engine === 'tw' ? { width: 480, height: 360 } : { width: 1440, height: 900 } });
-  const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160))); p.on('dialog', d => d.dismiss());
+  const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160))); p.on('dialog', d => d.dismiss()); const cons = []; p.on('console', m => { if (/error|warn/i.test(m.type()) && cons.length < 400) cons.push(m.type() + ': ' + m.text().slice(0, 200)); });
   const cdp = await p.context().newCDPSession(p); await cdp.send('Performance.enable');
   const t0 = Date.now();
   if (engine === 'tw') {
@@ -45,5 +45,6 @@ const [sb3, engine, steps, pageArg] = process.argv.slice(2);
     else console.log('unknown step', raw);
   }
   if (errs.length) console.log('page errors', errs.slice(0, 3));
+  if (process.env.CONSOLE) { const c = {}; for (const x of cons) c[x] = (c[x] || 0) + 1; console.log('console', JSON.stringify(Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 12), null, 1)); }
   await b.close();
 })().catch(e => { console.error('FAILED', e.message); process.exit(1); });

@@ -107,7 +107,13 @@
       cs.push({ type: 'custom', name: fc.name, c: fc.c, cur: null, i: 0, owner: b, locals, warp: fc.def.getAttribute('data-warp') === 'true', live: true, started: performance.now() });   // taking a definition out changes the code area, so a kept one is still on the page
       return fc.fn || 2; }
     try { R.callCustom(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast] call', e); return 1; } if (cs.length <= n) return 1; const f = cs[cs.length - 1]; if (f.type !== 'custom' || !f.c) return 2; if (n >= 120) return 2;   /* Episode 5: deeper than 120, the step-by-step runner takes over (made code would nest in JavaScript and run out of stack) */ const fn = fnFor(R.kids(f.c), f.c);
-    try { const G8 = window.GW8, nm = b.dataset.proc, all = nm && G8 && G8.customDefsAll && G8.customDefsAll[nm], d = all && all.length === 1 && G8.customDefs && G8.customDefs[nm] === all[0] ? all[0] : null;
+    try { const G8 = window.GW8, nm = b.dataset.proc, all = nm && G8 && G8.customDefsAll && G8.customDefsAll[nm];
+      let d = all && all.length === 1 && G8.customDefs && G8.customDefs[nm] === all[0] ? all[0] : null;
+      /* Episode 5.3 (owner's zombie game: Z1 and Z2 both have "data", "move to player..." - every call went the slow way, finding its
+         definition through the page): when several sprites have a My Block with this name, the one the old way just picked for this call
+         (the definition whose inside it put on the stack) is kept on the call block. A call block only ever runs in its own sprite and its
+         clones, which always pick the same definition. Off: window.GW_FAST_CALLMANY = false */
+      if (!d && all && all.length > 1 && window.GW_FAST_CALLMANY !== false) d = all.find(x => x && x.definition && x.definition.querySelector(':scope > .block-c-body') === f.c) || null;
       if (d && d.name === f.name && d.definition && d.definition.querySelector(':scope > .block-c-body') === f.c && window.GW_V1580_MYBLOCKS && window.GW_V1580_MYBLOCKS.callInfo && f.live) b.__gwFC = { ep: GW.__wsEpoch, te: GW.__typeEp, name: f.name, c: f.c, def: d.definition, params: d.params.slice(), fn };
     } catch (e) {}
     return fn || 2; };
@@ -167,13 +173,20 @@
   rt.gx = (th, k, a, b) => { const s = th.sprite; if (!s) return; if (s.visible !== false) GW.__redraw = true; if (gxM === null) { gxM = GW.__fastMove; gxP = GW.__penFollow; } gxM(s, k, a, b); if (s.__pen) gxP(s); };
   rt.fv = (th, b, t) => { b.__thread = th; try { return GW.__fastVar(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
   rt.fl = (th, b, t) => { b.__thread = th; try { return GW.__fastList(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
-  const PURE = { literal: 1, get_var: 1, op_add: 1, op_sub: 1, op_mul: 1, op_div: 1, op_mod: 1, op_gt: 1, op_lt: 1, op_eq: 1, op_and: 1, op_or: 1, op_not: 1, op_join: 1, op_contains: 1, op_round: 1, list_item: 1, list_length: 1, op_mathop: 1, parameter: 1, op_length: 1, op_letter: 1, timer: 1, days_since_2000: 1, x_position: 1, y_position: 1, direction: 1 };
+  const PURE = { literal: 1, get_var: 1, op_add: 1, op_sub: 1, op_mul: 1, op_div: 1, op_mod: 1, op_gt: 1, op_lt: 1, op_eq: 1, op_and: 1, op_or: 1, op_not: 1, op_join: 1, op_contains: 1, op_round: 1, list_item: 1, list_length: 1, list_itemnum: 1, op_random: 1, op_mathop: 1, parameter: 1, op_length: 1, op_letter: 1, timer: 1, days_since_2000: 1, x_position: 1, y_position: 1, direction: 1 };
   const S = v => JSON.stringify(v);
   // a number as JavaScript text (negative numbers in brackets, so "a - -1" stays right)
   const NL = n => (Object.is(n, -0) ? '(-0)' : n === Infinity ? 'Infinity' : n === -Infinity ? '(-Infinity)' : n !== n ? 'NaN' : n < 0 ? '(' + String(n) + ')' : String(n));
   const numOf = v => { const x = Number(v); return x !== x ? 0 : x; };          // the same rule as GW9.fastK.num
   /* the made code's names for where variables, lists and My Block inputs live (set while a script is being written) */
   let REF = null;
+  /* Episode 5.3 (Claude, 2 Dec, owner's zombie game: 246 conditions like "item (item # of [action] in Z-data + 1) of Z-data = attaking" and
+     "not <touching map? or ...>" were worked out block by block through 4-5 layers, 3x slower than TurboWarp while the zombies attack).
+     Now a value whose pieces are made code EXCEPT a few everyday reporters (touching, distance, clone, keys, mouse, ...) is still made:
+     only that one reporter is asked the old way (the very same evaluator, so the same answer), everything around it is plain JavaScript.
+     Only in plain made code (not inside hot loops or My Blocks written in place). Off: window.GW_FAST_LEAF = false */
+  let LEAF = null;
+  const LEAFT = { touching_sprite: 1, distance_to: 1, is_clone: 1, clone_count: 1, key_pressed: 1, mouse_button: 1, mouse_down: 1, mouse_x: 1, mouse_y: 1, touch_clone_var: 1, costume_number: 1, size_reporter: 1, list_contains: 1, op_abs: 1, last_key: 1, layer_number: 1, effect_value: 1, str_letters: 1, str_indexof: 1, cam_x: 1, cam_y: 1, cam_zoom: 1, cam_dir: 1, sound_playing: 1, sprite_prop: 1 };
   const IPM = [];                                  // inputs of the My Blocks being written in place outside hot loops (leafCall)
   let HOT = null;                                  // while a hot loop is being written (see 'HOT LOOPS' in the writer)
   /* a value: { c: JavaScript text, t: kind, k: the value when it is a typed constant }. Kinds: 'n' a number that is never NaN,
@@ -189,10 +202,12 @@
   const B_ = e => (e.t === 'b' ? e.c : window.GW_BOOL_CAST === false ? `(!!${e.c})` : e.k !== undefined ? String(rt.bool(e.k)) : `bool(${e.c})`);
   // a typed number for a compare: the number, or undefined when the text is not a plain number (then the full Scratch compare is used)
   const KN = e => { if (e.k === undefined) return undefined; const s = String(e.k); if (s.trim() === '') return undefined; const x = Number(s); return x !== x ? undefined : x; };
-  function ex(nd) {
+  function ex(nd, bx) {
     if (!nd) return V('""', 's', '');
-    const G9 = window.GW9, t = nd.type; if (!PURE[t] || !G9.fastFN0 || G9.fastFN[t] !== G9.fastFN0[t]) { stats.notPure[t] = (stats.notPure[t] || 0) + 1; return null; }
-    const a = i => ex(nd.args && nd.args[i]);
+    const G9 = window.GW9, t = nd.type; if (!PURE[t] || !G9.fastFN0 || G9.fastFN[t] !== G9.fastFN0[t]) {
+      if (LEAF !== null && LEAF.b && LEAFT[t] === 1 && HOT === null && !IPM.length && window.GW_FAST_LEAF !== false) { stats.leaves = (stats.leaves || 0) + 1; return V(`(FL(),EVN(th,${LEAF.ref(nd)},${bx === 'boolean' ? '"boolean"' : '"value"'},${LEAF.ref(LEAF.b)}))`, 'a'); }
+      stats.notPure[t] = (stats.notPure[t] || 0) + 1; return null; }
+    const a = i => ex(nd.args && nd.args[i]), ab = i => ex(nd.args && nd.args[i], 'boolean');
     const two = f => { const x = a(0), y = a(1); return x === null || y === null ? null : f(x, y); }, one = f => { const x = a(0); return x === null ? null : f(x); };
     const cmp = (x, y, op) => { // op: '>' '<' '==='
       if (x.t === 'n' && y.t === 'n') return V(`(${x.c}${op}${y.c})`, 'b');
@@ -225,9 +240,12 @@
       case 'op_gt': return two((x, y) => cmp(x, y, '>'));
       case 'op_lt': return two((x, y) => cmp(x, y, '<'));
       case 'op_eq': return two((x, y) => cmp(x, y, '==='));
-      case 'op_and': return two((x, y) => V(`(${B_(x)}&&${B_(y)})`, 'b'));
-      case 'op_or': return two((x, y) => V(`(${B_(x)}||${B_(y)})`, 'b'));
-      case 'op_not': return one(x => V(`(!${B_(x)})`, 'b'));
+      case 'op_and': { const x = ab(0), y = x === null ? null : ab(1); return y === null ? null : V(`(${B_(x)}&&${B_(y)})`, 'b'); }
+      case 'op_or': { const x = ab(0), y = x === null ? null : ab(1); return y === null ? null : V(`(${B_(x)}||${B_(y)})`, 'b'); }
+      case 'op_not': { const x = ab(0); return x === null ? null : V(`(!${B_(x)})`, 'b'); }
+      /* Episode 5.3: "item # of (thing) in [list]" and "pick random" as made code, with the evaluator's own helpers / rule (G9.itemNum, rnd = FN.op_random) */
+      case 'list_itemnum': { const v = a(0); if (v === null) return null; return V(`G9.itemNum(${REF ? REF.la(nd.name) : `LA(null,${S(nd.name)})`},${v.c})`, 'n'); }
+      case 'op_random': return two((x, y) => V(`rnd(${x.c},${y.c})`, 'a'));
       case 'op_join': return two((x, y) => V(`(${S_(x)}+${S_(y)})`, 's'));
       case 'op_contains': return two((x, y) => V(`(${S_(x)}).toLowerCase().includes((${S_(y)}).toLowerCase())`, 'b'));   // 1 Dec: the same test as G9.evalNode
       case 'op_round': return one(x => V(`Math.round(${N_(x)})`, 'n'));
@@ -257,7 +275,7 @@
   // the old interface (tests and older callers): JavaScript text of a value, or null
   function expr(nd, bool) { if (!nd) return bool ? 'false' : '""'; const e = ex(nd); return e === null ? null : bool ? B_(e) : e.c; }
   const PRE = 'const G=window.GW,G9=window.GW9,ENG=window.Engine,F=G9.fastFN0,{num,cmp,mathop,nf}=G9.fastK,FR=window.GW_FAST_RT,cn=FR.cn,vh=FR.vh,lh=FR.lh,ph=FR.ph,bool=FR.bool,idx=FR.idx,EMPTY=[];' +
-    'let _t;const lv=v=>typeof v==="number"&&v-v===0&&(v!==0||1/v>0)?v:String(v);const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
+    'let _t;const EVN=(th,n,x,o)=>{o.__thread=th;return G9.evalNode(th,n,x,o);},isI=v=>typeof v==="number"?Number.isInteger(v):typeof v==="boolean"?true:!String(v).includes("."),rnd=(f,t)=>{const a=num(f),b=num(t),lo=Math.min(a,b),hi=Math.max(a,b);if(lo===hi)return lo;if(isI(f)&&isI(t))return lo+Math.floor(Math.random()*(hi+1-lo));return Math.random()*(hi-lo)+lo;};const lv=v=>typeof v==="number"&&v-v===0&&(v!==0||1/v>0)?v:String(v);const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
     'LA=(h,n)=>(h!==null?h[n]:ENG.lists?.[n])||EMPTY,LG=FR.LG,pr=(h,n)=>h!==null?h[n]:0,tmr=()=>{const n=ENG.clockNow?ENG.clockNow():performance.now();return (n-(ENG.timerStarted||n))/1000;},' +
     'gtc=(x,c)=>typeof x==="number"&&x===x?x>c:cmp(x,c)>0,ltc=(x,c)=>typeof x==="number"&&x===x?x<c:cmp(x,c)<0,eqc=(x,c)=>typeof x==="number"&&x===x?x===c:cmp(x,c)===0,' +
     'DG=Math.PI/180,R10=r=>Number.isFinite(r)?Math.round(r*1e10)/1e10:r,N0=x=>Number(x)||0,rd=(o,th,n)=>{if(o){const v=o[n];if(v!==undefined)return v;}return vg(th,n);},vg=(th,n)=>{const o=vh(th,n);if(!o)return G9.scopedValue(th,n,true);const v=o[n];return v===undefined?G9.scopedValue(th,n,true):v;},' +
@@ -272,6 +290,7 @@
      At most 30 per place. Off: window.GW_FAST_CACHE = false */
   function write(blocks) {
     const E = [], K = { ep: GW.__wsEpoch, dead: false, checks: [] }; const ref = b => { E.push(b); return 'E[' + (E.length - 1) + ']'; };
+    const leafPrev = LEAF; LEAF = { ref, b: null };   // Episode 5.3: everyday reporters inside made values (see LEAF)
     const TE = window.GW.__typeEp, SB3 = window.GW.__sb3Project === true;
     /* 1 Dec (Claude): a typed repeat count ("repeat 100000") is worked out once here, with the same rule as rt.count (round of the
        number), and used while typed values are unchanged (okT); before, every repeat asked the page for its count (0.1 - 0.3 ms the
@@ -280,13 +299,13 @@
       try { const h = b.querySelector(':scope > .block-c-header'); if (!h || h.querySelector('[data-expr], .scratch-block')) return null;   // a block dropped in the count: not typed
         const ins = h.querySelectorAll(':scope > input.block-input'); if (ins.length !== 1) return null; const k = Math.round(window.GW8.coerceNumber(String(ins[0].value ?? '')));
         return Number.isFinite(k) ? k : null; } catch (e) { return null; } };
-    const slotEx = (b, slot) => { if (!slot || window.GW_FAST_VALUES === false) return null; const raw = slot.getAttribute('data-expr'); if (!raw) return null; let x = null; try { x = ex(window.GW9.slotNode(slot)); } catch (e) { x = null; } if (x === null) return null; K.checks.push([slot, raw, b]); stats.madeValues++; return x; };
+    const slotEx = (b, slot, bx) => { if (!slot || window.GW_FAST_VALUES === false) return null; const raw = slot.getAttribute('data-expr'); if (!raw) return null; let x = null; const lb = LEAF.b; LEAF.b = b; try { x = ex(window.GW9.slotNode(slot), bx); } catch (e) { x = null; } finally { LEAF.b = lb; } if (x === null) return null; K.checks.push([slot, raw, b]); stats.madeValues++; return x; };
     const FLc = 'FL();';
     const Y = '{FL();yield;RS();}';                                        // write back, pause, then look again at what may have changed
     const RET = '{FL();return;}';
     let TICK = `if(++rt.ops>rt.nx&&rt.tick(th,W))${Y}`;   // '' while a My Block's inside is written in place (leafCall)
     const PASS = `if(th.finished)${RET}if(rt.pass(th,W))${Y}`;
-    const condSrc = b => { const sl = GW.ownParts(b).bool, e = ref(b); const x = sl && !b.getAttribute('data-condition') ? slotEx(b, sl) : null; return x === null ? `(FL(),rt.cond(th,${e}))` : `(ok?(${B_(x)}?1:0):(FL(),rt.cond(th,${e})))`; };
+    const condSrc = b => { const sl = GW.ownParts(b).bool, e = ref(b); const x = sl && !b.getAttribute('data-condition') ? slotEx(b, sl, 'boolean') : null; return x === null ? `(FL(),rt.cond(th,${e}))` : `(ok?(${B_(x)}?1:0):(FL(),rt.cond(th,${e})))`; };
     const COND = (v, src) => `for(;;){${v}=${src};if(${v}!==2)break;${Y}}`;
     let uid = 0;
     const VN = new Map(), LN = new Map(), PN = new Map();
@@ -438,7 +457,7 @@
       if (t === 'call_custom') return hcall(b);
       if (t === 'if' || t === 'if_else') {
         if (b.getAttribute('data-condition')) return null;
-        const sl = GW.ownParts(b).bool, x = sl ? slotEx(b, sl) : null; if (x === null) return null;
+        const sl = GW.ownParts(b).bool, x = sl ? slotEx(b, sl, 'boolean') : null; if (x === null) return null;
         const a = hbody(R.thenBody(b)); if (a === null) return null;
         if (t === 'if') return `if(${B_(x)}){${a}}`;
         const c = hbody(R.elseBody(b)); return c === null ? null : `if(${B_(x)}){${a}}else{${c}}`;
@@ -494,7 +513,7 @@
       const kids = R.kids(R.thenBody(b)); if (!kids.length) return null;
       HOT = hotNew(); let hb = null, hc = null, H = null;
       let hb2 = null, hc2 = null;
-      const hcond = () => { const sl = GW.ownParts(b).bool, x = sl && !b.getAttribute('data-condition') ? slotEx(b, sl) : null; return x === null ? null : B_(x); };
+      const hcond = () => { const sl = GW.ownParts(b).bool, x = sl && !b.getAttribute('data-condition') ? slotEx(b, sl, 'boolean') : null; return x === null ? null : B_(x); };
       try { hb = hbody(R.thenBody(b));
         if (hb !== null && kind === 'u') { hc = hcond(); if (hc === null) hb = null; }
         /* from the 2nd pass on, a variable that every way through the inside sets or changes to a number holds a number: the fast passes
@@ -585,7 +604,7 @@
       CA = new Map(); for (const n of VN.keys()) if (!PN.has(n) && CA.size < 30) CA.set(n, 1 << CA.size);
       if (CA.size) { E.length = 0; K.checks.length = 0; uid = 0; VN.clear(); LN.clear(); PN.clear(); HF = []; Object.assign(stats, st0); code = seq(blocks); } else CA = null;
     }
-    const refs = REF; REF = null;
+    const refs = REF; REF = null; LEAF = leafPrev;
     const vs = [...VN.keys()], ls = [...LN.keys()], ps = [...PN.keys()], cv = CA ? [...CA.keys()] : [];
     const decl = ['ok=false', 'okT=false', 'W=false', 'e0=-1', 's0=null', 'cm=0', 'dm=0', 'lm=0', ...ls.map(n => 'A' + LN.get(n).slice(1) + '=null'), ...vs.map(n => VN.get(n) + '=null'), ...cv.map(n => 'X' + VN.get(n).slice(1) + '=0'), ...ls.map(n => LN.get(n) + '=null'), ...ps.map(n => PN.get(n) + '=null')].join(',');
     const look = [...vs.map(n => `${VN.get(n)}=vh(th,${S(n)})`), ...ls.map(n => `${LN.get(n)}=lh(th,${S(n)})`), ...ps.map(n => `${PN.get(n)}=ph(th,${S(n)})`)].join(';');

@@ -11335,14 +11335,16 @@ nodes.push(el);cur=b.next;}return nodes;};
     g.evalNode = function (thread, node, expected, owner) {
       const E = Eng();
       switch (node?.type) {
+        /* Episode 5.3 (Claude, owner's zombie game: 150 zombies asking "touching map?" looked through all 200 sprites each time): the
+           sprites with that exact name come from an index (same sprites, same order), the rest is unchanged. */
         case 'touching_sprite': {
           const sp = spriteOf(thread, owner); if (!sp) return false;
-          try { return (E.sprites || []).some(t => t !== sp && t.name === node.target && !!window.GW?.hitTest?.(sp, t)); } catch { return false; }
+          try { const L = window.GW?.spritesNamedExact ? window.GW.spritesNamedExact(node.target) : (E.sprites || []).filter(t => t.name === node.target); for (let i = 0; i < L.length; i++) { const t = L[i]; if (t !== sp && !!window.GW?.hitTest?.(sp, t)) return true; } return false; } catch { return false; }
         }
         case 'distance_to': {
           const sp = spriteOf(thread, owner); if (!sp) return 0;
           let tx = E.mouse?.x || 0, ty = E.mouse?.y || 0;
-          if (node.target && node.target !== 'mouse-pointer') { const t = (E.sprites || []).find(s => s !== sp && s.name === node.target); if (!t) return 0; tx = t.x; ty = t.y; }
+          if (node.target && node.target !== 'mouse-pointer') { const t = (window.GW?.spritesNamedExact ? window.GW.spritesNamedExact(node.target) : (E.sprites || [])).find(s => s !== sp && s.name === node.target); if (!t) return 0; tx = t.x; ty = t.y; }
           return Math.hypot((sp.x || 0) - tx, (sp.y || 0) - ty); /* v15.70.3: not rounded, like Scratch */
         }
         case 'op_round': return Math.round(num(g.evalNode(thread, node.args?.[0], 'value', owner)));
@@ -16171,6 +16173,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     return IDX.map.get(name) || NONE;
   };
+  /* Episode 5.3: sprites by their exact name (s.name, clones included, in the sprite list's order). Built again when the sprite list
+     changes (clone made / deleted) and once per frame (a rename can only happen between frames). */
+  const IDX2 = { arr: null, len: -1, ep: -1, tk: -1, map: new Map() };
+  GW.spritesNamedExact = name => {
+    const a = E.sprites, tk = E.__tickN;
+    if (IDX2.arr !== a || IDX2.len !== a.length || IDX2.ep !== GW.__sprEpoch || IDX2.tk !== tk) {
+      IDX2.map = new Map(); for (const s of a) { const k = s.name; let l = IDX2.map.get(k); if (!l) IDX2.map.set(k, l = []); l.push(s); }
+      IDX2.arr = a; IDX2.len = a.length; IDX2.ep = GW.__sprEpoch; IDX2.tk = tk;
+    }
+    return IDX2.map.get(name) || NONE;
+  };
   // faster pixel touching (same rules as before: sample the overlap of the two sprites)
   const alphaCache = new WeakMap();
   function alphaOf(cv) {
@@ -16183,8 +16196,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     return e;
   }
+  /* Episode 5.3 (Claude, owner's zombie game: 150 zombies each ask "touching map?" up to 20 times a frame; the map's box and turn were
+     worked out again for every question). A sprite's worked-out box is kept until it moves, turns, resizes or changes costume.
+     Off: window.GW_PREP_CACHE = false */
   function prep(s) {
     const c = s?.costumes?.[s.activeCostume]; if (!c?.canvas || !s.visible) return null;
+    const q = s.__gwPrep, cv0 = c.canvas, CB = GW.costumeBox;
+    if (q !== undefined && q.x === s.x && q.y === s.y && q.size === s.size && q.dir === s.direction && q.st === s.rotationStyle && q.c === c && q.cv === cv0 && q.cw === cv0.width && q.ch === cv0.height && q.res === c.res && q.rx === c.rc?.x && q.ry === c.rc?.y && q.CB === CB && window.GW_PREP_CACHE !== false) { q.P.A = null; return q.P; }
+    const P = prep0(s, c);
+    s.__gwPrep = { x: s.x, y: s.y, size: s.size, dir: s.direction, st: s.rotationStyle, c, cv: cv0, cw: cv0.width, ch: cv0.height, res: c.res, rx: c.rc?.x, ry: c.rc?.y, CB, P };
+    return P;
+  }
+  function prep0(s, c) {
     const b = GW.costumeBox(c), sc = Math.max(0.0001, (Number(s.size) || 100) / 100), st = styleOf(s);
     const flip = st === 'left-right' && (((s.direction % 360) + 360) % 360) > 180, ang = st === 'all around' ? (s.direction - 90) * DEG : 0;
     const cs = Math.cos(ang), sn = Math.sin(ang), f = flip ? -1 : 1;
@@ -16461,6 +16484,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       lookupOrCreateVariable(id, n) { return lookupVar(s, n, '') || (GV()[n] = 0, lookupVar(s, n, '')); }, lookupOrCreateList(id, n) { return lookupVar(s, n, 'list') || (GL()[n] = [], lookupVar(s, n, 'list')); },
       lookupBroadcastMsg: (id, n) => ({ id, name: n, value: n }),
       isTouchingSprite: n => GW.spritesNamed(String(n)).some(o => o !== s && GW.spritesTouch(s, o)), isTouchingPoint: (x, y) => !!GW.spriteHasPoint?.(s, x, y), isTouchingEdge: () => !!GW.touchingEdge?.(s),
+      /* Episode 5.3 (Claude, owner's zombie game: its own "Clone ++" extension asks util.target.isTouchingObject("map") to keep zombies out
+         of walls; G-Warp had no such method, so those blocks stopped with an error and the zombies walked through walls). Scratch's rule:
+         "_mouse_" = the mouse point, "_edge_" = the stage edge, anything else = a sprite name (any of its clones). */
+      isTouchingObject(n) { n = String(n); if (n === '_mouse_') { const m = E.mouse || {}; return !!GW.spriteHasPoint?.(s, Number(m.x) || 0, Number(m.y) || 0); } if (n === '_edge_') return !!GW.touchingEdge?.(s); return GW.spritesNamed(n).some(o => o !== s && o.visible !== false && GW.spritesTouch(s, o)); },
       getBounds: () => { const b = (GW.tightBounds || GW.spriteBounds)(s); return { ...b, width: b.right - b.left, height: b.top - b.bottom }; },
       getLayerOrder: () => (GW.drawOrder ? GW.drawOrder().indexOf(s) : E.sprites.indexOf(s)), goToFront() { const o = GW.drawOrder ? GW.drawOrder() : E.sprites; s.layer = Math.max(0, ...o.map(x => x.layer || 0)) + 1; }, goToBack() { const o = GW.drawOrder ? GW.drawOrder() : E.sprites; s.layer = Math.min(0, ...o.map(x => x.layer || 0)) - 1; },
       emitVisualChange() {}, updateAllDrawableProperties() {}, setCustomState(k, v) { (s.__custom || (s.__custom = {}))[k] = v; }, getCustomState: k => s.__custom?.[k],
@@ -17666,7 +17693,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       (data.sprites || []).forEach(s => (s.costumes || []).forEach(c => { if (typeof c.data === 'string' && c.data.startsWith('#asset:')) c.data = got.get(c.data.slice(7)); }));
       return { data, point: p };
     }
-    setInterval(() => { if (document.hidden) return; const run = () => point('automatic', false); (window.requestIdleCallback || setTimeout)(run, { timeout: 5000 }); }, EVERY);
+    setInterval(() => { if (document.hidden) return; const E = window.Engine; if (E && E.isRunning && !E.isPaused && window.GW_RESTORE_WHILE_RUNNING !== true) return; /* Episode 5.3: not in the middle of a game (saving every costume as text froze it) */ const run = () => point('automatic', false); (window.requestIdleCallback || setTimeout)(run, { timeout: 5000 }); }, EVERY);
     /* 8 Nov (Claude, review #6): leaving the window (minimise, switch app) also saves a point if something changed - a crash while hidden no longer loses the last edits */
     document.addEventListener('visibilitychange', () => { if (document.hidden) { try { point('automatic', false); } catch (e) {} } });
     addEventListener('pagehide', () => { try { point('closing', false); } catch {} });
@@ -30149,7 +30176,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
 /* Episode 5.3 (Claude, 2 Dec, owner: "my games run very slow"): GAME FIRST. Measured on the owner's own game "The worst day": while it
    ran, the code area's own animations (128 moving power-line wires, the running-block dots, the logo) used the browser's drawing time, so
    the game got 9 frames a second with the code open (40 with them stopped). Now, while a project runs and cannot keep its frame rate
-   (under 85% of its FPS for about a second), G-Warp stops every code-area animation until the project stops: power lines and dots are
+   (under 95% of its FPS for about a second), G-Warp stops every code-area animation until the project stops: power lines and dots are
    hidden, CSS animations stand still. A light project keeps all of them. The game itself is never changed.
    Off: window.GW_GAME_FIRST = false.  Always while running: window.GW_GAME_FIRST = 'always'. */
 (() => {
@@ -30168,7 +30195,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     if (on || document.visibilityState !== 'visible') { lastT = now; lastN = n; return; }
     const dt = now - lastT; if (dt < 450) return;
     const rate = (n - lastN) * 1000 / dt, want = Math.min(60, window.GW_SETTINGS?.targetFps?.() || 30);
-    lastT = now; lastN = n; lowFor = rate < want * 0.85 ? lowFor + dt : 0;
+    lastT = now; lastN = n; lowFor = rate < want * 0.95 ? lowFor + dt : 0;
     if (lowFor >= 900) set(true);
   }, { gwRunCritical: true }), 250);
 })();
