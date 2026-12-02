@@ -29800,6 +29800,60 @@ body.gwc-graffy-drawing #gwcPowerLines .ln{opacity:.9;stroke-width:1.6;stroke-da
   else{b.classList.remove('draw','many');const L=lines(),h=home();if(L&&h){await walkTo(L.x0-30,L.y0-70);await walkTo(L.x0-30,h[1]-60);await walkTo(h[0],h[1]);}acting=false;say('Done!',1500);
    window.__grfOff=setTimeout(()=>document.body.classList.remove('gwc-graffy-on'),9000);}};   // keeps G-Spark away while his walk-off finishes
  setInterval(place,150);document.addEventListener('click',()=>{setTimeout(place,0);setTimeout(place,60);},true);/* gone the moment you switch tabs */})();</script>
+<style id="gw-ep52-graffy-draw-css">/* v15.70.22 (owner, Episode 5.2): Graffy really draws. While drawing he holds the top power line with 2 tentacles and his
+   other 4 arms go INSIDE the costume canvas: the pencil arm sits on the exact point being drawn (from start to end of every
+   shape), the brush arm paints the fill, the others wait close by with a crayon and an eraser. */
+#gwcGraffyBot.draw .arm,#gwcGraffyBot.draw .t,#gwcGraffyBot .grip{display:none}
+#gwcGraffyBot.draw .grip{display:inline}
+#gwcGraffyReach{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:59;pointer-events:none;overflow:visible;display:none}
+#gwcGraffyReach.on{display:block}
+#gwcGraffyReach .o{fill:none;stroke:#14532d;stroke-width:9;stroke-linecap:round}
+#gwcGraffyReach .i{fill:none;stroke:#22c55e;stroke-width:6;stroke-linecap:round}
+#gwcGraffyReach .hand{fill:#bbf7d0;stroke:#4ade80;stroke-width:2}</style>
+<script id="gw-ep52-graffy-draw">(()=>{const NS='http://www.w3.org/2000/svg',by=id=>document.getElementById(id),act0=window.GW_GRAFFY_ACT;if(!act0)return;
+ const K=78/100,ROOTS=[[43,64],[57,64],[35,56],[65,56]],HOVER=[[-70,-40],[60,-50],[-40,60],[70,40]];
+ const TOOLS=['<path d="M-4 -2.6h4v5.2h-4z" fill="#f472b6"/><path d="M0 -2.6h14l6 2.6-6 2.6H0z" fill="#fbbf24" stroke="#78350f" stroke-width="1"/><path d="M14 -2.6l6 2.6-6 2.6z" fill="#fde68a"/><path d="M18 -.9l2 .9-2 .9z" fill="#1f2937"/>',
+  '<rect x="0" y="-1.5" width="13" height="3" rx="1.5" fill="#a16207"/><rect x="12" y="-2.5" width="3" height="5" fill="#cbd5e1"/><path d="M15 -3.2Q22 0 15 3.2z" fill="#a855f7"/>',
+  '<path d="M0 -3h13l7 3-7 3H0z" fill="#38bdf8" stroke="#075985" stroke-width="1"/>',
+  '<rect x="3" y="-4" width="17" height="8" rx="2" fill="#f9a8d4" stroke="#9d174d" stroke-width="1"/><rect x="3" y="-4" width="6" height="8" rx="2" fill="#60a5fa"/>'];
+ const calm=()=>document.body.classList.contains('gw-calm')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let svg=null,arms=[],raf=0,on=false,leaving=0,active=0,wasTracing=false,lastS=null,moveT=0;
+ function build(){if(svg)return;svg=document.createElementNS(NS,'svg');svg.id='gwcGraffyReach';svg.setAttribute('aria-hidden','true');
+  arms=ROOTS.map((r,i)=>{const g=document.createElementNS(NS,'g');g.innerHTML='<path class="o"/><path class="i"/><g class="tool">'+TOOLS[i]+'</g><circle class="hand" r="5.5"/>';svg.appendChild(g);
+   return {o:g.children[0],i:g.children[1],tool:g.children[2],hand:g.children[3],x:NaN,y:NaN};});document.body.appendChild(svg);}
+ function grips(b){const s=b.querySelector('svg');if(!s||s.querySelector('.grip'))return;const g=document.createElementNS(NS,'g');g.setAttribute('class','grip');
+  g.innerHTML='<path d="M30 62Q19 76 25 88q1 5 6 3" stroke="#16a34a" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M70 62Q81 76 75 88q-1 5-6 3" stroke="#16a34a" stroke-width="9" stroke-linecap="round" fill="none"/>';s.insertBefore(g,s.firstChild);}
+ const clampIn=(p,L)=>[Math.max(L.x0+14,Math.min(L.x0+L.W-14,p[0])),Math.max(L.y0+14,Math.min(L.y0+L.H-14,p[1]))];
+ function frame(t){raf=0;const b=by('gwcGraffyBot'),w=by('gwCostumeCanvasWrapV15');
+  if(!b||!w||!b.classList.contains('show')||!(on||leaving)){svg&&svg.classList.remove('on');if(on||leaving)raf=requestAnimationFrame(frame);return;}
+  const drawing=b.classList.contains('draw');svg.classList.toggle('on',drawing||!!leaving);if(!drawing&&!leaving){raf=requestAnimationFrame(frame);return;}
+  const br=b.getBoundingClientRect(),r=w.getBoundingClientRect(),L={x0:r.left-5,y0:r.top-5,W:r.width+10,H:r.height+10},roots=ROOTS.map(p=>[br.left+p[0]*K,br.top+p[1]*K]);
+  const S=window.GSPARK_DRAW&&window.GSPARK_DRAW.session,still=calm(),wob=i=>still?0:Math.sin(t/260+i*1.7)*5;
+  let pen=null,shape=null;
+  if(S&&S.cursorEl&&!S.dead){const c=S.cursorEl.getBoundingClientRect();pen=[c.left+c.width/2,c.top+c.height/2];
+   if(S!==lastS){lastS=S;active=0;wasTracing=false;/* he starts drawing from where he is, not from the bottom-left corner */
+    try{const wr=(S.canvas||S.wrap).getBoundingClientRect(),cx=br.left+br.width/2-wr.left,cy=Math.max(26,L.y0+40-wr.top);Object.assign(S.cursor,{x:cx,tx:cx,dx:cx,y:cy,ty:cy,dy:cy});}catch(e){}}
+   if(wasTracing&&!S.tracing)active=(active+1)%4;wasTracing=!!S.tracing;
+   const ly=S.layer&&S.layer.lastElementChild;if(S.tracing&&ly){const q=ly.getBoundingClientRect();if(q.width>2)shape=[q.left+q.width/2,q.top+q.height/2];}
+   /* stay above the drawing: shuffle along the wire when the pencil is far away */
+   if(!leaving&&t>moveT&&Math.abs(pen[0]-(br.left+br.width/2))>150){moveT=t+1300;const nx=Math.round(Math.max(L.x0-20,Math.min(L.x0+L.W-58,pen[0]-39)));b.classList.add('walk');b.style.left=nx+'px';setTimeout(()=>b.classList.remove('walk'),1150);}}
+  arms.forEach((a,i)=>{const R=roots[i];let T;
+   if(leaving)T=[R[0],R[1]+8];
+   else if(pen&&i===active)T=pen;
+   else if(pen&&shape&&i===(active+1)%4)T=[shape[0]+wob(i)*2,shape[1]+wob(i+2)*2];
+   else{const base=pen||[br.left+br.width/2+HOVER[i][0]*.6,L.y0+70+Math.abs(HOVER[i][1])*.4];T=clampIn([base[0]+HOVER[i][0]*(pen?1:.5)+wob(i),base[1]+(pen?HOVER[i][1]:0)+wob(i+3)],L);}
+   if(isNaN(a.x)){a.x=R[0];a.y=R[1]+6;}
+   const k=pen&&i===active&&!leaving?1:leaving?.2:.14;a.x+=(T[0]-a.x)*k;a.y+=(T[1]-a.y)*k;
+   let ux=R[0]-a.x,uy=R[1]-a.y;const d=Math.hypot(ux,uy)||1;ux/=d;uy/=d;const reach=Math.min(20,d);
+   const H=[a.x+ux*reach,a.y+uy*reach],dx=H[0]-R[0],dy=H[1]-R[1];
+   const p='M'+R[0].toFixed(1)+' '+R[1].toFixed(1)+'C'+(R[0]+dx*.1+wob(i)).toFixed(1)+' '+(R[1]+Math.max(28,dy*.45)).toFixed(1)+' '+(H[0]-dx*.25+wob(i+1)).toFixed(1)+' '+(H[1]-Math.max(22,dy*.3)).toFixed(1)+' '+H[0].toFixed(1)+' '+H[1].toFixed(1);
+   a.o.setAttribute('d',p);a.i.setAttribute('d',p);a.hand.setAttribute('cx',H[0].toFixed(1));a.hand.setAttribute('cy',H[1].toFixed(1));
+   a.tool.setAttribute('transform','translate('+H[0].toFixed(1)+' '+H[1].toFixed(1)+') rotate('+(Math.atan2(-uy,-ux)*180/Math.PI).toFixed(1)+')');a.tool.style.opacity=reach<12?'0':'1';});
+  raf=requestAnimationFrame(frame);}
+ window.GW_GRAFFY_ACT=async(o,big)=>{build();const b=by('gwcGraffyBot');
+  if(o){if(b)grips(b);on=true;leaving=0;arms.forEach(a=>{a.x=NaN;});if(!raf)raf=requestAnimationFrame(frame);return act0(o,big);}
+  if(on){on=false;leaving=1;if(!raf)raf=requestAnimationFrame(frame);await new Promise(r=>setTimeout(r,420));leaving=0;svg&&svg.classList.remove('on');}
+  return act0(o,big);};})();</script>
 <style id="gw-claude-stage-camera-css">
 body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gwcCamMotion){display:none !important}
 #gwcCamMotion{display:none;flex-direction:column;align-items:flex-start;gap:8px}body.gwc-stage-sel #gwcCamMotion{display:flex}
