@@ -241,3 +241,26 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
 - Bug found + fixed (app, website + PC v15.69.0y): "G-Spark Poses" costumes 2-4 empty (viewBox missed the sheet shift).
 - Full test list on the website build: same as v15.70.22 (only random/timing noise).
 - Owner: the "old project" = zombie + The worst day. Waiting for his speed-check reports from the PC.
+
+## 3 Dec 2026 18:30 - owner: old projects zombie + The worst day vs TurboWarp, extreme effort (lane A, Claude)
+- Side by side with TurboWarp (x/vwatch.js, x/fxprobe2.js and new probes in tools/gwt/x): three real differences found + fixed.
+  1. Costume text: Scratch's 7 fonts are put inside the SVG when it is drawn (lib/scratch-fonts.js, licences lib/fonts-LICENSES.txt,
+     loaded only when a costume uses them). The worst day's menu + Controls panel were serif, now the Pixel font like TurboWarp.
+  2. Script order: imported scripts keep the file order (were sorted by height). Scratch runs the FIRST of two same-name defines and
+     starts a sprite's flag scripts in file order. zombie's Z2 has two "weeee" defines; G-Warp ran the empty one -> zombies never aimed
+     at the player. Test: tools/gwt/dupdef.sb3 (referee 8/8; build before: 6/8).
+  3. Extension blocks get only the inputs the project has (G-Warp added getInfo defaults): zombie's Clone ++ blocks still say DISTANCE,
+     the extension now reads DIST -> TurboWarp gives undefined (no-op); G-Warp gave 30 and pushed the horde apart.
+- Not bugs: "missing ghost" was the probe (G-Warp keeps ghost in s.ghost); the dark frames were TurboWarp's start screen and
+  G-Warp's cloud-variable question; the clone counter is the add-on (on by default).
+- Speed (gw-fast.js): My Block inputs are made code when several sprites share the name (callArgs picks the call's own sprite);
+  list blocks with slots + typed boxes mixed are made; move / turn / point in direction / rotation style / switch costume are made
+  code (GW.__fastCmd, same rules as FAST + go-between); "distance to <sprite>" no longer reads the camera mouse.
+  zombie attack phase 29.6 -> 37-40 ticks/s here (TurboWarp 57; this VM's software GL costs both ~8 ms a frame to present).
+- Full test list: A/B all OK (par 0/53 fails, par2 0/28, thin 14/14, drag 7/7, book 10/10, saves + undo OK); referee par 58+/60,
+  par2..ep as before, par3 157/159, par4 69/72; game reaches play; fps gh 28.6 vs base 23.8 (Scratch 30.4); bench OK
+  (C.sh calls bench.js without its .sb3: run `node bench.js /home/claude/gwt/bench.sb3`).
+- Not done: monitors for sprite-local variables and extension reporters (zombie shows 3 in TurboWarp, 0 in G-Warp).
+- Glitch Hunt (owner: "no way to pass level 2"): room template 10 had pillars on its east/west door cells, so 21 of 60 campaign
+  stages had a sealed room (stage 1-2: portal + a shard). Checked with the game's own generator in scratch-vm
+  (/home/claude/vr/check/levelcheck.js + reach.py): with the template fixed 0 of 60 have a problem.

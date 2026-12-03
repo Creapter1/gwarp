@@ -175,6 +175,7 @@
     Object.defineProperty(p, 'value', { configurable: true, get() { return live(this) && this.__gwv !== undefined ? this.__gwv : IV.get.call(this); }, set(v) { if (live(this)) this.__gwv = String(v); else { this.__gwv = undefined; IV.set.call(this, v); } } }); };
   rt.pre = (th, b, vals) => { const parts = GW.ownParts(b).cmd, lit = new Set(); for (let k = 0; k < parts.length; k++) { const p = parts[k][1]; if (!p || vals[k] === undefined) continue; const sv = String(vals[k] ?? ''); lit.add(sv); if (!p.__gwSh) shadow(p); if (p.__gwSh) p.__gwv = sv; else if (p.__gwv !== sv || p.value !== sv) { p.__gwv = sv; p.value = sv; } } th.__gwSynced = b; th.__gwLit = lit; };
   let gxM = null, gxP = null; // GW.__fastMove and GW.__penFollow, looked up once
+  Object.defineProperty(rt, 'c2', { get: () => GW.__fastCmd });
   rt.gx = (th, k, a, b) => { const s = th.sprite; if (!s) return; if (s.visible !== false) GW.__redraw = true; if (gxM === null) { gxM = GW.__fastMove; gxP = GW.__penFollow; } gxM(s, k, a, b); if (s.__pen) gxP(s); };
   rt.fv = (th, b, t) => { b.__thread = th; try { return GW.__fastVar(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
   rt.fl = (th, b, t) => { b.__thread = th; try { return GW.__fastList(th, b, t) ? 1 : 2; } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', t, e); return 1; } };
@@ -340,6 +341,14 @@
         vals = parts.map(([slot, inp]) => { if (slot && slot.getAttribute('data-expr')) return slotEx(b, slot); const el = inp || (slot && slot.querySelector('.block-input')); if (!el) return null; const st = String(el.value ?? ''); return isVar ? null : V(S(st), 's', st); });
         if (!vals.every(x => x !== null)) vals = null;
       }
+      /* 3 Dec (Claude, speed, owner's zombie game: 18 "replace item (item # of [speed] in Z-data + 1) of Z-data with [3]" blocks went the slow
+         way on every run because their typed value is a plain box, not a slot): a list block whose inputs are slots and typed boxes mixed
+         is made too. The inputs in the block's own order; a typed box is text, as before. */
+      if (!vals && !isVar && sel && parts && parts.length < n && window.GW_FAST_MIXED !== false) {
+        const seq = [...b.querySelectorAll('.gw-input-slot[data-cmd="1"], .block-input')].filter(x => x.closest('.scratch-block') === b && !(x.classList.contains('block-input') && (x.dataset.slotProxy === '1' || x.closest('.gw-input-slot'))));
+        if (seq.length === n) { vals = seq.map(x => { if (x.classList.contains('gw-input-slot')) { if (x.getAttribute('data-expr')) return slotEx(b, x); const el = x.querySelector('.block-input'); if (!el) return null; const st = String(el.value ?? ''); return V(S(st), 's', st); } const st = String(x.value ?? ''); return V(S(st), 's', st); });
+          if (!vals.every(x => x !== null)) vals = null; else stats.madeMixed = (stats.madeMixed || 0) + 1; }
+      }
       // a typed value in set / change: the same rules as the old fast path (GW.__fastVar), worked out once
       if (!vals && isVar && sel && window.GW_FAST_TYPED !== false) {
         const slot = [...b.querySelectorAll('.gw-input-slot[data-slot-index="0"]')].find(el => el.closest('.scratch-block') === b) || null;
@@ -368,15 +377,27 @@
       ul(n, k, B, w) { const o = this.l.get(n); if (o) o.w = o.w || w; else this.l.set(n, { k, B, w }); return 'HA' + k.slice(1); } });
     // the worked-out numbers of a go to x y / set x / set y / change x / change y block, or null when they cannot be made into code
     const MOVES = { goto_xy: 0, set_x: 1, set_y: 2, change_x: 3, change_y: 4 };
+    const C2 = { move: 1, turn_cw: 1, turn_ccw: 1, point_direction: 1, set_rotation_style: 2, switch_costume: 2 };
+    // the one input of a block, in its own box or slot (a typed value stays text: the go-between reads it the same way)
+    const oneVal = b => { const seq = [...b.querySelectorAll('.gw-input-slot[data-cmd="1"], .block-input')].filter(x => x.closest('.scratch-block') === b && !(x.classList.contains('block-input') && (x.dataset.slotProxy === '1' || x.closest('.gw-input-slot'))));
+      if (seq.length !== 1) return null; const x = seq[0];
+      if (x.classList.contains('gw-input-slot')) { if (x.getAttribute('data-expr')) return slotEx(b, x); const el = x.querySelector('.block-input'); if (!el) return null; const st = String(el.value ?? ''); return V(S(st), 's', st); }
+      const st = String(x.value ?? ''); return V(S(st), 's', st); };
     // a My Block call's inputs as made code ("count,code0,code1,..."), or null (then the call works them out itself, as before)
     const callArgs = b => { if (window.GW_FAST_CALLARGS === false) return null; const name = b.dataset.proc, G8 = window.GW8; if (!name || !G8 || !G8.customDefsAll) return null;
-      const all = G8.customDefsAll[name], d = G8.customDefs && G8.customDefs[name]; if (!all || all.length !== 1 || all[0] !== d || !d.params) return null; const k = d.params.length; if (k > 16) return null;
+      const all = G8.customDefsAll[name]; let d = G8.customDefs && G8.customDefs[name]; if (!all || !all.length) return null;
+      /* 3 Dec (Claude, owner's zombie game: Z1 and Z2 both have "move to player and calculate", so its inputs were worked out the slow way on
+         every call): when several sprites have a My Block with this name, the inputs follow the one this call's own sprite runs (the first
+         of its sprite in the file, like Scratch and GW's pickDef). The kept call (b.__gwFC) is still checked before every use. */
+      if (all.length !== 1 || all[0] !== d) { if (window.GW_FAST_CALLMANY === false) return null; const st = b.closest('.block-stack'), ow = st && st.dataset.owner;
+        d = ow == null ? null : all.find(x => x && x.definition && x.definition.parentElement && x.definition.parentElement.dataset.owner === ow) || null; }
+      if (!d || !d.params) return null; const k = d.params.length; if (k > 16) return null;
       const slots = [...b.querySelectorAll('.gw-input-slot[data-arg-index]')].filter(x => x.closest('.scratch-block') === b).sort((x, y) => x.dataset.argIndex - y.dataset.argIndex), xs = [];
       for (let i = 0; i < k; i++) { const sl = slots[i]; let x;
         if (!sl) x = V('""', 's', '');
         else { const nd = window.GW9.slotNode(sl), kind = sl.dataset.slotKind;
           if (!nd) x = kind === 'boolean' ? V('false', 'b') : V('""', 's', '');
-          else { try { x = ex(nd); } catch (e) { x = null; } if (x === null || (kind === 'boolean' && x.t !== 'b')) return null; }
+          else { const lb = LEAF.b; LEAF.b = b; try { x = ex(nd); } catch (e) { x = null; } finally { LEAF.b = lb; } if (x === null || (kind === 'boolean' && x.t !== 'b')) return null; } // 3 Dec: touching / x position of ... as one asked reporter, like menus
           K.checks.push([sl, sl.getAttribute('data-expr'), b]); }
         xs.push(x.c); }
       return [k, xs.map(c => ',' + c).join('')]; };
@@ -594,6 +615,16 @@
          sprite (same fence, pen line and redraw rule as the go-between). Typed numbers are kept while nobody types (okT). Off: window.GW_FAST_MOVE = false */
       { const MV = MOVES[t], vals = MV === undefined ? null : moveVals(b, MV);
         if (vals) { stats.madeBlocks++; return `if(okT){th.__gwLast=${e};rt.gx(th,${MV},${N_(vals[0])},${vals[1] ? N_(vals[1]) : '0'});${TICK}}else${old}`; } }
+      /* 3 Dec (Claude, speed, owner's zombie game): move / turn / point in direction / set rotation style / switch costume as made code: the
+         worked-out input goes straight to GW.__fastCmd (the same rules as the go-between: redraw when the sprite is shown, a move is fenced
+         and draws the pen line through rt.gx). Typed values and menus are kept while nobody types (okT). Off: window.GW_FAST_CMD2 = false */
+      if (C2[t] && GW.__fastCmd && window.GW_FAST_CMD2 !== false && !b.dataset.gw9MenuExpr) {
+        let code = null;
+        if (C2[t] === 1) { const v = oneVal(b); if (v !== null) code = t === 'move' ? `{const s=th.sprite;if(s){const p=rt.c2.move(s,${v.c});rt.gx(th,0,p[0],p[1]);}}`
+          : `{const s=th.sprite;if(s){if(s.visible!==false)G.__redraw=true;rt.c2.${t === 'point_direction' ? 'point' : 'turn'}(s,${v.c}${t === 'turn_ccw' ? ',-1' : t === 'turn_cw' ? ',1' : ''});}}`; }
+        else { const sl = [...b.querySelectorAll('.block-select')].filter(x => x.closest('.scratch-block') === b); if (sl.length === 1) code = `{const s=th.sprite;if(s){if(s.visible!==false)G.__redraw=true;rt.c2.${t === 'switch_costume' ? 'costume' : 'rot'}(s,${S(String(sl[0].value ?? ''))});}}`; }
+        if (code !== null) { stats.madeBlocks++; stats.madeCmd2 = (stats.madeCmd2 || 0) + 1; return `if(okT){th.__gwLast=${e};${code}${TICK}}else${old}`; }
+      }
       /* 1 Dec (Claude, speed, GTA ONLINE): pen blocks as made code: their worked-out inputs go straight to the same pen code (no search of the
          block and no helper object per block). Typed values and menus are kept while nobody types (okT). Off: window.GW_FAST_PEN = false */
       if (t === 'ext_cmd' && b.dataset.extId === 'pen' && PEN_OPS.has(b.dataset.opcode) && GW.__penFast && window.GW_FAST_PEN !== false) { const a = penArgs(b); if (a !== null) { stats.madeBlocks++; return `if(okT){th.__gwLast=${e};rt.pen(th,${S(b.dataset.opcode)},{${a}});${TICK}}else${old}`; } }

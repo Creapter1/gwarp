@@ -1,3 +1,3 @@
 status: free
-since: 2026-12-02 23:35 US Eastern
-by: lane A (released: admin PC v15.69.0w never pulls updates; website v15.70.22 = no Developer mode for regular users)
+since: 2026-12-03 18:30 US Eastern
+by: lane A (released: fonts, script order, extension inputs, faster made code; PC v15.69.0z)

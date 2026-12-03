@@ -37,6 +37,33 @@ window.GW_SAFE=(()=>{const BAD=new Set(['script','iframe','object','embed','link
   return root;}
  function html(str){const t=document.createElement('template');t.innerHTML=String(str??'');clean(t.content);return t.innerHTML;}
  return{clean,html};})();</script>
+<script id="gw-scratch-fonts">/* 3 Dec 2026 (Claude, owner: the menu of "The worst day" showed a plain serif font where TurboWarp shows its pixel font):
+   Scratch draws costume text with its own 7 fonts (Sans Serif, Serif, Handwriting, Marker, Curly, Pixel, Scratch). A picture made
+   from an SVG can't use the page's fonts, so, like Scratch, G-Warp puts the fonts a costume uses inside the SVG just before it is
+   drawn; the saved costume does not change. The fonts (lib/scratch-fonts.js, licences in lib/fonts-LICENSES.txt) load only when a
+   costume needs them; if the file is missing or takes over 4 s, costumes are drawn without them. Off: window.GW_SCRATCH_FONTS_ON = false */
+window.GW_FONTS = (() => {
+  const RE = /font-family\s*(?:=\s*["']|:\s*["']?)\s*(Sans Serif|Serif|Handwriting|Marker|Curly|Pixel|Scratch)(?=\s*["';,)>]|\s*$)/g;
+  const used = svg => { const out = new Set(); if (typeof svg === 'string' && svg.indexOf('font-family') >= 0) for (const m of svg.matchAll(RE)) out.add(m[1]); return out; };
+  let F = null, P = null;
+  const load = () => P || (P = new Promise(res => {
+    if (window.GW_SCRATCH_FONTS) return res(F = window.GW_SCRATCH_FONTS);
+    const s = document.createElement('script'); s.src = 'lib/scratch-fonts.js';
+    s.onload = () => { F = window.GW_SCRATCH_FONTS || null;
+      if (F && document.fonts && window.FontFace) for (const k in F) { try { document.fonts.add(new FontFace(k, 'url(' + F[k] + ')')); } catch (e) {} } // the costume editor draws SVG in the page itself
+      try { const c = window.GW_AI_REPORT && window.GW_AI_REPORT.data && window.GW_AI_REPORT.data.credits, t = 'Costume fonts (to draw text like Scratch): Noto Sans, Source Serif Pro, Handlee, Knewave, Griffy (SIL OFL 1.1), Grand9K Pixel by Grand Chaos Productions (CC BY-SA 3.0), the Scratch font by PizzaDude. See lib/fonts-LICENSES.txt'; if (Array.isArray(c) && c.indexOf(t) < 0) c.push(t); } catch (e) {}
+      res(F); };
+    s.onerror = () => res(null); document.head.appendChild(s); }));
+  const put = (svg, fams) => { const css = [...fams].filter(k => F[k]).map(k => '@font-face{font-family:"' + k + '";src:url(' + F[k] + ')}').join(''); if (!css) return svg;
+    const i = svg.search(/<svg[\s>]/), j = i < 0 ? -1 : svg.indexOf('>', i); if (j < 0 || svg[j - 1] === '/') return svg;
+    return svg.slice(0, j + 1) + '<defs><style>' + css + '</style></defs>' + svg.slice(j + 1); };
+  const on = () => window.GW_SCRATCH_FONTS_ON !== false;
+  return { used, load,
+    // the SVG text to draw, with the Scratch fonts it uses (waits for them at most 4 s)
+    svg: async svg => { if (!on()) return svg; const u = used(svg); if (!u.size) return svg; if (!F) await Promise.race([load(), new Promise(r => setTimeout(r, 4000))]); return F ? put(svg, u) : svg; },
+    // the same without waiting: only when the fonts are already here (else it starts loading them)
+    now: svg => { if (!on()) return svg; const u = used(svg); if (!u.size) return svg; if (!F) { load(); return svg; } return put(svg, u); } };
+})();</script>
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -11366,8 +11393,9 @@ nodes.push(el);cur=b.next;}return nodes;};
         }
         case 'distance_to': {
           const sp = spriteOf(thread, owner); if (!sp) return 0;
-          let tx = E.mouse?.x || 0, ty = E.mouse?.y || 0;
+          let tx, ty; // 3 Dec (speed): the mouse is read only for "distance to mouse-pointer" (with the camera on, each read made an object)
           if (node.target && node.target !== 'mouse-pointer') { const t = (window.GW?.spritesNamedExact ? window.GW.spritesNamedExact(node.target) : (E.sprites || [])).find(s => s !== sp && s.name === node.target); if (!t) return 0; tx = t.x; ty = t.y; }
+          else { tx = E.mouse?.x || 0; ty = E.mouse?.y || 0; }
           return Math.hypot((sp.x || 0) - tx, (sp.y || 0) - ty); /* v15.70.3: not rounded, like Scratch */
         }
         case 'op_round': return Math.round(num(g.evalNode(thread, node.args?.[0], 'value', owner)));
@@ -12892,7 +12920,8 @@ nodes.push(el);cur=b.next;}return nodes;};
   }
   async function lazyDraw(k) {
     const src = k.__gwLoad; if (!src) return; delete k.__gwLoad; if (k.svg !== src) return; // edited meanwhile: keep the edit
-    let im = null; { const u = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' })); im = await loadImg(u); URL.revokeObjectURL(u); } if (!im) im = await loadImg('data:image/svg+xml;base64,' + b64(new TextEncoder().encode(src)));
+    const sf = await window.GW_FONTS.svg(src); // 3 Dec: with the Scratch fonts its text uses
+    let im = null; { const u = URL.createObjectURL(new Blob([sf], { type: 'image/svg+xml' })); im = await loadImg(u); URL.revokeObjectURL(u); } if (!im) im = await loadImg('data:image/svg+xml;base64,' + b64(new TextEncoder().encode(sf)));
     if (!im || k.svg !== src) return; const cv = document.createElement('canvas'); cv.width = k.canvas.width; cv.height = k.canvas.height; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); k.canvas = cv; k.__gwHQ = null;
   }
   function bgDraw(list) {
@@ -12916,7 +12945,8 @@ nodes.push(el);cur=b.next;}return nodes;};
       const sz = lazy ? svgSize(svg) : null;
       if (sz) { const w = Math.max(1, Math.round(sz[0])), hgt = Math.max(1, Math.round(sz[1])), R = Math.max(0.25, Math.min(w * hgt > 1.5e6 ? 1 : 2, 4096 / Math.max(w, hgt))); cv.width = Math.ceil(w * R); cv.height = Math.ceil(hgt * R);
         const o = svgOrigin(svg); return { name: c.name, canvas: cv, rc: { x: (Number(c.rotationCenterX) || 0) - o[0], y: (Number(c.rotationCenterY) || 0) - o[1] }, res: R, natural: true, dataFormat: 'svg', svg, __gwLoad: svg }; } // drawn later (v15.22.0)
-      let im = null; { const u = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); im = await loadImg(u); URL.revokeObjectURL(u); } if (!im) im = await loadImg('data:image/svg+xml;base64,' + b64(new TextEncoder().encode(svg))); // v15.17.5: no base64 step
+      const sf = await window.GW_FONTS.svg(svg); // 3 Dec: with the Scratch fonts its text uses
+      let im = null; { const u = URL.createObjectURL(new Blob([sf], { type: 'image/svg+xml' })); im = await loadImg(u); URL.revokeObjectURL(u); } if (!im) im = await loadImg('data:image/svg+xml;base64,' + b64(new TextEncoder().encode(sf))); // v15.17.5: no base64 step
       const w = Math.max(1, im?.naturalWidth || 1), hgt = Math.max(1, im?.naturalHeight || 1), R = Math.max(0.25, Math.min(w * hgt > 1.5e6 ? 1 : 2, 4096 / Math.max(w, hgt)));
       cv.width = Math.ceil(w * R); cv.height = Math.ceil(hgt * R);
       if (im) cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); else warn.push(`Costume “${c.name}” SVG could not be drawn`);
@@ -13299,7 +13329,11 @@ nodes.push(el);cur=b.next;}return nodes;};
         const cms = Object.values(t.comments || {}).filter(c => c && typeof c.text === 'string'); // v15.50.9: comments count too, so none ends up off the left/top edge
         const xs = [...tops.map(([, b]) => Number(b.x) || 0), ...cms.map(c => Number(c.x) || 0)], ys = [...tops.map(([, b]) => Number(b.y) || 0), ...cms.map(c => Number(c.y) || 0)];
         const minX = Math.min(0, ...xs), minY = Math.min(0, ...ys);
-        tops.sort((a, b) => (Number(a[1].y) || 0) - (Number(b[1].y) || 0)).forEach(([id, b]) => {
+        /* 3 Dec 2026 (Claude, owner's zombie game): scripts keep the order they have in the project file, like Scratch. They used to be
+           sorted top to bottom, which changed which of two "define" blocks with the same name runs (Scratch runs the first one in the
+           file: the zombies' "weeee" block that aims them at the player; G-Warp ran an empty copy, so they never chased) and the order in
+           which a sprite's "when flag clicked" scripts start. Their places on the screen do not change. */
+        tops.forEach(([id, b]) => {
           const blocks = conv.chain(id); if (!blocks.length) return;
           const st = h('div', { class: 'block-stack' }); st.dataset.owner = String(idx);
           st.style.left = Math.round((Number(b.x) || 0) - minX + 40) + 'px'; st.style.top = Math.round((Number(b.y) || 0) - minY + 40) + 'px';
@@ -13578,7 +13612,7 @@ nodes.push(el);cur=b.next;}return nodes;};
             if (!c?.natural || !c.data || !s.costumes[j]) continue;
             const k = s.costumes[j];
             jobs.push(async () => {   // 2 Dec (Episode 6): the pictures are decoded 6 at a time (was one after another: 506 of them took 39 s)
-              const svgSrc = c.svgOnly && c.svg ? URL.createObjectURL(new Blob([c.svg], { type: 'image/svg+xml' })) : null; // v15.24.0: drawn from the SVG
+              const svgSrc = c.svgOnly && c.svg ? URL.createObjectURL(new Blob([await window.GW_FONTS.svg(c.svg)], { type: 'image/svg+xml' })) : null; // v15.24.0: drawn from the SVG
               const im = await new Promise(r => { const x = new Image(); x.onload = () => r(x); x.onerror = () => r(null); x.src = svgSrc || c.data; }); if (svgSrc) URL.revokeObjectURL(svgSrc); if (!im) return;
               const cv = document.createElement('canvas'); cv.width = c.w || im.naturalWidth; cv.height = c.h || im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
               Object.assign(k, { canvas: cv, natural: true, rc: c.rc, res: c.res || 1, dataFormat: c.dataFormat || null });
@@ -15560,6 +15594,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       return true;
     };
   })();
+  /* 3 Dec (Claude, speed, owner's zombie game: 150 zombies ran "move", "switch costume", "set rotation style", "point in direction" and
+     "turn" through every layer of the go-between, ~1 microsecond each, half a million times in 4 s): the same rules as FAST above, for the
+     made code (gw-fast.js). A value is read like the go-between reads its box: as text, then a number (not a number = 0). */
+  const fin0 = v => { if (typeof v === 'number') return v - v === 0 ? v || 0 : 0; const x = Number(String(v)); return x - x === 0 ? x : 0; };
+  GW.__fastCmd = {
+    move: (s, v) => { const n = fin0(v), r = (90 - s.direction) * DEG; return [s.x + Math.cos(r) * n, s.y + Math.sin(r) * n]; },
+    turn: (s, v, sg) => { const n = fin0(v); s.direction = wrapDir(sg < 0 ? s.direction - n : s.direction + n); },
+    point: (s, v) => { const x = Number(String(v).trim()); if (x === Infinity || x === -Infinity) return; s.direction = wrapDir(fin0(v)); },
+    rot: (s, v) => { s.rotationStyle = v || 'all around'; },
+    costume: (s, v) => { const i = pickIndex(s.costumes || [], s.activeCostume || 0, v, 'costume'); if (i >= 0) s.activeCostume = i; }
+  };
   const mainExtra = GW.extraBlock;
   GW.extraBlock = function (th, b) {
     const s = th.sprite; if (!s) return mainExtra.apply(this, arguments);
@@ -16905,8 +16950,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // inputs turned into reporter slots by the editor keep the name on the slot
     for (const it of C.s) { const n = window.GW9?.slotNode?.(it.sl); if (n) args[it.name] = window.GW9.evalNode(th, n, 'value', b); }
     const defs = def?.arguments || {};
-    Object.keys(defs).forEach(k => { if (!(k in args)) args[k] = defs[k]?.defaultValue ?? ''; });
-    Object.keys(defs).forEach(k => { const t = kind(defs[k]?.type); if (t === 'boolean' && typeof args[k] !== 'boolean') args[k] = Cast.toBoolean(args[k] === '' ? false : args[k]); });
+    /* 3 Dec 2026 (Claude, owner's zombie game): like Scratch and TurboWarp, a block gets only the inputs it has in the project. G-Warp
+       used to add the extension's default for a missing one: the game's "keep [DISTANCE] px away from clones" blocks were saved before
+       its own Clone ++ extension renamed that input to DIST, so in TurboWarp DIST is empty and the block does nothing, while G-Warp gave
+       it 30 and pushed every zombie apart (they spread out instead of chasing the player). */
+    Object.keys(defs).forEach(k => { const t = kind(defs[k]?.type); if (t === 'boolean' && (k in args) && typeof args[k] !== 'boolean') args[k] = Cast.toBoolean(args[k] === '' ? false : args[k]); });
     return args;
   }
   function makeUtil(th, b) {
@@ -16985,7 +17033,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (C && C.has(cacheKey)) { const e = C.get(cacheKey); if (e.done) { C.delete(cacheKey); return e.value; } throw RETRY; }
     const args = { ...(node.fields || {}) };
     Object.entries(node.args || {}).forEach(([k, n]) => { args[k] = n ? window.GW9.evalNode(th, n, 'value', owner) : ''; });
-    Object.entries(def.arguments || {}).forEach(([k, d]) => { if (!(k in args)) args[k] = d?.defaultValue ?? ''; if (kind(d?.type) === 'boolean' && typeof args[k] !== 'boolean') args[k] = Cast.toBoolean(args[k] === '' ? false : args[k]); });
+    Object.entries(def.arguments || {}).forEach(([k, d]) => { if ((k in args) && kind(d?.type) === 'boolean' && typeof args[k] !== 'boolean') args[k] = Cast.toBoolean(args[k] === '' ? false : args[k]); }); // 3 Dec: only the inputs the block has (see above)
     const util = th ? makeUtil(th, owner || node) : { target: targetOfSprite(E.sprites[E.activeSpriteIndex]), runtime, stackFrame: {}, yield() {}, startBranch() {}, startHats: startHats, ioQuery: () => undefined };
     let v = callBlock(rec, def, args, util);
     if (thenable(v)) {
@@ -18181,7 +18229,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       try { dispatchEvent(new CustomEvent('gwarp-costume-saved', { detail: { sprite: s?.name, costume: c.name, vector: true } })); } catch {}
     };
     im.onerror = () => console.warn('[vector save] the SVG could not be drawn');
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.GW_FONTS.now(text));
   }
 
   /* ---------- plug in (the Costume Studio and the Save button both use these) ---------- */
@@ -20033,7 +20081,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     const e = c.__gwHQ || (c.__gwHQ = { img: null, loading: false, failed: false, sizes: new Map() });
     if (e.failed) return null;
     if (!e.img) {
-      if (!e.loading) { e.loading = true; const im = new Image(); im.onload = () => { e.img = im; }; im.onerror = () => { e.failed = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(c.svg); }
+      if (!e.loading) { e.loading = true; const im = new Image(); im.onload = () => { e.img = im; }; im.onerror = () => { e.failed = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.GW_FONTS.now(c.svg)); }
       return null; // drawn normally until the vector picture is ready (a moment)
     }
     const w0 = c.canvas.width / base, h0 = c.canvas.height / base;
@@ -23226,7 +23274,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     for (const k of Object.keys(c)) { if (k === 'canvas' || k.startsWith('__')) continue; n[k] = plain(c[k]); }
     const src = c.canvas, cv = document.createElement('canvas'); cv.width = src?.width || 2; cv.height = src?.height || 2;
     if (c.__gwLoad) { // a vector costume that is not drawn yet (v15.22.0 lazy loading): draw the copy from its SVG
-      const u = URL.createObjectURL(new Blob([c.__gwLoad], { type: 'image/svg+xml' })); const im = await loadImg(u); URL.revokeObjectURL(u);
+      const u = URL.createObjectURL(new Blob([await window.GW_FONTS.svg(c.__gwLoad)], { type: 'image/svg+xml' })); const im = await loadImg(u); URL.revokeObjectURL(u);
       if (im) cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
     } else if (src) cv.getContext('2d').drawImage(src, 0, 0);
     n.canvas = cv; return n;

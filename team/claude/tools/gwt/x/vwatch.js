@@ -33,6 +33,9 @@ const tw = /tw_|\.tw\./.test(page) || /turbowarp/i.test(page);
     window.__ticks = 0; if (isTw) { const r = vm.runtime, s = r._step.bind(r); r._step = function () { __ticks++; return s(); }; try { scaffolding.start(); } catch (e) {} scaffolding.greenFlag(); return; }
     const g = GW.frameGate; GW.frameGate = function () { const ok = g.apply(this, arguments); if (ok) __ticks++; return ok; }; document.getElementById('greenFlagBtn').click();
   }, tw);
+  // the packager's "Click to start" screen and G-Warp's cloud question would dim the pictures: close them the way a player would
+  if (tw) await p.evaluate(() => document.getElementById('launch')?.setAttribute('hidden', ''));
+  else for (let i = 0; i < 10; i++) { const ok = await p.evaluate(() => { const d = document.getElementById('gw15CloudAsk'); const x = d && [...d.querySelectorAll('button')].find(y => /keep them on this computer/i.test(y.textContent)); if (x) x.click(); return !!x; }); if (ok) break; await p.waitForTimeout(200); }
   const box = await p.locator(tw ? 'canvas' : '#stageCanvas').first().boundingBox();
   const at = (x, y) => [box.x + x * box.width / 480, box.y + y * box.height / 360];
   const KEY = k => ({ space: ' ', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', shift: 'Shift', enter: 'Enter' }[k] || k);
@@ -52,7 +55,7 @@ const tw = /tw_|\.tw\./.test(page) || /turbowarp/i.test(page);
     return { ticks: __ticks, bd: E.backdrops?.[E.activeBackdrop]?.name, n: Object.fromEntries(Object.entries(by).map(([k, a]) => [k, a.length])),
       o: Object.fromEntries(Object.entries(by).map(([k, a]) => [k, [R(a[0].x), R(a[0].y), R(a[0].direction), a[0].costumes?.[a[0].activeCostume]?.name, a[0].visible ? 1 : 0, R(a[0].size)]])), vars };
   }, tw);
-  const tl = []; let tPrev = Date.now(), kPrev = 0;
+  const tl = []; let tPrev = Date.now(), kPrev = await p.evaluate(() => window.__ticks || 0); // ticks before the steps (the cloud question wait) do not count
   for (const raw of steps.split(/\s;\s/).map(s => s.trim()).filter(Boolean)) {
     const [cmd, a, c] = raw.split(/\s+/);
     if (cmd === 'wait') await p.waitForTimeout(+a);
