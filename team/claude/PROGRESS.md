@@ -232,3 +232,12 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
   tutorials (27 pages) full width with "On this page" on the right (site/wide.css, site/wide.js); footer full width.
   app.html untouched. Checked 28 pages at 1920 (no errors, no sideways scroll) and the landing page at 390-2560 px
   with the real Chakra Petch font. Gemini's 5 ideas are parked until the owner picks.
+
+## 3 Dec 2026 16:40 - owner: "all" of Gemini's five website ideas (lane A, Claude)
+- Website v15.70.23 (main 77ed8b2, backup-main-v15.70.22-wide kept): power switches (Code/Music/Art wires), Song maker
+  player (3 real songs from the app's Song maker via its own Download WAV, 30 s mp3 previews), safety labels explain
+  themselves, animation flipbook (G-Spark Poses/Blink costumes from the library), Bug Hunter ticker (GitHub issues with
+  label bug, security titles filtered out, sessionStorage cache 10 min). Browser checks: /tmp/web/play.js 14/14.
+- Bug found + fixed (app, website + PC v15.69.0y): "G-Spark Poses" costumes 2-4 empty (viewBox missed the sheet shift).
+- Full test list on the website build: same as v15.70.22 (only random/timing noise).
+- Owner: the "old project" = zombie + The worst day. Waiting for his speed-check reports from the PC.
