@@ -241,6 +241,87 @@ section:before{width:100%}
   .faq details{max-width:none}
 }
 </style>
+<style id="gw-play">
+/* 3 Dec 2026 (Claude, owner: "all" of Gemini's five ideas): power switches that light the wires across the page, a Song maker
+   player with real songs, safety labels that explain themselves, an animation flipbook, and the Bug Hunter board. */
+:root{--p-code:1;--p-music:1;--p-art:1}
+/* 1. power switches in the header and the wires they feed */
+.power{display:flex;gap:8px;margin-left:14px}
+.sw{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);font:600 13px/1 system-ui,sans-serif;cursor:pointer}
+.sw .knob{position:relative;width:26px;height:15px;border-radius:999px;background:#2a2a3a;transition:background .15s}
+.sw .knob:after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#8a8aa0;transition:transform .15s,background .15s}
+.sw[aria-checked=true]{color:var(--text);border-color:var(--c)}
+.sw[aria-checked=true] .knob{background:var(--c)}
+.sw[aria-checked=true] .knob:after{transform:translateX(11px);background:#fff;box-shadow:0 0 8px var(--c)}
+.sw:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.sw.code{--c:#8b5cf6}.sw.music{--c:#ef4444}.sw.art{--c:#4ade80}
+@media(max-width:700px){.power{margin-left:6px;gap:5px}.sw{padding:4px}.sw .lbl{display:none}}
+.strip{position:relative;margin:0 calc(-1 * clamp(16px,4.5vw,96px));height:14px;display:grid;align-content:center;gap:3px}
+.strip i{display:block;height:2px;background:repeating-linear-gradient(90deg,var(--wc) 0 12px,transparent 12px 20px) 0 0/40px 2px;opacity:.14;transition:opacity .3s}
+.strip i.code{--wc:#8b5cf6}.strip i.music{--wc:#ef4444}.strip i.art{--wc:#4ade80}
+html.pw-code .strip i.code,html.pw-music .strip i.music,html.pw-art .strip i.art{opacity:.95;box-shadow:0 0 10px var(--wc);animation:wire40 1s linear infinite}
+@keyframes wire40{to{background-position:40px 0}}
+.strip i.surge{background:linear-gradient(90deg,transparent 0,#fff 3%,var(--wc) 6%,transparent 9%) no-repeat -10% 0/100% 2px,repeating-linear-gradient(90deg,var(--wc) 0 12px,transparent 12px 20px) 0 0/40px 2px;animation:surge .9s ease-out 1}
+@keyframes surge{from{background-position:-10% 0,0 0}to{background-position:110% 0,0 0}}
+section:before{height:7px;opacity:1;animation:wire3 1.6s linear infinite;background:
+  repeating-linear-gradient(90deg,rgba(139,92,246,calc(.12 + var(--p-code)*.63)) 0 10px,transparent 10px 18px) 0 0/36px 1px repeat-x,
+  repeating-linear-gradient(90deg,rgba(239,68,68,calc(.12 + var(--p-music)*.63)) 0 10px,transparent 10px 18px) 0 3px/36px 1px repeat-x,
+  repeating-linear-gradient(90deg,rgba(74,222,128,calc(.12 + var(--p-art)*.63)) 0 10px,transparent 10px 18px) 0 6px/36px 1px repeat-x}
+@keyframes wire3{from{background-position:0 0,0 3px,0 6px}to{background-position:36px 0,36px 3px,36px 6px}}
+html.pw-none section:before{animation:none}
+.mate{transition:transform .2s,filter .3s,box-shadow .3s}
+html:not(.pw-code) .mate.spark,html:not(.pw-music) .mate.dj,html:not(.pw-art) .mate.graffy{filter:saturate(.25) brightness(.7);box-shadow:none}
+html.pw-none .zig path{animation:none;filter:none;opacity:.35}
+/* 2. the Song maker player */
+.deck{margin:16px 0 4px;padding:14px;border-radius:14px;background:linear-gradient(160deg,rgba(239,68,68,.16),rgba(20,20,32,.92));border:1px solid rgba(239,68,68,.45)}
+.tracks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.trk{padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font:600 14px/1.2 system-ui,sans-serif;cursor:pointer}
+.trk[aria-pressed=true]{color:#fff;border-color:#f87171;background:rgba(239,68,68,.25)}
+.trk:focus-visible,.pp:focus-visible,.lv:focus-visible,.clip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ply{display:flex;align-items:center;gap:12px}
+.pp{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:0;background:#ef4444;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 0 #991b1b}
+.pp svg{width:16px;height:16px;fill:currentColor}
+.pp .pz,.pp.on .pl{display:none}.pp.on .pz{display:block}
+.seek{flex:1;accent-color:#ef4444;min-width:0}
+.tm{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;min-width:84px;text-align:right}
+.deck .cred{margin:10px 0 0;font-size:13px;color:var(--muted)}
+/* 3. safety labels that explain themselves */
+.lv{border:0;cursor:help;font:700 13px/1.2 system-ui,sans-serif}
+.lv[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
+.why{margin:12px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--lc,#4ade80);background:rgba(255,255,255,.03);color:var(--text);min-height:4.2em}
+.why b{color:var(--lc,#4ade80)}
+/* 4. the animation flipbook */
+.anim{margin-top:clamp(28px,3vw,56px)}
+@media(min-width:1000px){.anim{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.clips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.clip{padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font:600 14px/1.2 system-ui,sans-serif;cursor:pointer}
+.clip[aria-pressed=true]{color:#fff;border-color:var(--violet);background:rgba(139,92,246,.25)}
+.book{padding:16px;border-radius:16px;border:1px solid rgba(139,92,246,.45);background:repeating-linear-gradient(0deg,rgba(139,92,246,.07) 0 1px,transparent 1px 26px),linear-gradient(180deg,#191928,#12121c);box-shadow:var(--glow-v)}
+.page{position:relative;height:clamp(220px,22vw,380px);border-radius:10px;background:#f4f2ff}
+.page img{position:absolute;inset:8% 10%;width:80%;height:84%;object-fit:contain}
+.feature .page img{border:0;border-radius:0;box-shadow:none}
+.page .ghost{opacity:.28;filter:hue-rotate(40deg) saturate(2)}
+.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.ctl .pp{background:var(--violet);box-shadow:0 3px 0 #5b3bb5}
+.ctl input[type=range]{flex:1;min-width:120px;accent-color:var(--violet)}
+.fno{color:var(--muted);font-size:14px;min-width:96px}
+.onion{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px;cursor:pointer}
+/* 5. the Bug Hunter board */
+.bugbar{position:relative;margin:22px calc(-1 * clamp(16px,4.5vw,96px)) 18px;padding:12px 0;border-block:1px solid var(--line);background:rgba(250,204,21,.05);overflow:hidden}
+.bugtrack{display:flex;gap:14px;width:max-content;animation:tick var(--dur,60s) linear infinite;padding-left:clamp(16px,4.5vw,96px)}
+.bugbar:hover .bugtrack,.bugbar:focus-within .bugtrack{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.bug{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:#15151f;color:var(--text);text-decoration:none;white-space:nowrap}
+.bug:hover{border-color:#facc15}
+.bug b{color:#facc15;font-family:"Chakra Petch",system-ui,sans-serif}
+.bug .st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
+.bug .st.open{background:rgba(250,204,21,.18);color:#fde047}.bug .st.fixed{background:rgba(74,222,128,.18);color:#86efac}
+.bug time{color:var(--muted);font-size:13px}
+.bugmsg{padding:0 clamp(16px,4.5vw,96px);color:var(--muted);margin:0}
+.bugfoot{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bugfoot p{margin:0;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.bugtrack{animation:none!important;flex-wrap:wrap;width:auto;padding-right:clamp(16px,4.5vw,96px)}.bugtrack [aria-hidden=true]{display:none}}
+</style>
 </head>
 <body>
 <div class="beta">G-Warp is in beta. Some things will break, and if you find something, <a href="docs/troubleshoot.html">tell me</a>.</div>
@@ -250,7 +331,13 @@ section:before{width:100%}
     <div class="links">
       <a href="#crew">Crew</a><a href="#about">About</a><a href="#try">Try it</a><a href="#stuff">What's in it</a><a href="#log">Devlog</a><a class="keep" href="docs/index.html">Docs</a>
     </div>
+    <div class="power" role="group" aria-label="Power switches">
+      <button type="button" class="sw code" role="switch" aria-checked="true" data-w="code" title="The coding wire (G-Spark)"><span class="knob"></span><span class="lbl">Code</span></button>
+      <button type="button" class="sw music" role="switch" aria-checked="true" data-w="music" title="The music wire (Grapher)"><span class="knob"></span><span class="lbl">Music</span></button>
+      <button type="button" class="sw art" role="switch" aria-checked="true" data-w="art" title="The art wire (Graffy)"><span class="knob"></span><span class="lbl">Art</span></button>
+    </div>
   </nav>
+  <div class="strip" aria-hidden="true"><i class="code"></i><i class="music"></i><i class="art"></i></div>
 
   <header class="hero">
     <div>
@@ -324,6 +411,20 @@ section:before{width:100%}
         <h3>A song maker for your game</h3>
         <p>Pick a genre, a mood and a theme, then press Generate. You get a full track (melody, bass, drums) split into parts you can switch on and off.</p>
         <p>Every part has an energy level: calm, happy, wild or fire. There's also a loop maker, instruments and a sound editor in the same tab.</p>
+        <div class="deck" aria-label="Songs made with the Song maker">
+          <div class="tracks" role="group" aria-label="Pick a song">
+            <button type="button" class="trk" aria-pressed="true" data-src="site/songs/trap.mp3">Trap, Dark, Gaming, 140 BPM</button>
+            <button type="button" class="trk" aria-pressed="false" data-src="site/songs/lofi.mp3">Lo-fi, Chill, Vlog, 80 BPM</button>
+            <button type="button" class="trk" aria-pressed="false" data-src="site/songs/rock.mp3">Rock, Hype, Sports, 124 BPM</button>
+          </div>
+          <div class="ply">
+            <button type="button" class="pp" aria-label="Play"><svg class="pl" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg><svg class="pz" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg></button>
+            <input class="seek" type="range" min="0" max="1000" value="0" aria-label="Song position">
+            <span class="tm">0:00 / 0:30</span>
+          </div>
+          <p class="cred">Made with G-Warp's Song maker, nothing changed afterwards. 30-second previews. Songs you make there are free to use.</p>
+          <audio preload="none"></audio>
+        </div>
       </div>
       <img src="site/songmaker.jpg" width="658" height="744" loading="lazy" alt="The Song maker with Trap, Dark and Gaming picked at 140 BPM">
     </div>
@@ -331,11 +432,33 @@ section:before{width:100%}
       <div class="txt">
         <h3>Extensions with safety labels</h3>
         <p>G-Warp's own extensions plus the TurboWarp and PenguinMod galleries, all credited to the people who made them. Before you add one, you can see what it can do:</p>
-        <div class="labels"><span class="lab s">Safe</span><span class="lab m">Moderate</span><span class="lab d">Dangerous</span></div>
-        <p style="margin-top:12px">Anything that could read personal info is always marked Dangerous and warns you first.</p>
+        <div class="labels" role="group" aria-label="Safety labels">
+          <button type="button" class="lab s lv" data-lv="s" aria-pressed="false">Safe</button><button type="button" class="lab m lv" data-lv="m" aria-pressed="false">Moderate</button><button type="button" class="lab d lv" data-lv="d" aria-pressed="false">Dangerous</button>
+        </div>
+        <p class="why" aria-live="polite">Point at a label, or tap it, to see what it means.</p>
       </div>
       <img src="site/extensions.jpg" width="1200" height="686" loading="lazy" alt="The extension library with G-Warp, TurboWarp and PenguinMod tabs">
     </div>
+    </div>
+    <div class="feature anim" id="anim">
+      <div class="txt">
+        <h3>An animation tab with a flipbook</h3>
+        <p>Draw a few costumes and the Animation tab plays them like a flipbook. Onion skin shows the frame before in see-through color, so the next drawing lines up. You can also add bones and pose them.</p>
+        <p>These are real costumes from G-Warp's sprite library. Drag the slider to flip through them, or press play.</p>
+        <div class="clips" role="group" aria-label="Pick a sprite">
+          <button type="button" class="clip" aria-pressed="true" data-clip="poses">G-Spark Poses</button>
+          <button type="button" class="clip" aria-pressed="false" data-clip="blink">G-Spark Blink</button>
+        </div>
+      </div>
+      <div class="book">
+        <div class="page"><img class="ghost" src="site/anim/poses-4.svg" alt=""><img class="cur" src="site/anim/poses-1.svg" alt="G-Spark, frame 1"></div>
+        <div class="ctl">
+          <button type="button" class="pp" aria-label="Play"><svg class="pl" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg><svg class="pz" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg></button>
+          <input type="range" min="1" max="4" value="1" aria-label="Frame">
+          <span class="fno">Frame 1 of 4</span>
+          <label class="onion"><input type="checkbox" checked> Onion skin</label>
+        </div>
+      </div>
     </div>
     <h3 style="font-size:24px;margin:56px 0 10px">Also in the box</h3>
     <ul class="more">
@@ -346,6 +469,15 @@ section:before{width:100%}
       <li><b>Bug Hunter:</b> break G-Warp and you get an achievement.</li>
       <li><b>Look like Scratch:</b> a setting, if you miss the classic look.</li>
     </ul>
+  </div>
+</section>
+
+<section id="bugs">
+  <div class="wrap">
+    <h2>Bug Hunter board</h2>
+    <p class="sub">Bug reports from G-Warp's GitHub, newest first. Breaking G-Warp earns you the Bug Hunter trophy in the app. Reporting it here gets it fixed.</p>
+    <div class="bugbar"><div class="bugtrack" id="bugTrack"></div><p class="bugmsg" id="bugMsg">Loading the latest reports from GitHub.</p></div>
+    <div class="bugfoot"><a class="btn go" href="https://github.com/Creapter1/gwarp/issues/new" target="_blank" rel="noopener">Report a bug</a><p id="bugCount"></p></div>
   </div>
 </section>
 
@@ -406,6 +538,77 @@ section:before{width:100%}
 </div>
 <div class="gwf-low"><p>G-Warp is not affiliated with Scratch, the Scratch Team, the Scratch Foundation, TurboWarp or PenguinMod. Scratch is a project of the Scratch Foundation.</p><p>Made by <a href="stats.html" style="color:inherit;text-decoration:none;cursor:text">Creapter</a> · Beta · 2026</p></div>
 </div></footer>
+<script>
+/* 3 Dec 2026 (Claude): the five interactive parts of this page. Each part does nothing if its markup is missing. */
+(() => {
+  const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+  const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // 1. power switches: each one feeds one coloured wire across the page
+  const root = document.documentElement, W = ['code', 'music', 'art'];
+  const saved = store.get('gw-site-power'), on = new Set(saved === null ? W : saved.split(',').filter(w => W.includes(w)));
+  const apply = () => { for (const w of W) { root.classList.toggle('pw-' + w, on.has(w)); root.style.setProperty('--p-' + w, on.has(w) ? 1 : 0); const b = $(`.sw[data-w="${w}"]`); if (b) b.setAttribute('aria-checked', on.has(w)); } root.classList.toggle('pw-none', !on.size); };
+  $$('.sw').forEach(b => b.addEventListener('click', () => { const w = b.dataset.w; on.has(w) ? on.delete(w) : on.add(w); apply(); store.set('gw-site-power', [...on].join(','));
+    const i = $('.strip i.' + w); if (i && on.has(w) && !matchMedia('(prefers-reduced-motion: reduce)').matches) { i.classList.remove('surge'); void i.offsetWidth; i.classList.add('surge'); setTimeout(() => i.classList.remove('surge'), 950); } }));
+  apply();
+
+  // 2. Song maker player
+  const deck = $('.deck');
+  if (deck) { const au = $('audio', deck), pp = $('.pp', deck), seek = $('.seek', deck), tm = $('.tm', deck); let cur = $('.trk[aria-pressed=true]', deck), drag = false;
+    const sync = () => { const d = au.duration || 30; if (!drag) seek.value = Math.round(au.currentTime / d * 1000); tm.textContent = fmt(au.currentTime) + ' / ' + fmt(d); };
+    const btn = p => { pp.classList.toggle('on', p); pp.setAttribute('aria-label', p ? 'Pause' : 'Play'); };
+    pp.addEventListener('click', () => { if (!au.src) au.src = cur.dataset.src; au.paused ? au.play().catch(() => {}) : au.pause(); });
+    au.addEventListener('play', () => btn(true)); au.addEventListener('pause', () => btn(false)); au.addEventListener('ended', () => btn(false));
+    au.addEventListener('timeupdate', sync); au.addEventListener('loadedmetadata', sync);
+    seek.addEventListener('input', () => { drag = true; if (au.duration) au.currentTime = seek.value / 1000 * au.duration; }); seek.addEventListener('change', () => { drag = false; });
+    $$('.trk', deck).forEach(b => b.addEventListener('click', () => { cur.setAttribute('aria-pressed', 'false'); cur = b; b.setAttribute('aria-pressed', 'true'); au.src = b.dataset.src; au.play().catch(() => {}); }));
+  }
+
+  // 3. safety labels explain themselves (the same words the app's extension library uses)
+  const WHY = { s: ['#4ade80', 'Safe', 'works by itself on your computer and doesn\'t read personal information. Example: Pen.'],
+    m: ['#facc15', 'Moderate', 'uses the internet: it sends or gets data through other websites or servers. Don\'t send personal information through it. Example: Fetch, which downloads from web links.'],
+    d: ['#ef4444', 'Dangerous', 'can read personal information, like your IP address or where you are. G-Warp warns you before it loads, and you use it at your own risk. Example: Geolocation.'] };
+  const why = $('.why');
+  if (why) $$('.lv').forEach(b => { const show = () => { const [c, n, t] = WHY[b.dataset.lv]; why.style.setProperty('--lc', c); why.replaceChildren(Object.assign(document.createElement('b'), { textContent: n + ': ' }), t); $$('.lv').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+    b.addEventListener('mouseenter', show); b.addEventListener('focus', show); b.addEventListener('click', show); });
+
+  // 4. animation flipbook (real costumes from G-Warp's sprite library)
+  const book = $('.book');
+  if (book) { const CL = { poses: { n: 4, ms: [500, 500, 500, 500] }, blink: { n: 3, ms: [1200, 110, 140] } }; let clip = 'poses', k = 1, timer = null;
+    const img = $('.cur', book), ghost = $('.ghost', book), rng = $('input[type=range]', book), fno = $('.fno', book), onion = $('.onion input', book), pp = $('.pp', book);
+    const show = () => { const n = CL[clip].n; img.src = `site/anim/${clip}-${k}.svg`; img.alt = `G-Spark, frame ${k}`; ghost.src = `site/anim/${clip}-${k === 1 ? n : k - 1}.svg`; ghost.hidden = !onion.checked; rng.max = n; rng.value = k; fno.textContent = `Frame ${k} of ${n}`; };
+    const stop = () => { clearTimeout(timer); timer = null; pp.classList.remove('on'); pp.setAttribute('aria-label', 'Play'); };
+    const step = () => { k = k % CL[clip].n + 1; show(); timer = setTimeout(step, CL[clip].ms[k - 1]); };
+    pp.addEventListener('click', () => { if (timer) return stop(); pp.classList.add('on'); pp.setAttribute('aria-label', 'Pause'); timer = setTimeout(step, CL[clip].ms[k - 1]); });
+    rng.addEventListener('input', () => { stop(); k = +rng.value; show(); }); onion.addEventListener('change', show);
+    $$('.clip').forEach(b => b.addEventListener('click', () => { stop(); $$('.clip').forEach(x => x.setAttribute('aria-pressed', x === b)); clip = b.dataset.clip; k = 1; show(); }));
+    show();
+  }
+
+  // 5. Bug Hunter board: real bug reports from GitHub only (nothing is made up; security reports are left out)
+  const track = $('#bugTrack'), msg = $('#bugMsg'), count = $('#bugCount');
+  if (track) { const URL = 'https://api.github.com/repos/Creapter1/gwarp/issues?state=all&labels=bug&per_page=30&sort=created&direction=desc', KEY = 'gw-site-bugs';
+    const ago = d => { const days = Math.floor((Date.now() - new Date(d)) / 864e5); return days < 1 ? 'today' : days === 1 ? '1 day ago' : days < 60 ? days + ' days ago' : Math.floor(days / 30) + ' months ago'; };
+    const item = (b, hide) => { const a = document.createElement('a'); a.className = 'bug'; a.href = b.u; a.target = '_blank'; a.rel = 'noopener'; if (hide) { a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; }
+      const fixed = b.s === 'closed' && b.r !== 'not_planned', st = Object.assign(document.createElement('span'), { className: 'st ' + (fixed ? 'fixed' : 'open'), textContent: fixed ? 'Fixed' : b.s === 'closed' ? 'Closed' : 'Open' });
+      a.append(Object.assign(document.createElement('b'), { textContent: '#' + b.n }), b.t, st, Object.assign(document.createElement('time'), { dateTime: b.c, textContent: ago(b.c) })); return a; };
+    const show = list => {
+      if (!list) { msg.textContent = 'GitHub didn\'t answer just now. The full list is on GitHub.'; return; }
+      if (!list.length) { msg.textContent = 'No bug reports yet. Found one? Be the first to report it.'; return; }
+      msg.remove(); list.forEach(b => track.append(item(b))); list.forEach(b => track.append(item(b, true)));
+      track.style.setProperty('--dur', Math.max(30, list.length * 7) + 's');
+      const open = list.filter(b => b.s === 'open').length, fixed = list.filter(b => b.s === 'closed' && b.r !== 'not_planned').length;
+      count.textContent = `${open} open, ${fixed} fixed.`; };
+    let c = null; try { c = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (c && Date.now() - c.t < 6e5) show(c.d);
+    else fetch(URL, { headers: { Accept: 'application/vnd.github+json' } }).then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(a => { const d = a.filter(i => !i.pull_request && !/xss|secur|vulnerab|exploit|inject|password|token/i.test(i.title)).map(i => ({ n: i.number, t: i.title, s: i.state, r: i.state_reason, c: i.created_at, u: i.html_url }));
+        try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), d })); } catch (e) {} show(d); })
+      .catch(() => show(null));
+  }
+})();
+</script>
 <script src="gw-stats.js" defer></script>
 </body>
 </html>
