@@ -78,7 +78,7 @@ R7 ~16:10  Final report to the owner: what changed today, measured results, what
 ## State after round 5 (14:55)
 - rel = v15.70.7, PC = v15.69.0g. Round 5 changed THREE files: app.html, gw-svg360.js, gw-bigmap.js (PC backups before-v15690g-*).
   From now on the patch is `git diff -- app.html gw-svg360.js gw-bigmap.js` and pc ships must compare/back up the .js files too.
-- Developer-mode features in headless: use /home/claude/gwt/shotdev.js (loads app.html?dev=1).
+- Developer-mode features in headless: use /home/claude/gwt/shotdev.js (opens app.html as the admin app: a window.gwApp stub; ?dev=1 no longer exists since 2 Dec).
 - Open: Spark Studio Mood menu (preview is always major). Logged in the to-do.
 
 ## State after the owner's 15:12 message (16:00)

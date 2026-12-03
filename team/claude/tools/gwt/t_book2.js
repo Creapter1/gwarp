@@ -1,7 +1,7 @@
 // Project Book: every block kind from the palette, edits, undo, and a self-test that a real difference IS reported
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-angle=swiftshader']});const p=await b.newPage({viewport:{width:1600,height:950}});p.on('dialog',d=>d.dismiss());const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,120)));
- await p.goto('file://'+(process.env.APP||'/home/claude/rel/app.html')+'?dev=1');await p.waitForTimeout(3000);let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('FAIL',n,JSON.stringify(x).slice(0,700))}};
+ await p.addInitScript(()=>{window.gwApp={}});/* admin app = Developer mode (2 Dec: ?dev=1 is gone) */await p.goto('file://'+(process.env.APP||'/home/claude/rel/app.html'));await p.waitForTimeout(3000);let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('FAIL',n,JSON.stringify(x).slice(0,700))}};
  // 1. every block in the palette, every category, as its own script (built the way a drag from the palette builds it)
  const cats=await p.evaluate(()=>[...document.querySelectorAll('#gwCategoryRail button.cat-btn')].map(b=>b.dataset.cat));const seen=new Set();let made=0;
  for(const c of cats){await p.click('#gwCategoryRail button.cat-btn[data-cat="'+c+'"]').catch(()=>{});await p.waitForTimeout(350);

@@ -279,7 +279,7 @@
 
   /* Developer mode only: a quiet check a few seconds after a project is opened or the code changed a lot, in the browser's free time.
      The result is kept in GW_BOOK.last. Only a failure is shown (console + one small message), so step 1a can be watched on real projects. */
-  const devOn = () => { try { const v = localStorage.getItem('gwarp-dev-mode'); const desk = !!(window.gwarpDesktop || window.electronAPI || /electron/i.test(navigator.userAgent)); return desk ? v !== 'off' : /[?&]dev=1\b/.test(location.search) && v !== 'off'; } catch (e) { return false; } };
+  const devOn = () => { try { return !!(window.GW_DEV_MODE && window.GW_DEV_MODE.isOn()); } catch (e) { return false; } }; // 2 Dec (owner): the app's Developer mode, admin app only
   let seenBlocks = -1, timer = 0, lastRun = 0, lastTouch = 0;
   ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(t => addEventListener(t, () => { lastTouch = performance.now(); }, { capture: true, passive: true }));
   const auto = () => {

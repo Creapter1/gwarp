@@ -13682,10 +13682,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
 
   /* ---------- 4. developer mode ---------- */
-  /* Claude 4 Nov (owner): Developer mode is ALWAYS OFF on the website (add ?dev=1 to the address to test), and ON by default
-     in the desktop app (the owner's own build) unless he turns it off in Settings. */
-  const isDesktop = /Electron/i.test(navigator.userAgent);
-  const isDev = () => { const v = store.get('gwarp-dev-mode'); if (!isDesktop) return /[?&]dev=1\b/.test(location.search) && v !== 'off'; return v !== 'off'; };
+  /* Claude 4 Nov (owner): Developer mode is ALWAYS OFF on the website, and ON by default in the desktop app (the owner's own
+     build) unless he turns it off in Settings.
+     Claude 2 Dec (owner): only the administrator has it. The admin app is the owner's private desktop build, the only one
+     with the desktop window bridge (window.gwApp); the website and a downloaded file never have it. Everyone else is a
+     regular user: no Developer mode switch and no ?dev=1. The admin app has no "Update G-Warp…" either: it IS the newest
+     version (updates go from it to the website, never back). */
+  const isAdmin = !!window.gwApp;
+  const isDev = () => isAdmin && store.get('gwarp-dev-mode') !== 'off';
   function applyDev() {
     const on = isDev(); document.body.classList.toggle('gw8-user-mode', !on); document.body.classList.toggle('gw8-dev-mode', on);
     const t = by('gw8DevToggle'); if (t) { t.setAttribute('aria-checked', String(on)); t.querySelector('.gw8-state').textContent = on ? 'On' : 'Off'; }
@@ -13740,9 +13744,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     window.addEventListener('gwarp-warpguard', e => { guard.setAttribute('aria-checked', String(e.detail.on)); guard.querySelector('.gw8-state').textContent = e.detail.on ? 'On' : 'Off'; toast(e.detail.on ? 'Anti-freeze is on' : 'Anti-freeze is off'); });
     menu.append(
       h('div', { class: 'extra-menu-section', id: 'gw8MenuApp', text: 'App' }),
-      act('gw8UpdateBtn', 'fa-cloud-arrow-up', 'Update G-Warp…', openUpdater),
-      guard,
-      dev,
+      ...(isAdmin ? [guard, dev] : [act('gw8UpdateBtn', 'fa-cloud-arrow-up', 'Update G-Warp…', openUpdater), guard]),
       act('gw8AboutBtn', 'fa-circle-info', 'About G-Warp', () => openAbout('about')),
       act('gw8AgreementBtn', 'fa-file-contract', 'User Agreement', () => openAbout('agreement')));
     applyDev();
