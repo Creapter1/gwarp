@@ -77,10 +77,6 @@ h2 .n{color:var(--wire)}
 .step h3 span{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--yellow);color:#1a1400;margin-right:8px;font-size:15px}
 .step p{margin:0;color:var(--muted)}
 code{background:var(--paper2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px;color:var(--text)}
-.then{display:grid;grid-template-columns:1.6fr 1fr;gap:28px;align-items:center;margin-top:30px}
-@media(max-width:800px){.then{grid-template-columns:1fr}}
-.then img{border-radius:10px;border:1px solid var(--line)}
-.then p{color:var(--muted);margin:8px 0 0}
 .feature{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center;margin-bottom:56px}
 .feature:last-of-type{margin-bottom:0}
 .feature.flip .txt{order:2}
@@ -163,7 +159,7 @@ h2:after{content:"";display:block;height:6px;width:64px;margin-top:10px;border-r
 .rules div:nth-child(2){border-top-color:var(--wire)}.rules div:nth-child(3){border-top-color:#facc15}
 .step h3 span{box-shadow:0 0 12px rgba(250,204,21,.6)}
 .note{background:linear-gradient(160deg,rgba(139,92,246,.16),rgba(20,20,37,.9));border:1px solid rgba(139,92,246,.45);border-left:6px solid var(--violet);box-shadow:var(--glow-v)}
-.feature img,.step img,.then img{border-radius:14px;border-color:rgba(139,92,246,.35);box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.feature img,.step img{border-radius:14px;border-color:rgba(139,92,246,.35);box-shadow:0 14px 30px rgba(0,0,0,.4)}
 .feature h3{background:linear-gradient(90deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
 .more li{border:1px solid var(--line);margin:0 0 10px;padding:12px 14px;background:rgba(255,255,255,.025)}
 .log li{border:1px solid var(--line);margin-bottom:10px;padding:14px 16px;background:rgba(255,255,255,.025)}
@@ -192,6 +188,59 @@ summary::marker{color:var(--wire)}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="site/footer.css">
+<style id="gw-wide">
+/* 3 Dec 2026 (Claude, owner: "the whole website is squeezed into the middle - use the screen from left to right"):
+   every band runs edge to edge, and on wide screens the content spreads into more columns instead of one 1080 px column.
+   Text keeps a readable line length. Phones and tablets keep the layout they had. */
+.wrap{max-width:none;padding:0 clamp(16px,4.5vw,96px)}
+section:before{width:100%}
+.hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(36px,5vw,110px);padding:clamp(36px,4vw,72px) 0 clamp(56px,6vw,110px)}
+.hero p.lead{max-width:30em;font-size:clamp(19px,1.25vw,23px)}
+.hero-title h1{font-size:clamp(46px,6.6vw,136px)}
+.hero-title img{width:clamp(56px,6.4vw,124px)}
+.shot{max-width:1280px;justify-self:center}
+.sub{max-width:46em}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+/* 4 steps in one row: the pictures share one shape */
+.step img{width:100%;aspect-ratio:688/374;object-fit:cover;object-position:left top}
+.step.go4 img{object-position:right center}
+@media(min-width:801px) and (max-width:1199px){.steps{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1200px){.steps{grid-template-columns:repeat(4,1fr);gap:clamp(18px,1.6vw,32px)}}
+/* the crew lie down on wide screens: picture left, words right */
+@media(min-width:1400px){
+  .crew{gap:clamp(20px,2vw,40px)}
+  .mate{display:grid;grid-template-columns:clamp(150px,10vw,210px) 1fr;column-gap:24px;align-items:center;text-align:left;padding:26px 28px}
+  .mate .pic{grid-column:1;grid-row:1 / span 3;height:auto}
+  .mate .pic img{max-height:170px}
+  .mate h3,.mate .role,.mate p{grid-column:2}
+  .mate h3{margin:0 0 4px;align-self:end}
+  .mate .role{justify-self:start;margin-bottom:6px}
+  .mate p{align-self:start}
+}
+/* the story in two columns beside the "Good to know" card */
+@media(min-width:1400px){
+  .story{grid-template-columns:minmax(0,2.3fr) minmax(300px,1fr);gap:clamp(40px,4vw,90px)}
+  .story>div:first-child{columns:2;column-gap:clamp(32px,3vw,64px)}
+  .story>div:first-child h2{display:block;column-span:all;margin-bottom:24px}
+  .story p{max-width:none;break-inside:avoid}
+}
+/* the two big features side by side, the small ones in three columns */
+@media(min-width:1200px){
+  .feats{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,3vw,64px);align-items:start}
+  .feats .feature{grid-template-columns:1fr;gap:18px;margin:0;align-items:start}
+  .feats .feature.flip .txt{order:0}
+  .feats .feature img{width:100%;height:clamp(320px,27vw,560px);object-fit:cover;object-position:top center}
+  .more{columns:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:0 20px}
+}
+/* devlog and questions spread out */
+@media(min-width:1000px){
+  .log{max-width:none;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .log li{grid-template-columns:1fr;gap:8px;margin:0}
+  .log .v{justify-self:start}
+  .faq{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}
+  .faq details{max-width:none}
+}
+</style>
 </head>
 <body>
 <div class="beta">G-Warp is in beta. Some things will break, and if you find something, <a href="docs/troubleshoot.html">tell me</a>.</div>
@@ -260,10 +309,7 @@ summary::marker{color:var(--wire)}
       <div class="step"><img src="site/step1.jpg" width="688" height="374" loading="lazy" alt="A when flag clicked block in the code area"><h3><span>1</span>Start with an event</h3><p>Drag <code>when flag clicked</code> into the code area.</p></div>
       <div class="step"><img src="site/step2.jpg" width="688" height="374" loading="lazy" alt="A forever block snapped under the event"><h3><span>2</span>Add a loop</h3><p>Snap <code>forever</code> under it. Everything inside keeps repeating.</p></div>
       <div class="step"><img src="site/step3.jpg" width="688" height="374" loading="lazy" alt="Move and turn blocks inside forever, with a green electric wire"><h3><span>3</span>Make it move</h3><p>Put <code>move 10 steps</code> and <code>turn 15 degrees</code> inside. See the wire? That's the electricity.</p></div>
-    </div>
-    <div class="then">
-      <img src="site/step4.jpg" width="1104" height="464" loading="lazy" alt="The script running and G-Spark spinning on the stage">
-      <div><h3>Press Start</h3><p>G-Spark spins around the stage. Change the numbers while it runs and watch what happens.</p></div>
+      <div class="step go4"><img src="site/step4.jpg" width="1104" height="464" loading="lazy" alt="The script running and G-Spark spinning on the stage"><h3><span>4</span>Press Start</h3><p>G-Spark spins around the stage. Change the numbers while it runs and watch what happens.</p></div>
     </div>
   </div>
 </section>
@@ -272,6 +318,7 @@ summary::marker{color:var(--wire)}
   <div class="wrap">
     <h2>What's in it</h2>
     <p class="sub">The normal Scratch stuff is all there. These are the parts I'm proudest of.</p>
+    <div class="feats">
     <div class="feature">
       <div class="txt">
         <h3>A song maker for your game</h3>
@@ -288,6 +335,7 @@ summary::marker{color:var(--wire)}
         <p style="margin-top:12px">Anything that could read personal info is always marked Dangerous and warns you first.</p>
       </div>
       <img src="site/extensions.jpg" width="1200" height="686" loading="lazy" alt="The extension library with G-Warp, TurboWarp and PenguinMod tabs">
+    </div>
     </div>
     <h3 style="font-size:24px;margin:56px 0 10px">Also in the box</h3>
     <ul class="more">
@@ -327,11 +375,13 @@ summary::marker{color:var(--wire)}
 <section>
   <div class="wrap">
     <h2>Questions</h2>
+    <div class="faq">
     <details><summary>Is it really free?</summary><p>Yes. It's open source under the MIT licence. The code is on <a href="https://github.com/Creapter1/gwarp">GitHub</a>.</p></details>
     <details><summary>Will my Scratch project work?</summary><p>Most normal projects should. It's still a beta, so keep a copy of your file and test it. <a href="docs/scratch.html">Compatibility notes</a></p></details>
     <details><summary>Where are my projects saved?</summary><p>On your computer, wherever your browser saves downloads. There's no cloud and no account.</p></details>
     <details><summary>Does it work on phones?</summary><p>Not yet. It's made for a computer with a mouse and keyboard.</p></details>
     <details><summary>I found a bug. Now what?</summary><p>Nice, that's how it gets better. Write down what you did, what you expected and what happened instead. <a href="docs/troubleshoot.html">How to report it</a></p></details>
+    </div>
   </div>
 </section>
 
