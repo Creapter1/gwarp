@@ -4724,7 +4724,7 @@ IMPORTANT:
                 case 'hide_var': Engine.variableVisible[sel]=false;GW.refreshVariableMonitors();return;
                 case 'list_add': GW.list(sel).push(text(0));GW.refreshListMonitors();return;
                 case 'list_delete': {const a=GW.list(sel),i=GW.toListIndex(text(0),a.length,true);if(i==='ALL')a.length=0;else if(i)a.splice(i-1,1);GW.refreshListMonitors();return;}
-                case 'list_insert': {const a=GW.list(sel),i=GW.toListIndex(text(1),a.length+1,false);if(i&&i<=200000)a.splice(i-1,0,text(0));GW.refreshListMonitors();return;}
+                case 'list_insert': {const a=GW.list(sel),i=GW.toListIndex(text(1),a.length+1,false);if(i&&i<=(window.GW?.miscLimitsOff?.()?Infinity:200000))a.splice(i-1,0,text(0));GW.refreshListMonitors();return;}
                 case 'list_replace': {const a=GW.list(sel),i=GW.toListIndex(text(0),a.length,false);if(i)a[i-1]=text(1);GW.refreshListMonitors();return;}
                 case 'list_clear': GW.lists[sel]=[];GW.refreshListMonitors();return;
                 case 'list_show': Engine.listVisible[sel]=true;GW.ensureMonitor('list',sel);GW.refreshListMonitors();return;
@@ -6789,7 +6789,11 @@ nodes.push(el);cur=b.next;}return nodes;};
 
   function tickBehaviors(){
     if(!Engine.isRunning || Engine.isPaused)return;const sys=ensureBehaviorSystem();
-    for(const sprite of Engine.sprites.filter(s=>!s.isClone)){
+    /* Episode 5.3 (Claude, owner's game "The worst day"): every imported sprite has an EMPTY behavior list, and this loop still checked
+       pixel touching between every pair of sprites every frame (52 sprites = 2,652 checks a frame) for behaviors that do not exist.
+       Sprites without behaviors are skipped now (nothing could start for them); no behaviors anywhere = nothing to do. */
+    if(!(sys.sceneAttachments&&sys.sceneAttachments.length)&&!Engine.sprites.some(s=>!s.isClone&&s.behaviors&&s.behaviors.length))return;
+    for(const sprite of Engine.sprites.filter(s=>!s.isClone&&s.behaviors&&s.behaviors.length)){
       for(const att of (sprite.behaviors||[])){const def=sys.definitions[att.behaviorId];if(!def)continue;const key=`${sprite.name}|${def.id}|updated|`;if(!hasActiveBehaviorThread(sprite,def.id,'updated')){const t=startBehaviorThread(sprite,def,'updated');markBehaviorThread(t,key);}}
       for(const other of Engine.sprites.filter(s=>s!==sprite&&!s.isClone)){if(!sprite.behaviors)continue;const dx=(sprite.x||0)-(other.x||0),dy=(sprite.y||0)-(other.y||0),r=28*((Number(sprite.size)||100)/100+(Number(other.size)||100)/100)/2;const coll=window.GW?.spritesTouch?GW.spritesTouch(sprite,other):(dx*dx+dy*dy)<=r*r;for(const att of sprite.behaviors){const def=sys.definitions[att.behaviorId];if(!def)continue;const pair=`${sprite.name}|${def.id}|collisionActor|${other.name}`;const targetRule=def.collisionTarget||'any';const targetMatch=targetRule==='any'||targetRule===other.name||targetRule===`group:${other.collisionGroup||'Actors'}`;if(coll&&targetMatch){if(!sys.collisionPairs.has(pair)){const t=startBehaviorThread(sprite,def,'collisionActor',{target:other});markBehaviorThread(t,pair);sys.collisionPairs.add(pair);}}else sys.collisionPairs.delete(pair);}}
       if(sprite.behaviors){const tileHits=spriteTileCollision(sprite,['solid','slope','sensor']);for(const att of sprite.behaviors){const def=sys.definitions[att.behaviorId];if(!def)continue;const tileKey=`${sprite.name}|${def.id}|collisionTile|`;if(tileHits.length){if(!sys.collisionPairs.has(tileKey)){sys.collisionPairs.add(tileKey);const t=startBehaviorThread(sprite,def,'collisionTile',{tile:tileHits[0]});markBehaviorThread(t,tileKey);}}else sys.collisionPairs.delete(tileKey);}}
@@ -13138,8 +13142,9 @@ nodes.push(el);cur=b.next;}return nodes;};
       }
       if (op === 'motion_goto' || op === 'motion_glideto') {
         const to = menuVal(b, 'TO'), secs = op === 'motion_glideto' ? [input(b, 'SECS')] : [];
-        if (op === 'motion_goto') { const gt = blk('goto_target'); if (gt) { setSelect(gt.querySelector('.block-select'), to || 'random position'); return { el: gt }; } }
-        if (op === 'motion_glideto') { const gg = blk('glide_target'); if (gg) { setSelect(gg.querySelector('.block-select'), to || 'random position'); fillInputs(gg, secs); return { el: gg }; } } // Claude 2 Nov: its own block now
+        const tr = b.fields?.TO ? null : input(b, 'TO'), tmx = tr?.node ? JSON.stringify([{ i: 0, node: tr.node }]) : ''; // 2 Dec (Claude, found with a test against real Scratch): a reporter in the menu ("go to (join "B" "")") was dropped and the block went to a random position
+        if (op === 'motion_goto') { const gt = blk('goto_target'); if (gt) { setSelect(gt.querySelector('.block-select'), to || 'random position'); if (tmx) gt.dataset.gw9MenuExpr = tmx; return { el: gt }; } }
+        if (op === 'motion_glideto') { const gg = blk('glide_target'); if (gg) { setSelect(gg.querySelector('.block-select'), to || 'random position'); fillInputs(gg, secs); if (tmx) gg.dataset.gw9MenuExpr = tmx; return { el: gg }; } } // Claude 2 Nov: its own block now
         if (to === 'random position' && op === 'motion_goto') return { el: blk('goto_random') };
         const xy = to === 'random position' ? [{ node: { type: 'op_random', args: [lit(-240), lit(240)] } }, { node: { type: 'op_random', args: [lit(-180), lit(180)] } }]
           : to === 'mouse-pointer' ? [{ node: { type: 'mouse_x' } }, { node: { type: 'mouse_y' } }]
@@ -14429,7 +14434,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const menuIn = (opcode, field, value) => { const sh = menuShadow(opcode, field, value, k); let mx = null; try { mx = JSON.parse(b.dataset.gw9MenuExpr || 'null'); } catch {} const e = Array.isArray(mx) ? mx.find(x => x && x.i === 0 && x.node) : null; if (!e) return sh; const v = inputFromNode(e.node, field, k, false); return v && v[0] === 3 ? [3, v[1], sh[1]] : sh; };
       if (t === 'point_towards') return done('motion_pointtowards', { TOWARDS: menuIn('motion_pointtowards_menu', 'TOWARDS', MAP_SPRITE(sel(b) || 'mouse-pointer')) });
       if (t === 'goto_random') return done('motion_goto', { TO: menuShadow('motion_goto_menu', 'TO', '_random_', k) });
-      if (t === 'glide_target') { const v = sel(b) || 'random position'; return done('motion_glideto', { ...valueInputs(b, ['SECS'], k), TO: menuShadow('motion_glideto_menu', 'TO', v === 'random position' ? '_random_' : MAP_SPRITE(v), k) }); } // Claude 2 Nov
+      if (t === 'glide_target') { const v = sel(b) || 'random position'; return done('motion_glideto', { ...valueInputs(b, ['SECS'], k), TO: menuIn('motion_glideto_menu', 'TO', v === 'random position' ? '_random_' : MAP_SPRITE(v)) }); } // Claude 2 Nov; 2 Dec: a reporter in its menu is saved too
       if (t === 'switch_costume') return done('looks_switchcostumeto', { COSTUME: menuIn('looks_costume', 'COSTUME', sel(b)) });
       if (t === 'set_backdrop') return done('looks_switchbackdropto', { BACKDROP: menuIn('looks_backdrops', 'BACKDROP', sel(b)) });
       if (t === 'set_backdrop_wait') return done('looks_switchbackdroptoandwait', { BACKDROP: menuIn('looks_backdrops', 'BACKDROP', sel(b)) });
@@ -14952,6 +14957,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const val = (b, i) => { const v = String(ownInputs(b)[i]?.value ?? ''); if (v.trim() === '') return v; try { return String(GW.resolve ? GW.resolve(v) : v); } catch { return v; } };
   const num = (b, i) => { const n = Number(val(b, i)); return Number.isFinite(n) ? n : 0; };
   const sels = b => (GW.ownParts ? GW.ownParts(b).selects : [...b.querySelectorAll('.block-select')].filter(x => x.closest('.scratch-block') === b)).map(x => x.value);
+  const goTo = v => (!v || v === '_random_' ? 'random position' : v === '_mouse_' ? 'mouse-pointer' : v); // 2 Dec: what a reporter in the menu gives (Scratch's own names)
   const baseExtra = GW.extraBlock;
   GW.extraBlock = function (th, b) {
     const s = th.sprite, t = b.dataset.type, c = GW.camera;
@@ -14963,8 +14969,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       case 'snd_set_effect': case 'snd_change_effect': { const k = String(sels(b)[0] || 'pitch').toLowerCase().startsWith('pan') ? 'pan' : 'pitch'; s.soundFx = s.soundFx || {}; let v = (t === 'snd_change_effect' ? (Number(s.soundFx[k]) || 0) : 0) + num(b, 0); if (k === 'pan') v = Math.max(-100, Math.min(100, v)); else v = Math.max(-360, Math.min(360, v)); s.soundFx[k] = v; playing.forEach(p => { if (p.sprite === s && p.src) { try { p.src.playbackRate.value = rateOf(s); } catch {} } }); return true; }
       case 'snd_clear_effects': s.soundFx = {}; return true;
       case 'set_backdrop_wait': { const name = sels(b)[0], i = (E.backdrops || []).findIndex(x => x.name === name); if (i < 0) return true; const before = E.threads.length; E.activeBackdrop = i; try { GW.triggerBackdrop(E.backdrops[i].name); } catch (err) {} const mine = E.threads.slice(before); th.waitBroadcast = () => mine.every(t => t.finished); try { GW.refreshStage?.(); } catch (err) {} return true; } // Claude 2 Nov: waits for the 'when backdrop switches to' scripts
-      case 'glide_target': { const to = sels(b)[0] || 'random position', secs = Math.max(0.01, num(b, 0)); let tx = s.x, ty = s.y; if (to === 'random position') { tx = Math.round(Math.random() * 480 - 240); ty = Math.round(Math.random() * 360 - 180); } else if (to === 'mouse-pointer') { tx = Math.round(E.mouse?.x || 0); ty = Math.round(E.mouse?.y || 0); } else { const o = findSprite(to, s); if (o) { tx = o.x; ty = o.y; } } th.motionTween = { start: performance.now(), dur: secs * 1000, sx: s.x, sy: s.y, tx, ty }; th.waitUntil = performance.now() + secs * 1000; return true; }
-      case 'goto_target': { const to = sels(b)[0] || 'random position'; if (to === 'random position') { s.x = Math.round(Math.random() * 480 - 240); s.y = Math.round(Math.random() * 360 - 180); } else if (to === 'mouse-pointer') { s.x = Math.round(E.mouse?.x || 0); s.y = Math.round(E.mouse?.y || 0); } else { const o = findSprite(to, s); if (o) { s.x = o.x; s.y = o.y; } } return true; }
+      case 'glide_target': { const to = goTo(sels(b)[0]), secs = Math.max(0.01, num(b, 0)); let tx = s.x, ty = s.y; if (to === 'random position') { tx = Math.round(Math.random() * 480 - 240); ty = Math.round(Math.random() * 360 - 180); } else if (to === 'mouse-pointer') { tx = Math.round(E.mouse?.x || 0); ty = Math.round(E.mouse?.y || 0); } else { const o = findSprite(to, s); if (o) { tx = o.x; ty = o.y; } } th.motionTween = { start: performance.now(), dur: secs * 1000, sx: s.x, sy: s.y, tx, ty }; th.waitUntil = performance.now() + secs * 1000; return true; }
+      case 'goto_target': { const to = goTo(sels(b)[0]); if (to === 'random position') { s.x = Math.round(Math.random() * 480 - 240); s.y = Math.round(Math.random() * 360 - 180); } else if (to === 'mouse-pointer') { s.x = Math.round(E.mouse?.x || 0); s.y = Math.round(E.mouse?.y || 0); } else { const o = findSprite(to, s); if (o) { s.x = o.x; s.y = o.y; } } return true; }
       case 'cam_set_xy': c.x = num(b, 0); c.y = num(b, 1); return true;
       case 'cam_set_x': c.x = num(b, 0); return true; case 'cam_set_y': c.y = num(b, 0); return true;
       case 'cam_change_x': c.x += num(b, 0); return true; case 'cam_change_y': c.y += num(b, 0); return true;
@@ -15379,7 +15385,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function applyMenuExpr(th, b) {
     let mx = b.__gw9mx; if (!mx || mx.raw !== b.dataset.gw9MenuExpr) { try { mx = b.__gw9mx = { raw: b.dataset.gw9MenuExpr, list: JSON.parse(b.dataset.gw9MenuExpr) }; } catch { return; } }
     let own = mx.own; if (!own || own.some(x => !x.isConnected)) own = mx.own = [...b.querySelectorAll('.block-select')].filter(x => x.closest('.scratch-block') === b); // v15.46.0: look the menus up once, not every time the block runs
-    mx.list.forEach(({ i, node }) => { let v = ''; try { v = window.GW9.evalNode(th, node, 'value', b); } catch {} const sel = own[i]; if (!sel) return; const sv = String(v ?? ''); if (!sel.__gwVals) sel.__gwVals = new Set([...sel.options].map(o => o.value)); if (!sel.__gwVals.has(sv)) { if (!sel.__gwDyn || !sel.__gwDyn.isConnected) { sel.__gwDyn = new Option(sv, sv); sel.appendChild(sel.__gwDyn); } if (sel.__gwDyn.value !== sv) { sel.__gwDyn.value = sv; sel.__gwDyn.label = sv; /* v15.47.1: label, not text - changing the text was a code-area change every frame (caches thrown away, undo snapshots of 130 ms) */ } } if (sel.__gwLast !== sv) { sel.__gwLast = sv; sel.value = sv; } }); // v15.46.0: one reusable option for computed values (the menu used to grow by one option per new value, slowing every run)
+    let pre = null; if (th && th.__gwPMb === b) { th.__gwPMb = null; if (th.__gwPM && th.__gwPM.length === mx.list.length) pre = th.__gwPM; } // 2 Dec (speed): the values the made code already worked out (gw-fast.js rt.pm)
+    mx.list.forEach(({ i, node }, k) => { let v = ''; if (pre) v = pre[k]; else try { v = window.GW9.evalNode(th, node, 'value', b); } catch {} const sel = own[i]; if (!sel) return; const sv = String(v ?? ''); if (!sel.__gwVals) sel.__gwVals = new Set([...sel.options].map(o => o.value)); if (!sel.__gwVals.has(sv)) { if (!sel.__gwDyn || !sel.__gwDyn.isConnected) { sel.__gwDyn = new Option(sv, sv); sel.appendChild(sel.__gwDyn); } if (sel.__gwDyn.value !== sv) { sel.__gwDyn.value = sv; sel.__gwDyn.label = sv; /* v15.47.1: label, not text - changing the text was a code-area change every frame (caches thrown away, undo snapshots of 130 ms) */ } } if (sel.__gwLast !== sv) { sel.__gwLast = sv; sel.value = sv; } }); // v15.46.0: one reusable option for computed values (the menu used to grow by one option per new value, slowing every run)
   }
   function pickIndex(list, cur, v, word) {
     const n = list.length; if (!n) return -1; const str = String(v ?? '');
@@ -15509,7 +15516,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (t === 'list_add') a.push(text(0));
       else if (t === 'list_replace') { const i = GW.toListIndex(text(0), a.length, false); if (i) a[i - 1] = text(1); }
       else if (t === 'list_delete') { const i = GW.toListIndex(text(0), a.length, true); if (i === 'ALL') a.length = 0; else if (i) a.splice(i - 1, 1); }
-      else { const i = GW.toListIndex(text(1), a.length + 1, false); if (i && i <= 200000) a.splice(i - 1, 0, text(0)); }
+      else { const i = GW.toListIndex(text(1), a.length + 1, false); if (i && i <= (GW.miscLimitsOff?.() ? Infinity : 200000)) a.splice(i - 1, 0, text(0)); }
       GW.refreshListMonitors();
       return true;
     };
@@ -16172,7 +16179,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (GW.__v1591Blocks) return; GW.__v1591Blocks = true;
     const inner = GW.extraBlock;
     GW.extraBlock = function (th, b) {
-      const t = b?.dataset?.type;
+      const t = b ? (b.__gwT || (b.__gwT = b.dataset.type || '')) : undefined;
       if (PHYS.has(t)) { try { return physBlock(th, b, t); } catch (e) { window.GW_HEALTH?.blockError?.(th, b, e); return true; } }
       if (t === 'cam_set_col') { GW.camera.bg = val(b, 0) || '#ffffff'; return true; }
       if (t === 'angle_costume') { if (th.sprite) switchToClosestAngle(th.sprite, val(b, 0), num(b, 1), val(b, 2)); return true; }
@@ -16288,7 +16295,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const fb = fill(PB, l, r, bo, t); if (!fb) return false;
     const P1 = fb < fa ? PB : PA, P2 = P1 === PA ? PB : PA; // look at the emptier one first: most points stop there
     const step = Math.max(1, Math.sqrt(((r - l) * (t - bo)) / 900));
-    for (let y = bo + step / 2; y <= t; y += step) for (let x = l + step / 2; x <= r; x += step) if (has(P1, x, y) && has(P2, x, y)) return true;
+    if (window.GW_TOUCH_LOOP === false) { for (let y = bo + step / 2; y <= t; y += step) for (let x = l + step / 2; x <= r; x += step) if (has(P1, x, y) && has(P2, x, y)) return true; return false; }
+    /* 2 Dec (Claude, speed, owner's zombie game): the same points and the same sums as has(), with each sprite's numbers read once per
+       test (has() read them, and the canvas size from the page, for every point). Off: window.GW_TOUCH_LOOP = false */
+    const A1 = P1.A || (P1.A = alphaOf(P1.c.canvas)), A2 = P2.A || (P2.A = alphaOf(P2.c.canvas)), a1 = A1.a, a2 = A2.a, aw1 = A1.w, aw2 = A2.w;
+    const sx1 = P1.s.x, sy1 = P1.s.y, q1 = P1.sc, cs1 = P1.cs, sn1 = P1.sn, f1 = P1.f, bx1 = P1.b.x0, by1 = P1.b.y0, kx1 = P1.kx, ky1 = P1.ky, w1 = P1.c.canvas.width, h1 = P1.c.canvas.height;
+    const sx2 = P2.s.x, sy2 = P2.s.y, q2 = P2.sc, cs2 = P2.cs, sn2 = P2.sn, f2 = P2.f, bx2 = P2.b.x0, by2 = P2.b.y0, kx2 = P2.kx, ky2 = P2.ky, w2 = P2.c.canvas.width, h2 = P2.c.canvas.height;
+    for (let y = bo + step / 2; y <= t; y += step) for (let x = l + step / 2; x <= r; x += step) {
+      let dx = (x - sx1) / q1, dy = (sy1 - y) / q1; let rx = dx * cs1 + dy * sn1, ry = -dx * sn1 + dy * cs1; dx = rx * f1; dy = ry;
+      let px = Math.floor((dx - bx1) * kx1), py = Math.floor((dy - by1) * ky1);
+      if (px < 0 || py < 0 || px >= w1 || py >= h1 || (a1 && !(a1[py * aw1 + px] > 8))) continue;
+      dx = (x - sx2) / q2; dy = (sy2 - y) / q2; rx = dx * cs2 + dy * sn2; ry = -dx * sn2 + dy * cs2; dx = rx * f2; dy = ry;
+      px = Math.floor((dx - bx2) * kx2); py = Math.floor((dy - by2) * ky2);
+      if (px < 0 || py < 0 || px >= w2 || py >= h2 || (a2 && !(a2[py * aw2 + px] > 8))) continue;
+      return true;
+    }
     return false;
   }
   GW.spritesTouch = (a, b) => { if (!a || !b || a === b) return false; const PA = prep(a); return !!PA && touch(PA, b); };
@@ -16933,7 +16954,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (GW.__v1510ext) return; GW.__v1510ext = true;
     const inner = GW.extraBlock;
     GW.extraBlock = function (th, b) {
-      const xid = b?.dataset?.extId;
+      const xid = b ? (b.__gwX !== undefined ? b.__gwX : (b.__gwX = b.dataset.extId || '')) : ''; // 2 Dec (speed): read once per block (every block passed here read the page)
       if (xid && b.dataset.opcode && (registry.has(xid) || NATIVE.has(xid) || !E.extensions?.[xid])) { try { return runExtCommand(th, b); } catch (e) { if (e === RETRY) throw e; health()?.blockError?.(th, b, e); return true; } }
       return inner.apply(this, arguments);
     };
@@ -21572,7 +21593,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     if (GW.__v1511stop) return; GW.__v1511stop = true;
     const inner = GW.extraBlock;
     GW.extraBlock = function (th, b) {
-      if (b?.dataset?.type === 'stop') { const sel = [...b.querySelectorAll('.block-select')].find(x => x.closest('.scratch-block') === b)?.value || 'all'; if (sel === 'all') { stopAllLikeScratch(th); return true; } }
+      if (b && (b.__gwT || (b.__gwT = b.dataset.type || '')) === 'stop') { const sel = [...b.querySelectorAll('.block-select')].find(x => x.closest('.scratch-block') === b)?.value || 'all'; if (sel === 'all') { stopAllLikeScratch(th); return true; } }
       return inner.apply(this, arguments);
     };
   })();
@@ -23312,7 +23333,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     if (base) ST().prototype.executeBlock = function (block) {
       if (block?.dataset?.type === 'point_towards') {
         const v = ownSelects(block)[0]?.value || 'mouse-pointer', s = this.sprite;
-        if (s && v === 'random direction') { s.direction = Math.round(Math.random() * 360) - 180; return; }
+        if (s && (v === 'random direction' || v === '_random_')) { s.direction = Math.round(Math.random() * 360) - 180; return; }
         if (s && v !== 'mouse-pointer' && v !== '_mouse_') { const o = (E().sprites || []).find(x => !x.isClone && x.name === v); if (o && o !== s) { s.direction = 90 - Math.atan2(o.y - s.y, o.x - s.x) * 180 / Math.PI; if (s.direction > 180) s.direction -= 360; } return; }
       }
       return base.apply(this, arguments);
@@ -24351,7 +24372,11 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     const e = E(); const holders = [e.variables || {}]; const lists = [e.lists || {}];
     const ss = e.sprites || []; for (let i = 0; i < ss.length && i < 3000; i++) { if (ss[i].localVars) holders.push(ss[i].localVars); if (ss[i].localLists) lists.push(ss[i].localLists); }
     for (const o of holders) for (const k in o) { const v = o[k]; if (typeof v === 'string' && v.length > TEXT_MAX) { o[k] = v.slice(0, TEXT_MAX); try { window.GW_BUG_HUNTER?.award?.('text'); } catch {} if (!toldText) { toldText = true; toast(`“${k}” got longer than 16 million letters, so G-Warp cut it there to keep running.`); } } }
-    for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length >= LIST_MAX) { if (l.length > LIST_MAX) l.length = LIST_MAX; try { window.GW_BUG_HUNTER?.award?.('list'); } catch {}   /* Episode 5: adds now stop at the limit, so a full list (not an over-full one) gets the message and the trophy */ if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
+    /* Episode 5.3 (Claude, owner's game "The worst day": its list of 5.9 million items was CUT to 200,000 when the game ran - lost data).
+       Scratch never cuts a list it was given (only "add" stops at 200,000), and the project's own TurboWarp setting "no misc limits" has
+       no limit at all. So: nothing is cut, and the "full" note only comes while the limit is on. */
+    const noLim = !!window.GW?.miscLimitsOff?.();
+    for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length >= LIST_MAX && !noLim) { try { window.GW_BUG_HUNTER?.award?.('list'); } catch {}   /* Episode 5: adds now stop at the limit, so a full list (not an over-full one) gets the message and the trophy */ if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
   }
   function frame(t) {
     const e = E();

@@ -14,7 +14,7 @@ const [sb3, engine, secArg, pageArg] = process.argv.slice(2); const secs = +secA
   } else {
     await p.goto('file://' + (pageArg || '/home/claude/rel/app.html')); await p.waitForTimeout(3000);
     await p.setInputFiles('#sb3ImportFile', sb3);
-    await p.waitForFunction(() => window.GW && GW.__sb3Project === true && !window.__gwImporting, null, { timeout: 900000, polling: 500 });
+    await p.waitForFunction(() => window.GW && GW.__sb3Project === true && !window.__gwImporting && (!window.GW_LAZY_COSTUMES || GW_LAZY_COSTUMES.ready) && !document.getElementById('gw8ImportBusy'), null, { timeout: 900000, polling: 250 }); // like a person: the loading screen stays until every costume is ready
   }
   console.log('loaded in', ((Date.now() - t0) / 1000).toFixed(1), 's');
   if (engine === 'gw' && process.env.PAUSEANIM) { await p.addStyleTag({ content: '*{animation-play-state:paused!important}' }); console.log('all CSS animations paused'); }

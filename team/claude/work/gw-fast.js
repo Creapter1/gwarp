@@ -50,7 +50,8 @@
   // run one block the old way. 1 = done, 0 = its answer is not ready yet (run it again after a pause)
   rt.xy = (th, k) => { const s = th.sprite; if (!s) return k === 2 ? 90 : 0; const r = k === 0 ? s.x : k === 1 ? s.y : s.direction; if (r === undefined || r === null) return k === 2 ? 90 : 0; if (k === 2 || typeof r !== 'number') return r; const q = Math.round(r); return Math.abs(r - q) < 1e-9 ? q : r; };
   rt.pen = (th, op, a) => { try { GW.__penFast(op, th.sprite, a); } catch (e) { console.warn('[G-Warp fast] pen', op, e); try { window.GW_HEALTH?.blockError?.(th, th.__gwLast, e); } catch (x) {} } };
-  rt.run = (th, b) => { try { R.runOne(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast]', b.dataset.type, e); try { window.GW_HEALTH?.blockError?.(th, b, e); } catch (x) {} } return 1; };
+  rt.run = (th, b) => { try { R.runOne(th, b); } catch (e) { if (e && e === R.RETRY()) { th.__gwPMb = null; return 0; } console.warn('[G-Warp fast]', b.dataset.type, e); try { window.GW_HEALTH?.blockError?.(th, b, e); } catch (x) {} } th.__gwPMb = null; return 1; };
+  rt.pm = (th, b, vals) => { th.__gwPM = vals; th.__gwPMb = b; };   // 2 Dec: a menu's worked-out values, used once by the block's next run (app.html applyMenuExpr)
   rt.waiting = th => R.waiting(th, performance.now());
   rt.w = th => R.warpOn(th);
   /* the block counter: called only when rt.ops passes rt.nx. true = pause now. Same pause points as the old runner (__gwLoop):
@@ -156,10 +157,13 @@
   // list blocks get the list itself; the item is already text. A number position is used as it is (GW.toListIndex would turn it into text first)
   const LX = (v, len, all) => { if (typeof v === 'number') { const k = Math.floor(v); return k >= 1 && k <= len ? k : 0; } return GW.toListIndex(String(v ?? ''), len, all); };
   rt.LG = LG;
-  rt.la = (th, b, a, x) => { th.__gwLast = b; if (a.length < 200000) a.push(x); rt.ml = 1; };   // Episode 5: Scratch's limit, an add to a full list does nothing
+  /* Episode 5.3: Scratch's 200,000-item limit for adds, unless the project's TurboWarp setting (or yours) turns the limits off */
+  const LMAX = () => (window.GW && window.GW.miscLimitsOff && window.GW.miscLimitsOff() ? Infinity : 200000);
+  rt.lmax = LMAX;
+  rt.la = (th, b, a, x) => { th.__gwLast = b; if (a.length < LMAX()) a.push(x); rt.ml = 1; };   // Episode 5: Scratch's limit, an add to a full list does nothing
   rt.lr = (th, b, a, i, x) => { th.__gwLast = b; const k = LX(i, a.length, false); if (k) a[k - 1] = x; rt.ml = 1; };
   rt.ld = (th, b, a, i) => { th.__gwLast = b; const k = LX(i, a.length, true); if (k === 'ALL') a.length = 0; else if (k) a.splice(k - 1, 1); rt.ml = 1; };
-  rt.li = (th, b, a, x, i) => { th.__gwLast = b; const k = LX(i, a.length + 1, false); if (k && k <= 200000) a.splice(k - 1, 0, x); rt.ml = 1; };
+  rt.li = (th, b, a, x, i) => { th.__gwLast = b; const k = LX(i, a.length + 1, false); if (k && k <= LMAX()) a.splice(k - 1, 0, x); rt.ml = 1; };
   // list positions for "item (i) of": a number is used as it is; only the exact words last / random / any are special (bug 19: "LAST" is not)
   rt.idx = (v, len) => { if (typeof v === 'number') { const i = Math.floor(v); return i >= 1 && i <= len ? i : 0; } return window.GW9.fastK.listIndex(v, len); };
   /* step 2: the inputs of a block run by the go-between, worked out by the made code instead of syncProxies (same writes, same "literal" marks) */
@@ -275,7 +279,7 @@
   // the old interface (tests and older callers): JavaScript text of a value, or null
   function expr(nd, bool) { if (!nd) return bool ? 'false' : '""'; const e = ex(nd); return e === null ? null : bool ? B_(e) : e.c; }
   const PRE = 'const G=window.GW,G9=window.GW9,ENG=window.Engine,F=G9.fastFN0,{num,cmp,mathop,nf}=G9.fastK,FR=window.GW_FAST_RT,cn=FR.cn,vh=FR.vh,lh=FR.lh,ph=FR.ph,bool=FR.bool,idx=FR.idx,EMPTY=[];' +
-    'let _t;const EVN=(th,n,x,o)=>{o.__thread=th;return G9.evalNode(th,n,x,o);},isI=v=>typeof v==="number"?Number.isInteger(v):typeof v==="boolean"?true:!String(v).includes("."),rnd=(f,t)=>{const a=num(f),b=num(t),lo=Math.min(a,b),hi=Math.max(a,b);if(lo===hi)return lo;if(isI(f)&&isI(t))return lo+Math.floor(Math.random()*(hi+1-lo));return Math.random()*(hi-lo)+lo;};const lv=v=>typeof v==="number"&&v-v===0&&(v!==0||1/v>0)?v:String(v);const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
+    'let _t;const LMAX=FR.lmax(),EVN=(th,n,x,o)=>{o.__thread=th;return G9.evalNode(th,n,x,o);},isI=v=>typeof v==="number"?Number.isInteger(v):typeof v==="boolean"?true:!String(v).includes("."),rnd=(f,t)=>{const a=num(f),b=num(t),lo=Math.min(a,b),hi=Math.max(a,b);if(lo===hi)return lo;if(isI(f)&&isI(t))return lo+Math.floor(Math.random()*(hi+1-lo));return Math.random()*(hi-lo)+lo;};const lv=v=>typeof v==="number"&&v-v===0&&(v!==0||1/v>0)?v:String(v);const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
     'LA=(h,n)=>(h!==null?h[n]:ENG.lists?.[n])||EMPTY,LG=FR.LG,pr=(h,n)=>h!==null?h[n]:0,tmr=()=>{const n=ENG.clockNow?ENG.clockNow():performance.now();return (n-(ENG.timerStarted||n))/1000;},' +
     'gtc=(x,c)=>typeof x==="number"&&x===x?x>c:cmp(x,c)>0,ltc=(x,c)=>typeof x==="number"&&x===x?x<c:cmp(x,c)<0,eqc=(x,c)=>typeof x==="number"&&x===x?x===c:cmp(x,c)===0,' +
     'DG=Math.PI/180,R10=r=>Number.isFinite(r)?Math.round(r*1e10)/1e10:r,N0=x=>Number(x)||0,rd=(o,th,n)=>{if(o){const v=o[n];if(v!==undefined)return v;}return vg(th,n);},vg=(th,n)=>{const o=vh(th,n);if(!o)return G9.scopedValue(th,n,true);const v=o[n];return v===undefined?G9.scopedValue(th,n,true):v;},' +
@@ -487,7 +491,7 @@
           const vc = window.GW_LIST_SAMEPOS !== false ? v.c.split(fastNc).join(`((_t=+(${a}[k]??""))===_t?_t:0)`) : v.c;   // the same item, inside the range check: read straight
           return `{const k=${ic}-1;if((k>>>0)===k){if(k<${a}.length){const kv=${vc};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k]=kv;else ${a}[k]=String(kv);}}else rt.lr(th,${e},${a},${ic},${LV_(v)});}`; }   /* a whole number past the end: nothing to do, no call */
         return st ? `{const k=Math.floor(${ic});if(k>=1&&k<=${a}.length){const kv=${v.c};if(kv-kv===0&&(kv!==0||1/kv>0))${a}[k-1]=kv;else ${a}[k-1]=String(kv);}}` : `{const k=Math.floor(${ic});if(k>=1&&k<=${a}.length)${a}[k-1]=${LV_(vals[1])};}`; }
-      return t === 'list_add' ? `if(${a}.length<200000)${a}.push(${LV_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${LV_(vals[1])});`
+      return t === 'list_add' ? `if(${a}.length<LMAX)${a}.push(${LV_(vals[0])});` : t === 'list_replace' ? `rt.lr(th,${e},${a},${ix(vals[0])},${LV_(vals[1])});`
         : t === 'list_delete' ? `rt.ld(th,${e},${a},${ix(vals[0])});` : `rt.li(th,${e},${a},${LV_(vals[0])},${ix(vals[1])});`;
     }
     // the variables a list of blocks surely sets or changes on every way through it (if else: both sides; if: none)
@@ -534,9 +538,9 @@
       /* a counted loop that adds to a list once per pass, and touches that list nowhere else, makes room for all the passes first and
          writes by position (one big block instead of many growing ones); the length is put right on every way out. Off: window.GW_LIST_PRESIZE = false */
       let pz0 = '', pz1 = '';
-      if (kind === 'r' && window.GW_LIST_PRESIZE !== false && !/\brt\.(?!lr\()/.test(hb2)) for (const [, o] of H.l) { const a = 'HA' + o.k.slice(1), cap = `if(${a}.length<200000)${a}.push(`, at = hb2.indexOf(cap);
+      if (kind === 'r' && window.GW_LIST_PRESIZE !== false && !/\brt\.(?!lr\()/.test(hb2)) for (const [, o] of H.l) { const a = 'HA' + o.k.slice(1), cap = `if(${a}.length<LMAX)${a}.push(`, at = hb2.indexOf(cap);
         if (at < 0 || hb2.split(new RegExp(a + '(?!\\d)')).length !== 3) continue; let d = 0; for (let q = 0; q < at; q++) { const ch = hb2[q]; if (ch === '{' || ch === '(') d++; else if (ch === '}' || ch === ')') d--; } if (d !== 0) continue;
-        const L = 'P' + a; hb2 = hb2.slice(0, at) + `${a}[${L}<200000?${L}++:${L}]=(` + hb2.slice(at + cap.length); /* past 200,000 the same spare slot is written again, cut off at the end */ pz0 += `let ${L}=${a}.length;if(n<=8388608)${a}.length=Math.min(${L}+n,200000);`; pz1 += `${a}.length=${L};`; }
+        const L = 'P' + a; hb2 = hb2.slice(0, at) + `${a}[${L}<LMAX?${L}++:${L}]=(` + hb2.slice(at + cap.length); /* past 200,000 the same spare slot is written again, cut off at the end */ pz0 += `let ${L}=${a}.length;if(n<=8388608)${a}.length=Math.min(${L}+n,LMAX);`; pz1 += `${a}.length=${L};`; }
       const loop = kind === 'r' ? (pz0 ? `${hb}if(--n<=0)r=0;else{${pz0}try{for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}}finally{${pz1}}}` : `${hb}if(--n<=0)r=0;else for(;;){let c=n<4096?n:4096;n-=c;for(;c>0;c--){${hb2}}if(n<=0){r=0;break;}${UP}}`)
         : `${hb}if(${hc})r=1;else L:for(;;){for(let c=4096;c>0;c--){${hb2}if(${hc2}){r=1;break L;}}${UP}}`;
       HF.push(`const HO${i}={n:0,r:0,w:false${st.length ? ',' + st.join(',') : ''}};const HF${i}=(function HF${i}(th,rt,o){let n=o.n,r=2,_t,_k${ld.length ? ',' + ld.join(',') : ''};${cs.length ? 'const ' + cs.join(',') + ';' : ''}` +
@@ -566,7 +570,17 @@
       // every other block: the go-between
       const e = ref(b);
       let preSrc = '';
-      if (window.GW_FAST_PRE !== false && GW.ownParts && !b.dataset.gw9MenuExpr) { const parts = GW.ownParts(b).cmd; if (parts.length && parts.some(([sl, p]) => p && sl && sl.getAttribute('data-expr'))) { const xs = parts.map(([sl, p]) => { if (!p) return 'undefined'; if (!(sl && sl.getAttribute('data-expr'))) return 'undefined'; const x = slotEx(b, sl); return x === null ? null : x.c; }); if (xs.every(x => x !== null)) preSrc = `if(ok)rt.pre(th,${e},[${xs.join(',')}]);`; } }
+      if (window.GW_FAST_PRE !== false && GW.ownParts) { const mxr = b.dataset.gw9MenuExpr; let pin = '', bad = false;
+        const parts = GW.ownParts(b).cmd; if (parts.length && parts.some(([sl, p]) => p && sl && sl.getAttribute('data-expr'))) { const xs = parts.map(([sl, p]) => { if (!p) return 'undefined'; if (!(sl && sl.getAttribute('data-expr'))) return 'undefined'; const x = slotEx(b, sl); return x === null ? null : x.c; }); if (xs.every(x => x !== null)) pin = `rt.pre(th,${e},[${xs.join(',')}]);`; else bad = true; }
+        if (!mxr) { if (pin) preSrc = `if(ok)${pin}`; }
+        /* 2 Dec (Claude, speed, owner's zombie game): a menu holding a reporter ("switch costume to (join "walk" (frame))") is worked out by the
+           made code too, after the inputs like before; the old path asked the slow evaluator every time. Not for extension, physics or stop
+           blocks (they read their menus their own way). Off: window.GW_FAST_MENU = false */
+        else if (!bad && window.GW_FAST_MENU !== false && !b.dataset.extId && t !== 'stop' && !/^phys_|^cam_set_col$|^angle_costume$/.test(t)) {
+          let L = null; try { L = JSON.parse(mxr); } catch (x) { L = null; }
+          const ms = Array.isArray(L) && L.length ? L.map(m => { if (!m || !m.node) return null; let x = null; const lb = LEAF.b; LEAF.b = b; try { x = ex(m.node); } catch (y) { x = null; } finally { LEAF.b = lb; } return x ? x.c : null; }) : null;
+          if (ms && ms.every(x => x !== null)) { stats.madeMenus = (stats.madeMenus || 0) + 1; preSrc = `if(ok){${pin}rt.pm(th,${e},[${ms.join(',')}]);}`; }
+        } }
       const old = `{const d=th.callStack.length;${preSrc}${FLc}while(!rt.run(th,${e}))${Y}okT=okT&&G.__typeEp===${TE};if(th.finished)${RET}` +
         `if(th.callStack.length>d){while(rt.drain(th,d))${Y}if(th.finished)${RET}RS();}else if(th.callStack.length<d)${RET}` +
         (t === 'wait' ? `${Y}}` : `if((th.waitUntil||th.waitCondition||th.waitBroadcast||th.motionTween)&&rt.waiting(th))${Y}${TICK}}`);

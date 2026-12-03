@@ -28,7 +28,7 @@ const VW = +process.env.VW || 480, VH = +process.env.VH || 360; // TW viewport =
   } else {
     await p.goto('file://' + (pageArg || '/home/claude/rel/app.html')); await p.waitForTimeout(3000);
     await p.setInputFiles('#sb3ImportFile', sb3);
-    await p.waitForFunction(() => window.GW && GW.__sb3Project === true && !window.__gwImporting, null, { timeout: 900000, polling: 500 });
+    await p.waitForFunction(() => window.GW && GW.__sb3Project === true && !window.__gwImporting && (!window.GW_LAZY_COSTUMES || GW_LAZY_COSTUMES.ready) && !document.getElementById('gw8ImportBusy'), null, { timeout: 900000, polling: 250 }); // like a person: the loading screen stays until every costume is ready
   }
   const load_s = (Date.now() - t0) / 1000;
   if (engine === 'gw' && process.env.VIEW) { await p.click('#' + process.env.VIEW).catch(e => console.log('view click failed', e.message)); await p.waitForTimeout(800); }

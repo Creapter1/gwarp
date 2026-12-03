@@ -9,4 +9,5 @@ echo "== ep5 keys"; timeout 300 node /home/claude/at/team/claude/tools/gwt/ep5/k
 echo "== ep53 leafpar"; cd /home/claude/ref && timeout 300 node diff.js /home/claude/at/team/claude/tools/gwt/leafpar.sb3 6000 2>&1 | tail -2 | cut -c1-200
 echo "== ep53 spacepar"; timeout 300 node diff.js /home/claude/at/team/claude/tools/gwt/spacepar.sb3 4000 2>&1 | tail -2 | cut -c1-200
 echo "== ep53 bigundo"; cd /home/claude/at/team/claude/tools/gwt && timeout 300 node ep53/bigundo.js biglist.sb3 2>&1 | tail -1
+echo "== ep53 menupar"; cd /home/claude/ref && timeout 300 node diff.js /home/claude/at/team/claude/tools/gwt/menupar.sb3 5000 2>&1 | tail -2 | cut -c1-200
 echo ALL-TESTS-DONE
