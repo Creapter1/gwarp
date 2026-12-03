@@ -30316,6 +30316,49 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
 <script src="gw-svg360.js" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D), Developer mode until approved -->
 <script src="gw-bigmap.js" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code), Developer mode until approved -->
 <script src="gw-book.js" onerror="this.remove()"></script>
+<script id="gw-speed-check">/* 3 Dec 2026 (Claude, owner: "still broken somehow, no clue why"): the desktop app measures the first 20 s of every run
+   (green flag, at most once a minute) and saves it by itself as bug-reports\G-Warp-Speed-Check-<time>.md: which graphics card draws
+   G-Warp, hardware acceleration, the screen's refresh rate, engine and browser frames per second, frame times, freezes, clones and
+   memory. It only measures; nothing in the app changes. Off: window.GW_SPEED_CHECK = false */
+(() => {
+  if (typeof window.gwApp?.saveBugReport !== 'function') return;                 // the website and a downloaded file: nothing
+  let last = -1e9, busy = false, was = false, hz = 0, hzOn = false;
+  const q = (a, p) => (a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0);
+  const gpu = () => { try { const gl = document.createElement('canvas').getContext('webgl'), x = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    return gl ? String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'no WebGL'; } catch (e) { return 'unknown'; } };
+  const idleHz = () => { if (hzOn) return; hzOn = true; const d = []; let p = 0; const f = t => { if (p) d.push(t - p); p = t; if (d.length < 40) requestAnimationFrame(f); else { d.sort((x, y) => x - y); hz = Math.round(1000 / q(d, 0.5)); } }; requestAnimationFrame(f); };
+  const measure = async () => {
+    busy = true; last = performance.now();
+    const E = window.Engine, t0 = performance.now(), k0 = E.__tickN || 0, dts = [], longs = []; let prev = 0, on = true, most = 0;
+    let po = null; try { po = new PerformanceObserver(l => { for (const e of l.getEntries()) longs.push(e.duration); }); po.observe({ entryTypes: ['longtask'] }); } catch (e) {}
+    const f = t => { if (prev) dts.push(t - prev); prev = t; most = Math.max(most, E.sprites ? E.sprites.length : 0); if (on) requestAnimationFrame(f); }; requestAnimationFrame(f);
+    for (let i = 0; i < 20 && E.isRunning; i++) await new Promise(r => setTimeout(r, 1000));
+    on = false; if (po) po.disconnect();
+    const secs = (performance.now() - t0) / 1000, ticks = (E.__tickN || 0) - k0; dts.sort((x, y) => x - y);
+    if (secs >= 5) {
+      let hw = null, desk = null; try { hw = await window.gwApp.hardware?.(); } catch (e) {} try { desk = await window.gwApp.desktop?.(); } catch (e) {}
+      const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : '?';
+      const txt = [`# G-Warp speed check (${window.GW_BUILD?.label || ''})`,
+        `Project: ${document.getElementById('projectTitle')?.value || 'Untitled'} · ${new Date().toLocaleString()} · first ${secs.toFixed(0)} s of the run`, '',
+        `- Graphics card drawing G-Warp: ${gpu()}`,
+        `- Hardware acceleration: ${desk ? (desk.hardwareAcceleration === false ? 'OFF' : 'on') : '?'}`,
+        `- Screen refresh (measured when idle): ${hz ? 'about ' + hz + ' Hz' : '?'}`,
+        `- Engine frames per second: ${(ticks / secs).toFixed(1)} (project setting ${E.fps || '?'} FPS${E.isTurbo ? ', Turbo ON' : ''})`,
+        `- Browser frames per second: ${(dts.length / secs).toFixed(1)}`,
+        `- Frame times: half under ${q(dts, 0.5).toFixed(1)} ms, 95% under ${q(dts, 0.95).toFixed(1)} ms, worst ${Math.round(dts[dts.length - 1] || 0)} ms`,
+        `- Freezes over 50 ms: ${longs.length}${longs.length ? ', longest ' + Math.round(Math.max(...longs)) + ' ms' : ''}`,
+        `- Sprites and clones (most at once): ${most}`, `- JavaScript memory: ${mem}`,
+        hw ? `- PC: ${hw.cpu?.model || '?'} (${hw.cpu?.threads || '?'} threads), ${hw.ramGB} GB RAM (${hw.freeRamGB} GB free); graphics: ${(hw.gpus || []).map(g => g.name + (g.freeMB != null ? ' (' + g.freeMB + ' of ' + g.vramMB + ' MB free)' : '')).join(', ')}` : '', ''].join('\n');
+      try { await window.gwApp.saveBugReport(`G-Warp-Speed-Check-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.md`, txt); } catch (e) {}
+    }
+    busy = false;
+  };
+  const watch = () => { const E = window.Engine, run = !!(E && E.isRunning);
+    if (!run && !hz && E) idleHz();
+    if (run && !was && !busy && window.GW_SPEED_CHECK !== false && performance.now() - last > 60000) measure();
+    was = run; setTimeout(watch, 500); };
+  setTimeout(watch, 3000);
+})();</script>
 <script src="gw-fast.js" onerror="this.remove()"></script><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
 <script id="gw-claude-typed-undo">/* Claude (22 Nov, fuzzer find): a value typed into a block lives only in the input's .value, but undo snapshots copy the
    code area's HTML - so the snapshot kept the OLD value, typing never made an undo step, and Undo+Redo lost what was typed.

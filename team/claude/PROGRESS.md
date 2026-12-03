@@ -218,3 +218,11 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
   nothing (before: ?dev=1 turned Developer mode on for anyone). Full test list: same results as v15.70.21.
 - PC v15.69.0w: app.html, gw-book.js, Update-G-Warp.ps1 (backups before-v15690w-*), byte-equal checked.
 - Tests: t_admin.js (9 checks); dev-mode tests now open the app as the admin app (window.gwApp stub) instead of ?dev=1.
+
+## 3 Dec 2026 15:00 - owner: "still broken, an old project ran fine on ~15.50" (lane A, Claude)
+- Which project: asked the owner (none attached, none new on the PC). Version sweep (x/vwatch.js, same scripted player, TurboWarp vs
+  v15.50.9 vs v15.69.0 vs v15.70.18 vs now): zombie 3-21 tps in old builds, now 30-53 (TW 62); GTA ONLINE old builds crash or 3.5 tps,
+  now 8 (TW 30); Factory 3D v15.50.9 drew NOTHING (fast because empty), now draws, 11 tps (TW 28); Glitch Hunt v15.50.9 2-6, now 22-27;
+  3D-R1 25 -> 30; Crystal Seeker v15.50.9 crashes, now 38-46 (TW 62). No project here is better in v15.50.9 than now.
+- Pen-3D projects are the big gap: GTA menu = ~61 ms of script per frame vs TW ~6 ms (profile /tmp/gta_menu*.cpuprofile).
+- PC v15.69.0x: desktop speed check (bug-reports\G-Warp-Speed-Check-*.md: GPU used, hardware acceleration, Hz, FPS, frame times).
