@@ -226,3 +226,9 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
   3D-R1 25 -> 30; Crystal Seeker v15.50.9 crashes, now 38-46 (TW 62). No project here is better in v15.50.9 than now.
 - Pen-3D projects are the big gap: GTA menu = ~61 ms of script per frame vs TW ~6 ms (profile /tmp/gta_menu*.cpuprofile).
 - PC v15.69.0x: desktop speed check (bug-reports\G-Warp-Speed-Check-*.md: GPU used, hardware acceleration, Hz, FPS, frame times).
+
+## 3 Dec 2026 16:40 - owner: "the website is squeezed into the middle, use the whole screen" (lane A, Claude)
+- Website (main 9266216, backup-main-v15.70.22 kept): landing page full width with more columns on wide screens; docs +
+  tutorials (27 pages) full width with "On this page" on the right (site/wide.css, site/wide.js); footer full width.
+  app.html untouched. Checked 28 pages at 1920 (no errors, no sideways scroll) and the landing page at 390-2560 px
+  with the real Chakra Petch font. Gemini's 5 ideas are parked until the owner picks.
