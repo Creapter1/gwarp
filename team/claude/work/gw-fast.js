@@ -51,6 +51,7 @@
   rt.xy = (th, k) => { const s = th.sprite; if (!s) return k === 2 ? 90 : 0; const r = k === 0 ? s.x : k === 1 ? s.y : s.direction; if (r === undefined || r === null) return k === 2 ? 90 : 0; if (k === 2 || typeof r !== 'number') return r; const q = Math.round(r); return Math.abs(r - q) < 1e-9 ? q : r; };
   rt.pen = (th, op, a) => { try { GW.__penFast(op, th.sprite, a); } catch (e) { console.warn('[G-Warp fast] pen', op, e); try { window.GW_HEALTH?.blockError?.(th, th.__gwLast, e); } catch (x) {} } };
   rt.run = (th, b) => { try { R.runOne(th, b); } catch (e) { if (e && e === R.RETRY()) { th.__gwPMb = null; return 0; } console.warn('[G-Warp fast]', b.dataset.type, e); try { window.GW_HEALTH?.blockError?.(th, b, e); } catch (x) {} } th.__gwPMb = null; return 1; };
+  rt.rc = th => { const cs = th.callStack, f = cs[cs.length - 1]; return !!f && f.type === 'custom' && !f.warp && R.recCall(th); };   // a call just pushed its frame: recursive? (Episode 6)
   rt.pm = (th, b, vals) => { th.__gwPM = vals; th.__gwPMb = b; };   // 2 Dec: a menu's worked-out values, used once by the block's next run (app.html applyMenuExpr)
   rt.waiting = th => R.waiting(th, performance.now());
   rt.w = th => R.warpOn(th);
@@ -107,7 +108,7 @@
       const locals = {}; if (fc.params.length) { let args; try { args = window.GW_V1580_MYBLOCKS.callInfo(th, b).args; } catch (e) { if (e && e === R.RETRY()) return 0; throw e; } const ps = fc.params; for (let i = 0; i < ps.length; i++) locals[ps[i]] = args[i] ?? ''; }
       cs.push({ type: 'custom', name: fc.name, c: fc.c, cur: null, i: 0, owner: b, locals, warp: fc.def.getAttribute('data-warp') === 'true', live: true, started: performance.now() });   // taking a definition out changes the code area, so a kept one is still on the page
       return fc.fn || 2; }
-    try { R.callCustom(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast] call', e); return 1; } if (cs.length <= n) return 1; const f = cs[cs.length - 1]; if (f.type !== 'custom' || !f.c) return 2; if (n >= 120) return 2;   /* Episode 5: deeper than 120, the step-by-step runner takes over (made code would nest in JavaScript and run out of stack) */ const fn = fnFor(R.kids(f.c), f.c);
+    try { R.callCustom(th, b); } catch (e) { if (e && e === R.RETRY()) return 0; console.warn('[G-Warp fast] call', e); return 1; } th.__gwRecY = false; if (cs.length <= n) return 1; const f = cs[cs.length - 1]; if (f.type !== 'custom' || !f.c) return 2; if (n >= 120) return 2;   /* Episode 5: deeper than 120, the step-by-step runner takes over (made code would nest in JavaScript and run out of stack) */ const fn = fnFor(R.kids(f.c), f.c);
     try { const G8 = window.GW8, nm = b.dataset.proc, all = nm && G8 && G8.customDefsAll && G8.customDefsAll[nm];
       let d = all && all.length === 1 && G8.customDefs && G8.customDefs[nm] === all[0] ? all[0] : null;
       /* Episode 5.3 (owner's zombie game: Z1 and Z2 both have "data", "move to player..." - every call went the slow way, finding its
@@ -296,6 +297,11 @@
     const E = [], K = { ep: GW.__wsEpoch, dead: false, checks: [] }; const ref = b => { E.push(b); return 'E[' + (E.length - 1) + ']'; };
     const leafPrev = LEAF; LEAF = { ref, b: null };   // Episode 5.3: everyday reporters inside made values (see LEAF)
     const TE = window.GW.__typeEp, SB3 = window.GW.__sb3Project === true;
+    /* 2 Dec (Claude, Episode 6, checked against TurboWarp: a My Block calling itself went 1,000,000 deep in 12 s, TurboWarp 706): a My Block
+       call whose My Block is already running just above it on this script's stack (Scratch's own rule, see app.html recCall) pauses
+       first, like the end of a loop pass, when not inside "run without screen refresh". Recursion that draws shows step by step, as in
+       Scratch. Off: window.GW_REC_YIELD = false */
+    const REC = window.GW_REC_YIELD !== false && !!(GW.__runner && GW.__runner.recCall);
     /* 1 Dec (Claude): a typed repeat count ("repeat 100000") is worked out once here, with the same rule as rt.count (round of the
        number), and used while typed values are unchanged (okT); before, every repeat asked the page for its count (0.1 - 0.3 ms the
        first time). Off: window.GW_FAST_REPK = false */
@@ -563,7 +569,7 @@
             return `let ${v};${COND(v, c)}${TICK}if(!${v})for(;;){${hot}${body(R.thenBody(b))}\n${PASS}${COND(v, c)}if(${v})break;}`; })(); }
         case 'if': return `let ${v};${COND(v, condSrc(b))}${TICK}if(${v}){${body(R.thenBody(b))}}`;
         case 'if_else': return `let ${v};${COND(v, condSrc(b))}${TICK}if(${v}){${body(R.thenBody(b))}}else{${body(R.elseBody(b))}}`;
-        case 'call_custom': { const lf = leafCall(b), ca = callArgs(b), cl = ca === null ? `rt.call(th,${ref(b)})` : `(okT&&rt.cok(th,${ref(b)},${ca[0]})?rt.callA(th,${ref(b)}${ca[1]}):rt.call(th,${ref(b)}))`; const real = `let ${v},${v}d=th.callStack.length;${FLc}for(;;){${v}=${cl};if(${v}!==0)break;${Y}}${TICK}` +
+        case 'call_custom': { const lf = leafCall(b), ca = callArgs(b), cl = ca === null ? `rt.call(th,${ref(b)})` : `(okT&&rt.cok(th,${ref(b)},${ca[0]})?rt.callA(th,${ref(b)}${ca[1]}):rt.call(th,${ref(b)}))`; const real = `let ${v},${v}d=th.callStack.length;${FLc}for(;;){${v}=${cl};if(${v}!==0)break;${Y}}${TICK}` + (REC ? `if(${v}!==1&&!W&&rt.rc(th)&&rt.pass(th,W))${Y}` : '') +
           `if(${v}===2){while(rt.drain(th,${v}d))${Y}if(th.finished)${RET}RS();}else if(${v}!==1){yield*${v}(th,rt);if(th.finished)${RET}if(th.callStack.length>${v}d)th.callStack.length=${v}d;else if(th.callStack.length<${v}d)${RET}RS();}`;
           return lf === null ? real : `if(okT&&G.__wsEpoch===${K.ep}){${lf}${TICK}}else{${real}}`; } // RS after the My Block's frame is gone (it decides 'run without screen refresh')
       }

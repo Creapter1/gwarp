@@ -10,4 +10,6 @@ echo "== ep53 leafpar"; cd /home/claude/ref && timeout 300 node diff.js /home/cl
 echo "== ep53 spacepar"; timeout 300 node diff.js /home/claude/at/team/claude/tools/gwt/spacepar.sb3 4000 2>&1 | tail -2 | cut -c1-200
 echo "== ep53 bigundo"; cd /home/claude/at/team/claude/tools/gwt && timeout 300 node ep53/bigundo.js biglist.sb3 2>&1 | tail -1
 echo "== ep53 menupar"; cd /home/claude/ref && timeout 300 node diff.js /home/claude/at/team/claude/tools/gwt/menupar.sb3 5000 2>&1 | tail -2 | cut -c1-200
+echo "== ep6 recpar"; cd /home/claude/ref && timeout 300 node diff.js /home/claude/at/team/claude/tools/gwt/recpar.sb3 5000 2>&1 | tail -2 | cut -c1-200
+echo "== ep6 save-open"; cd /home/claude/at/team/claude/tools/gwt && timeout 1500 node ep6/t_saveopen.js snd.sb3 pen.sb3 menupar.sb3 big.sb3 2>&1 | tail -5 | cut -c1-200
 echo ALL-TESTS-DONE

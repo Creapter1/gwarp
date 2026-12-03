@@ -4397,6 +4397,7 @@ IMPORTANT:
                             sprite.costumes = [];
                             for (const c of (s.costumes || [])) {
                                 const cv = document.createElement('canvas'); cv.width=80; cv.height=80;
+                                if (c && c.natural && c.data && c.w && c.h && window.GW_LOAD_THUMBS !== true) { sprite.costumes.push({name:c.name||'costume1', canvas:cv}); continue; } /* 2 Dec (Episode 6): drawn full size a moment later (v15.8 load), not first as a small copy (1,044 pictures decoded twice) */
                                 const img = new Image();
                                 await new Promise(resolve => { img.onload=()=>{cv.getContext('2d').drawImage(img,0,0,80,80);resolve();}; img.onerror=resolve; img.src=c.data; });
                                 sprite.costumes.push({name:c.name||'costume1', canvas:cv});
@@ -5700,15 +5701,22 @@ IMPORTANT:
   const gwListSample=a=>{const step=Math.ceil(a.length/4000),s=[];for(let i=0;i<a.length;i+=step)s.push(a[i]);s.push(a[a.length-1]);return s;};
   window.GW_LIST_SIG=L=>{const o={};for(const k in (L||{})){const a=L[k];o[k]=Array.isArray(a)&&a.length>GW_BIG_LIST?['#gwbig',a.length,gwListSample(a)]:a;}return o;};
   GW8.undoLists=L=>{if(window.GW_UNDO_BIG_LISTS===true)return JSON.parse(JSON.stringify(L||{}));const o={};for(const k in (L||{})){const a=L[k];o[k]=Array.isArray(a)&&a.length>GW_BIG_LIST?new GwBigList(a):JSON.parse(JSON.stringify(a===undefined?null:a));}return o;};
+  /* 2 Dec (Claude, Episode 6, owner's games: every undo step copied all 16 backdrop pictures as new text - 10.6 MB and 150 ms per step, and
+     a Stop click after playing made a step, so restarting the game 100 times kept 1 GB). The pictures' text is shared now (text never
+     changes in place); the small parts (centre points) are still copied, with the same rules as before (numbers that are not finite
+     become null, nothing for undefined). Old way: window.GW_UNDO_BACKDROP_COPY = true */
+  GW8.undoBackdrops=bd=>{if(window.GW_UNDO_BACKDROP_COPY===true)return JSON.parse(JSON.stringify(bd||[]));return (bd||[]).map(x=>{if(!x||typeof x!=='object')return JSON.parse(JSON.stringify(x===undefined?null:x));const o={};for(const k of Object.keys(x)){const v=x[k];if(typeof v==='string'||typeof v==='boolean'||v===null)o[k]=v;else if(typeof v==='number')o[k]=Number.isFinite(v)?v:null;else if(v===undefined||typeof v==='function'||typeof v==='symbol')continue;else{const j=JSON.stringify(v);if(j!==undefined)o[k]=JSON.parse(j);}}return o;});};
+  const gwSameBd=(x,y)=>{if(x===y)return true;if(!Array.isArray(x)||!Array.isArray(y)||x.length!==y.length)return false;for(let i=0;i<x.length;i++){const p=x[i],q=y[i];if(p===q)continue;if(!p||!q||typeof p!=='object'||typeof q!=='object'){if(JSON.stringify(p)!==JSON.stringify(q))return false;continue;}const kp=Object.keys(p),kq=Object.keys(q);if(kp.length!==kq.length)return false;for(const k of kp){if(!(k in q))return false;const u=p[k],v=q[k];if(u===v)continue;if(typeof u==='string'||typeof v==='string')return false;if(JSON.stringify(u)!==JSON.stringify(v))return false;}}return true;};
+  GW8.sameRest=(a,b)=>{if(!a||!b||typeof a!=='object'||typeof b!=='object'||!('backdrops' in a)||!('backdrops' in b))return JSON.stringify(a)===JSON.stringify(b);return gwSameBd(a.backdrops,b.backdrops)&&JSON.stringify(Object.assign({},a,{backdrops:null}))===JSON.stringify(Object.assign({},b,{backdrops:null}));};
   GW8.undoListsBack=L=>{if(!L)return L;let big=false;for(const k in L)if(L[k] instanceof GwBigList){big=true;break;}if(!big)return L;const o={};for(const k in L)o[k]=L[k] instanceof GwBigList?L[k].a:L[k];return o;};
   GW8.bookUndo=()=>{try{return window.GW_UNDO_BOOK!==false&&localStorage.getItem('gwarp-undo-book')!=='off'&&!!(window.GW_BOOK&&window.GW_BOOK.snap);}catch(e){return false;}};
   GW8.snapshot=function(){
     /* v15.70.15 (plan step 1b a): an undo step keeps the Project Book (one small text per script, unchanged scripts shared between steps), not the whole page text. Old way: window.GW_UNDO_BOOK = false */
     const gwBk=GW8.bookUndo()?window.GW_BOOK.snap():null;
-    if(gwBk){const s={title:document.getElementById('projectTitle')?.value||'',bk:gwBk,stacks:[],variables:JSON.parse(JSON.stringify(Engine.variables||{})),variableVisible:JSON.parse(JSON.stringify(Engine.variableVisible||{})),lists:GW8.undoLists(Engine.lists),listVisible:JSON.parse(JSON.stringify(Engine.listVisible||{})),backdrops:JSON.parse(JSON.stringify(Engine.backdrops||[])),activeBackdrop:Engine.activeBackdrop||0};Object.defineProperty(s,'workspace',{get(){return window.GW_BOOK.stepHtml(this.bk);},enumerable:false,configurable:true});return s;}
-    return {title:document.getElementById('projectTitle')?.value||'',workspace:document.getElementById('workspaceCanvas')?.innerHTML||'',stacks:[...document.querySelectorAll('#workspaceCanvas > .block-stack')].map(s=>({left:s.style.left,top:s.style.top,owner:s.dataset.owner||''})),variables:JSON.parse(JSON.stringify(Engine.variables||{})),variableVisible:JSON.parse(JSON.stringify(Engine.variableVisible||{})),lists:GW8.undoLists(Engine.lists),listVisible:JSON.parse(JSON.stringify(Engine.listVisible||{})),backdrops:JSON.parse(JSON.stringify(Engine.backdrops||[])),activeBackdrop:Engine.activeBackdrop||0};
+    if(gwBk){const s={title:document.getElementById('projectTitle')?.value||'',bk:gwBk,stacks:[],variables:JSON.parse(JSON.stringify(Engine.variables||{})),variableVisible:JSON.parse(JSON.stringify(Engine.variableVisible||{})),lists:GW8.undoLists(Engine.lists),listVisible:JSON.parse(JSON.stringify(Engine.listVisible||{})),backdrops:GW8.undoBackdrops(Engine.backdrops),activeBackdrop:Engine.activeBackdrop||0};Object.defineProperty(s,'workspace',{get(){return window.GW_BOOK.stepHtml(this.bk);},enumerable:false,configurable:true});return s;}
+    return {title:document.getElementById('projectTitle')?.value||'',workspace:document.getElementById('workspaceCanvas')?.innerHTML||'',stacks:[...document.querySelectorAll('#workspaceCanvas > .block-stack')].map(s=>({left:s.style.left,top:s.style.top,owner:s.dataset.owner||''})),variables:JSON.parse(JSON.stringify(Engine.variables||{})),variableVisible:JSON.parse(JSON.stringify(Engine.variableVisible||{})),lists:GW8.undoLists(Engine.lists),listVisible:JSON.parse(JSON.stringify(Engine.listVisible||{})),backdrops:GW8.undoBackdrops(Engine.backdrops),activeBackdrop:Engine.activeBackdrop||0};
   };
-  GW8.same=(a,b)=>{if(a&&b&&(a.bk||b.bk)){if(!a.bk||!b.bk||a.title!==b.title||!window.GW_BOOK.sameStep(a.bk,b.bk))return false;return JSON.stringify(a)===JSON.stringify(b);}/* v15.70.8 (speed, same answer): the code area text is compared first - when it differs the two can't be the same, and that is the usual case */if(a&&b&&typeof a.workspace==='string'&&typeof b.workspace==='string'&&(a.workspace!==b.workspace||a.title!==b.title))return false;return JSON.stringify(a)===JSON.stringify(b);};
+  GW8.same=(a,b)=>{if(a&&b&&(a.bk||b.bk)){if(!a.bk||!b.bk||a.title!==b.title||!window.GW_BOOK.sameStep(a.bk,b.bk))return false;return GW8.sameRest(a,b);}/* v15.70.8 (speed, same answer): the code area text is compared first - when it differs the two can't be the same, and that is the usual case */if(a&&b&&typeof a.workspace==='string'&&typeof b.workspace==='string'&&(a.workspace!==b.workspace||a.title!==b.title))return false;return GW8.sameRest(a,b);};
   GW8.pushHistory=function(reason){GW8.historyPending=false;if(GW8.historyMute)return;const snap=GW8.snapshot();const last=GW8.history[GW8.history.length-1];if(last&&GW8.same(last.state,snap))return;if(reason==='workspace mutation'&&last&&last.explicit&&Date.now()-last.at<900){last.state=snap;return;}/* v15.70.15: what the app itself redraws after an Undo / Redo (tooltips, colours) is part of that step - it must not make a new step and throw the Redo steps away. Only when nobody touched the code since. */if(GW8._sched&&last&&GW8.__restoreAt&&(GW8.__editAt||-1e9)<GW8.__restoreAt&&window.GW_UNDO_KEEPS_REDO!==false){last.state=snap;return;}/* 22 Nov (Claude): the redraw right after an action (rename, delete...) belongs to that action - one Ctrl+Z, not two */GW8.history.push({reason,state:snap,at:Date.now(),explicit:!GW8._sched});if(GW8.history.length>100)GW8.history.shift();/* v15.70.12 (EMERGENCY, memory): undo steps are also limited by SIZE - together at most about 60 million letters of code-area text (a small project keeps its 100 steps, a giant one keeps the last few instead of filling the RAM). At least 2 steps always stay. Change: window.GW_UNDO_CHARS */{const lim=Number(window.GW_UNDO_CHARS)||6e7;const size=()=>{let t=window.GW_BOOK&&window.GW_BOOK.stepChars?window.GW_BOOK.stepChars(GW8.history.map(h=>h.state&&h.state.bk)):0;for(const h of GW8.history)if(h.state&&!h.state.bk&&typeof h.state.workspace==='string')t+=h.state.workspace.length;return t;};while(GW8.history.length>2&&size()>lim)GW8.history.shift();}GW8.future=[];};
   /* v15.70.10 (Claude, steady 30 FPS): an undo snapshot copies every script (0.4 s on the owner's project). While a project RUNS and nobody
      touched the code area in the last 2 s, the snapshot waits for the project to stop (Ctrl+Z still takes it first, as before). An edit made while
@@ -12190,6 +12198,21 @@ nodes.push(el);cur=b.next;}return nodes;};
     const locals = {}; def.params.forEach((p, i) => { locals[p] = args[i] ?? ''; });
     const c = def.definition.querySelector(':scope > .block-c-body');
     th.callStack.push({ type: 'custom', name: def.name, c, cur: null, i: 0, owner: b, locals, warp: def.definition.dataset.warp === 'true', live: !!c?.isConnected, started: performance.now() });
+    if (window.GW_REC_YIELD !== false && !warpOn(th) && recCall(th)) th.__gwRecY = true; // 2 Dec (Episode 6): see recCall
+  }
+  /* 2 Dec (Claude, Episode 6, checked against real Scratch + TurboWarp): Scratch's rule for a My Block call (isRecursiveCall): when the
+     same My Block is already running among the 6 places just above the call on the script's stack (the blocks it sits in, then the
+     call that started each My Block), the script gives the other scripts their turn first (not inside "run without screen refresh").
+     Recursion that moves or draws then shows step by step, like in Scratch (G-Warp went 1,000,000 calls deep in one go).
+     Called right after the call put its frame on th.callStack. nestOf = how many C blocks a block sits in, inside its script. */
+  const nestOf = b => { if (b.__gwNestEp === GW.__wsEpoch) return b.__gwNest; let n = 0, el = b.parentElement;
+    while (el && !el.classList.contains('block-stack')) { if (el.classList.contains('scratch-block')) { if (el.dataset.type === 'define_custom') break; n++; } el = el.parentElement; }
+    b.__gwNestEp = GW.__wsEpoch; return (b.__gwNest = n); };
+  function recCall(th) {
+    const cs = th.callStack, top = cs[cs.length - 1]; if (!top || top.type !== 'custom' || !top.owner) return false;
+    let off = nestOf(top.owner) + 1;
+    for (let k = cs.length - 2; k >= 0 && off <= 6; k--) { const f = cs[k]; if (f.type !== 'custom') continue; if (f.name === top.name) return true; off += (f.owner ? nestOf(f.owner) : 0) + 1; }
+    return false;
   }
   function runOne(th, b) {
     const t = b.__gwT || (b.__gwT = b.dataset.type || '');
@@ -12285,6 +12308,7 @@ nodes.push(el);cur=b.next;}return nodes;};
         if (e && e === RETRY()) { if (f.list) f.i = idx; else { f.cur = idx > 0 ? kids(f.c)[idx - 1] : null; f.i = Math.max(0, idx - 1); } return; } // v15.10.0: run this block again when its answer is ready
         console.warn('[G-Warp runner]', b.dataset.type, e); try { window.GW_HEALTH?.blockError?.(this, b, e); } catch {}
       }
+      if (this.__gwRecY) { this.__gwRecY = false; return; } // 2 Dec: a My Block called itself (see callCustom)
       if (b.__gwT === 'wait') return; // v15.70.4 (measured against real Scratch): a wait block always gives the other scripts their turn, even "wait 0 seconds"
       // v15.47.1: the clock is read only when a block made the script wait, or every 8 blocks for the frame-time check
       if (this.waitUntil || this.waitCondition || this.waitBroadcast || this.motionTween) { now = performance.now(); if (waiting(this, now)) return; }
@@ -12292,7 +12316,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       if (ops > 50 && (ops & 7) === 0) { now = performance.now(); if (now - start > FRAME_MS && !warpOn(this)) return; }
     }
   };
-  GW.__runner = { runOne, cond, kids, thenBody, elseBody, callCustom, warpOn, heavy, RETRY, waiting, LIMIT_OPS, FRAME_MS, WARP_MS };
+  GW.__runner = { runOne, cond, kids, thenBody, elseBody, callCustom, warpOn, heavy, RETRY, waiting, LIMIT_OPS, FRAME_MS, WARP_MS, recCall };
   window.GW_V1580_RUNNER = { version: '15.8.0', live: true };
 })();
 
@@ -13445,7 +13469,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     setTimeout(() => { if (ok) box.remove(); }, 6000);
   }
   if (window.GW8) GW8.importSB3 = importSB3;
-  window.GW_V1580_SB3 = { importSB3, unzip, CMD, isExtOp, addSprites };
+  window.GW_V1580_SB3 = { importSB3, unzip, CMD, isExtOp, addSprites, bgDraw: LAZY ? bgDraw : null };
 })();
 
 </script>
@@ -13497,6 +13521,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   ['pointerup', 'keyup', 'change'].forEach(t => document.addEventListener(t, e => { if (e.target?.closest?.('#gwCostumeViewport, #gwCostumeCanvasWrapV15, .gw-costume-editor, [id^="gwCos"], [id^="gwPaint"]')) window.GW_DATAURL_RESET(); }, true));
   function projectData(opts) {
     const light = !!(opts && opts.light); // Episode 5.3: { light: true } = no costume pictures (for quick fingerprints)
+    const noAst = !!(opts && opts.noAst);  // 2 Dec (Episode 6): saving does not write the AST mirror (nothing opens it; 10.7 MB in the owner's 5 MB zombie game)
     const title = by('projectTitle')?.value || 'Untitled G-Warp Game';
     const tm = (() => { try { return JSON.parse(JSON.stringify(window.GW12?.ensureTilemap?.() || Engine.tilemap || null)); } catch { return null; } })();
     const bs = Engine.behaviorSystem ? { definitions: Engine.behaviorSystem.definitions || {}, sceneAttachments: Engine.behaviorSystem.sceneAttachments || [] } : null;
@@ -13513,7 +13538,7 @@ nodes.push(el);cur=b.next;}return nodes;};
         gwAnimations: s.gwAnimations?.length ? JSON.parse(JSON.stringify(s.gwAnimations)) : undefined, gwTileSprite: s.gwTileSprite ? { ...s.gwTileSprite } : undefined // v15.49.0 Tiles tab; v15.16.2: Animation (preview)
       })),
       stacks: [...document.querySelectorAll('#workspaceCanvas > .block-stack')].map(st => ({ left: st.style.left, top: st.style.top, owner: st.dataset.owner || '0', html: st.innerHTML })),
-      book: BK, ast: (() => { try { return window.GW9?.captureAST?.(BK); } catch { return null; } })(), soundLab: window.GW_SOUND_LAB?.state || null, // v15.70.16: `book` = the scripts as Project Book data (load prefers it); `stacks[].html` stays one release so an older G-Warp can open the file
+      book: BK, ast: noAst ? null : (() => { try { return window.GW9?.captureAST?.(BK); } catch { return null; } })(), soundLab: window.GW_SOUND_LAB?.state || null, // v15.70.16: `book` = the scripts as Project Book data (load prefers it); `stacks[].html` stays one release so an older G-Warp can open the file
       tilemap: tm, behaviorSystem: bs, extensionsAgreed: [...agreed],
       projectExt: window.GW?.__projectExt || null, projectRuntime: { notScratch: !!window.GW?.__notScratch, fence: window.GW?.__projectFence ?? null, sb3: !!window.GW?.__sb3Project, cloneLimit: Number.isFinite(Engine.cloneLimit) ? Engine.cloneLimit : (Engine.cloneLimit === Infinity ? 1e308 : null), fps: window.GW_SETTINGS?.get?.().projectFps ?? null, miscLimits: window.GW?.__projectMiscLimits ?? null, hq: window.GW?.__projectHQ ?? null }, // v15.10.0
       metadata: { engine: 'G-Warp ' + BUILD().label, saved: new Date().toISOString() }
@@ -13532,7 +13557,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       agreed.clear();
       try {
         const data = JSON.parse(await file.text());
-        const non = Engine.sprites.filter(s => !s.isClone);
+        const non = Engine.sprites.filter(s => !s.isClone), LZ = window.GW_V1580_SB3?.bgDraw, lazy = [], jobs = [];
         for (let i = 0; i < non.length; i++) {
           const src = data.sprites?.[i], s = non[i]; if (!src) continue;
           if (src.rotationStyle) s.rotationStyle = src.rotationStyle; if (src.layer != null) s.layer = src.layer; s.draggable = !!src.draggable; if (src.stageProxy) s.stageProxy = true;
@@ -13543,14 +13568,25 @@ nodes.push(el);cur=b.next;}return nodes;};
           s.gwAnimations = Array.isArray(src.gwAnimations) ? JSON.parse(JSON.stringify(src.gwAnimations)) : undefined;
           s.gwTileSprite = src.gwTileSprite ? { ...src.gwTileSprite } : undefined;
           for (let j = 0; j < (src.costumes || []).length; j++) {
-            const c = src.costumes[j]; if (c?.svg && s.costumes[j]) { s.costumes[j].svg = c.svg; s.costumes[j].dataFormat = 'svg'; if (c.gwAnimFrame) s.costumes[j].gwAnimFrame = c.gwAnimFrame; } // v15.16.2: the vector data comes back
+            const c = src.costumes[j];
+            /* 2 Dec (Claude, Episode 6, owner's game saved by G-Warp: 1,044 costumes drawn one after another here, the project needed about 2
+               minutes to open). A costume drawn from its SVG gets its size now and is drawn in the background like when a .sb3 opens (the
+               loading screen waits for it). Old way: window.GW_FEATURE_OFF('lazyCostumes') */
+            if (c?.svgOnly && c.svg && c.natural && s.costumes[j] && LZ) { const cv = document.createElement('canvas'); cv.width = Math.max(1, c.w || 1); cv.height = Math.max(1, c.h || 1);
+              Object.assign(s.costumes[j], { canvas: cv, natural: true, rc: c.rc, res: c.res || 1, dataFormat: 'svg', svg: c.svg, __gwLoad: c.svg }); if (c.gwAnimFrame) s.costumes[j].gwAnimFrame = c.gwAnimFrame; lazy.push(s.costumes[j]); continue; }
+            if (c?.svg && s.costumes[j]) { s.costumes[j].svg = c.svg; s.costumes[j].dataFormat = 'svg'; if (c.gwAnimFrame) s.costumes[j].gwAnimFrame = c.gwAnimFrame; } // v15.16.2: the vector data comes back
             if (!c?.natural || !c.data || !s.costumes[j]) continue;
-            const svgSrc = c.svgOnly && c.svg ? URL.createObjectURL(new Blob([c.svg], { type: 'image/svg+xml' })) : null; // v15.24.0: drawn from the SVG
-            const im = await new Promise(r => { const x = new Image(); x.onload = () => r(x); x.onerror = () => r(null); x.src = svgSrc || c.data; }); if (svgSrc) URL.revokeObjectURL(svgSrc); if (!im) continue;
-            const cv = document.createElement('canvas'); cv.width = c.w || im.naturalWidth; cv.height = c.h || im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-            Object.assign(s.costumes[j], { canvas: cv, natural: true, rc: c.rc, res: c.res || 1, dataFormat: c.dataFormat || null });
+            const k = s.costumes[j];
+            jobs.push(async () => {   // 2 Dec (Episode 6): the pictures are decoded 6 at a time (was one after another: 506 of them took 39 s)
+              const svgSrc = c.svgOnly && c.svg ? URL.createObjectURL(new Blob([c.svg], { type: 'image/svg+xml' })) : null; // v15.24.0: drawn from the SVG
+              const im = await new Promise(r => { const x = new Image(); x.onload = () => r(x); x.onerror = () => r(null); x.src = svgSrc || c.data; }); if (svgSrc) URL.revokeObjectURL(svgSrc); if (!im) return;
+              const cv = document.createElement('canvas'); cv.width = c.w || im.naturalWidth; cv.height = c.h || im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+              Object.assign(k, { canvas: cv, natural: true, rc: c.rc, res: c.res || 1, dataFormat: c.dataFormat || null });
+            });
           }
         }
+        { let q = 0; const lane = async () => { while (q < jobs.length) { const f = jobs[q++]; try { await f(); } catch (e) {} } }; await Promise.all(Array.from({ length: window.GW_LOAD_LANES === 1 ? 1 : 6 }, lane)); }
+        if (lazy.length) LZ(lazy);
         (data.extensionsAgreed || []).forEach(x => agreed.add(x));
         // v15.10.0: the project's extensions and TurboWarp settings come back too
         if (window.GW) { GW.__projectExt = data.projectExt || null; const pr = data.projectRuntime || {}; GW.__notScratch = pr.notScratch === true; GW.__projectFence = pr.fence === false ? false : undefined; GW.__sb3Project = !!pr.sb3; GW.__projectMiscLimits = pr.miscLimits === false ? false : undefined; GW.__projectHQ = pr.hq === true ? true : undefined; window.GW_SETTINGS?.setProjectFps?.(pr.fps == null ? null : pr.fps); const preference = window.GW_SETTINGS?.get?.().infiniteClones ? Infinity : 300; Engine.cloneLimit = pr.cloneLimit == null ? preference : (pr.cloneLimit > 1e300 ? Infinity : pr.cloneLimit); }
@@ -14487,15 +14523,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const ok = await window.GW_CONFIRM?.('Export to Scratch?', `This project uses blocks Scratch doesn’t have (${[...nonScratch].join(', ')}). Scratch can open the file, but those blocks will be left out.`, 'Export anyway', 'Cancel');
       if (!ok) return null;
     }
-    const files = [], assets = new Map();
-    const asset = (bytes, ext) => { const h = md5(bytes); const name = h + '.' + ext; if (!assets.has(name)) { assets.set(name, 1); files.push({ name, data: bytes }); } return { assetId: h, md5ext: name }; };
+    const files = [], assets = new Map(), srcAssets = new Map(); // 2 Dec (Episode 6): which saved file holds which big text (G-Warp's own copy points at it)
+    const asset = (bytes, ext, src) => { const h = md5(bytes); const name = h + '.' + ext; if (!assets.has(name)) { assets.set(name, 1); files.push({ name, data: bytes }); } if (typeof src === 'string' && src.length > 4096) srcAssets.set(src, name); return { assetId: h, md5ext: name }; };
     const costume = c => {
-      if (c.svg && c.dataFormat === 'svg') { const a = asset(new TextEncoder().encode(c.svg), 'svg'); return { name: c.name, bitmapResolution: 1, dataFormat: 'svg', ...a, rotationCenterX: (c.rc?.x ?? 0) + window.GW_SVG_ORIGIN(c.svg)[0], rotationCenterY: (c.rc?.y ?? 0) + window.GW_SVG_ORIGIN(c.svg)[1] }; } // v15.51.0: Scratch's SVG origin
-      const a = asset(canvasPng(c.canvas), 'png');
+      if (c.svg && c.dataFormat === 'svg') { const a = asset(new TextEncoder().encode(c.svg), 'svg', c.svg); return { name: c.name, bitmapResolution: 1, dataFormat: 'svg', ...a, rotationCenterX: (c.rc?.x ?? 0) + window.GW_SVG_ORIGIN(c.svg)[0], rotationCenterY: (c.rc?.y ?? 0) + window.GW_SVG_ORIGIN(c.svg)[1] }; } // v15.51.0: Scratch's SVG origin
+      const u = c.canvas.toDataURL('image/png'), a = asset(fromDataUrl(u), 'png', u); // = canvasPng, keeping the text for srcAssets
       if (c.rc) { const r = c.res || 1; return { name: c.name, bitmapResolution: r, dataFormat: 'png', ...a, rotationCenterX: c.rc.x * r, rotationCenterY: c.rc.y * r }; }
       return { name: c.name, bitmapResolution: 1, dataFormat: 'png', ...a, rotationCenterX: c.canvas.width / 2, rotationCenterY: c.canvas.height / 2 };
     };
-    const sound = s => { if (!s?.dataUrl) return null; const bytes = fromDataUrl(s.dataUrl); const ext = (s.dataFormat || (/audio\/mpeg/.test(s.dataUrl) ? 'mp3' : 'wav')).toLowerCase(); const w = ext === 'wav' ? wavInfo(bytes) : null; const a = asset(bytes, ext); return { name: s.name, ...a, dataFormat: ext, format: '', rate: w?.rate || s.sampleRate || 22050, sampleCount: w?.sampleCount || Math.round((s.duration || 0) * (s.sampleRate || 22050)) }; };
+    const sound = s => { if (!s?.dataUrl) return null; const bytes = fromDataUrl(s.dataUrl); const ext = (s.dataFormat || (/audio\/mpeg/.test(s.dataUrl) ? 'mp3' : 'wav')).toLowerCase(); const w = ext === 'wav' ? wavInfo(bytes) : null; const a = asset(bytes, ext, s.dataUrl); return { name: s.name, ...a, dataFormat: ext, format: '', rate: w?.rate || s.sampleRate || 22050, sampleCount: w?.sampleCount || Math.round((s.duration || 0) * (s.sampleRate || 22050)) }; };
     const ctx = { varIds: {}, listIds: {}, bcIds: {}, procs: {}, procsAll: {}, dropped: new Set(), exts: new Set() };
     // custom block signatures first (calls may come before definitions)
     document.querySelectorAll('#workspaceCanvas .scratch-block[data-type="define_custom"]').forEach(d => { const names = JSON.parse(d.dataset.argnames || '[]'); ctx.procsAll[d.dataset.proc || ''] = { ids: names.map((_, i) => 'arg' + i + '_' + md5(new TextEncoder().encode((d.dataset.proc || '') + i)).slice(0, 8)), types: JSON.parse(d.dataset.argtypes || '[]'), warp: d.dataset.warp === 'true' }; });
@@ -14518,7 +14554,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const variables = {}; Object.entries(GV).forEach(([nm, v]) => { variables[ctx.varIds[nm] || (ctx.varIds[nm] = 'var' + md5(new TextEncoder().encode(nm)).slice(0, 12))] = /^☁ \S/.test(nm) ? [nm, v, true] : [nm, v]; }); // v15.15.0: [name, value, true] = cloud
     const lists = {}; Object.entries(GL).forEach(([nm, v]) => { lists[ctx.listIds[nm] || (ctx.listIds[nm] = 'list' + md5(new TextEncoder().encode(nm)).slice(0, 12))] = [nm, Array.isArray(v) ? v.slice() : []]; });
     const broadcasts = {}; Object.entries(ctx.bcIds).forEach(([nm, k]) => { broadcasts[k] = nm; });
-    targets.push({ isStage: true, name: 'Stage', variables, lists, broadcasts, blocks: stageBlocks, comments: stageProxy ? commentsFor(stageProxy) : {}, currentCostume: Math.max(0, E.activeBackdrop || 0), costumes: bds.map(({ bd, cv }) => (bd.svg && bd.image === bd.svgImage) ? { name: bd.name, bitmapResolution: 1, dataFormat: 'svg', ...asset(new TextEncoder().encode(bd.svg), 'svg'), rotationCenterX: (bd.svgRc?.x ?? 240) + window.GW_SVG_ORIGIN(bd.svg)[0], rotationCenterY: (bd.svgRc?.y ?? 180) + window.GW_SVG_ORIGIN(bd.svg)[1] } : ({ name: bd.name, bitmapResolution: 1, dataFormat: 'png', ...asset(canvasPng(cv), 'png'), rotationCenterX: 240, rotationCenterY: 180 })), /* v15.50.8: an unchanged SVG backdrop is saved as the same SVG */ sounds: (stageProxy?.sounds || []).map(sound).filter(Boolean), volume: 100, layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'on', textToSpeechLanguage: null });
+    targets.push({ isStage: true, name: 'Stage', variables, lists, broadcasts, blocks: stageBlocks, comments: stageProxy ? commentsFor(stageProxy) : {}, currentCostume: Math.max(0, E.activeBackdrop || 0), costumes: bds.map(({ bd, cv }) => (bd.svg && bd.image === bd.svgImage) ? { name: bd.name, bitmapResolution: 1, dataFormat: 'svg', ...asset(new TextEncoder().encode(bd.svg), 'svg', bd.svg), rotationCenterX: (bd.svgRc?.x ?? 240) + window.GW_SVG_ORIGIN(bd.svg)[0], rotationCenterY: (bd.svgRc?.y ?? 180) + window.GW_SVG_ORIGIN(bd.svg)[1] } : ({ name: bd.name, bitmapResolution: 1, dataFormat: 'png', ...asset(canvasPng(cv), 'png'), rotationCenterX: 240, rotationCenterY: 180 })), /* v15.50.8: an unchanged SVG backdrop is saved as the same SVG */ sounds: (stageProxy?.sounds || []).map(sound).filter(Boolean), volume: 100, layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'on', textToSpeechLanguage: null });
     const order = window.GW?.drawOrder ? window.GW.drawOrder().filter(s => sprites.includes(s)) : sprites;
     spriteTargets.forEach(({ s, blocks }) => {
       targets.push({ isStage: false, name: s.name, variables: Object.fromEntries(Object.entries(s.localVars || {}).map(([nm, v]) => [vid(nm), [nm, v]])), lists: Object.fromEntries(Object.entries(s.localLists || {}).map(([nm, v]) => [lid(nm), [nm, Array.isArray(v) ? v.slice() : []]])), broadcasts: {}, blocks, comments: commentsFor(s), currentCostume: s.activeCostume || 0, costumes: (s.costumes || []).map(costume), sounds: (s.sounds || []).map(sound).filter(Boolean), volume: s.volume ?? 100, layerOrder: order.indexOf(s) + 1, visible: s.visible !== false, x: Math.round(s.x * 1000) / 1000, y: Math.round(s.y * 1000) / 1000, size: s.size ?? 100, direction: s.direction ?? 90, draggable: !!s.draggable, rotationStyle: s.rotationStyle || 'all around' });
@@ -14529,7 +14565,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     try { window.GW_EXT_BRIDGE?.registry?.forEach((r, id) => { if (r.url && /^https?:/.test(r.url)) knownURLs[id] = r.url; }); } catch {}
     const extensionURLs = {}; extIds.forEach(id => { if (knownURLs[id]) extensionURLs[id] = knownURLs[id]; });
     const pj = { targets, monitors, extensions: extIds, ...(Object.keys(extensionURLs).length ? { extensionURLs } : {}), meta: { semver: '3.0.0', vm: '0.2.0', agent: 'G-Warp ' + (window.GW_BUILD?.label || '') } };
-    const blob = await zipDeflate([{ name: 'project.json', data: new TextEncoder().encode(JSON.stringify(pj)) }, ...files, ...(opts.extraFiles || [])]); // v15.23.0: compressed
+    const late = typeof opts.lateExtra === 'function' ? ((await opts.lateExtra({ srcAssets, assets, md5, fromDataUrl })) || []) : []; // 2 Dec: files made once the pictures and sounds are written
+    const blob = await zipDeflate([{ name: 'project.json', data: new TextEncoder().encode(JSON.stringify(pj)) }, ...files, ...(opts.extraFiles || []), ...late]); // v15.23.0: compressed
     const title = (document.getElementById('projectTitle')?.value || 'G-Warp project').replace(/[^a-z0-9_ -]+/gi, '_');
     const report = { file: title + '.sb3', targets: targets.length, blocks: targets.reduce((n, t) => n + Object.keys(t.blocks).length, 0), assets: files.length, dropped: [...ctx.dropped] };
     window.GW_LAST_SB3_EXPORT = { report, pj, blob };
@@ -14537,7 +14574,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!opts.silent) { // v15.37.0 (Claude): say what happened in kid words; a G-Warp save keeps G-Warp-only blocks in its own copy
       // The quit path builds the file silently: main.js has not written it yet, so this
       // must not claim "Saved" before the save dialog succeeds.
-      const gwSave = (opts.extraFiles || []).some(f => /gwarp-project\.json$/.test(f.name || '')), words = [...new Set(report.dropped)].map(t => String(t).replace(/_/g, ' ')).join(', ');
+      const gwSave = [...(opts.extraFiles || []), ...late].some(f => /gwarp-project2?\.json$/.test(f.name || '')), words = [...new Set(report.dropped)].map(t => String(t).replace(/_/g, ' ')).join(', ');
       toast(gwSave ? `Saved “${report.file}”` + (report.dropped.length ? `. Scratch can't run ${report.dropped.length === 1 ? 'this G-Warp block' : 'these G-Warp blocks'}: ${words}, but G-Warp keeps ${report.dropped.length === 1 ? 'it' : 'them'} when you open this file again.` : '. It opens in Scratch, TurboWarp and G-Warp.')
         : (report.dropped.length ? `Exported “${report.file}” for Scratch. Scratch can't run these G-Warp blocks, so they were left out: ${words}.` : `Exported “${report.file}” for Scratch.`));
     }
@@ -16582,11 +16619,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!t.setCustomState) { const cs = {}; t.setCustomState = (k, v) => { cs[k] = v; }; t.getCustomState = k => cs[k]; }
   }
   const wrapDir = d => { d = Cast.toNumber(d); return ((d + 179) % 360 + 360) % 360 - 179; };
+  /* 2 Dec (Claude, Episode 6, owner's zombie game with its own "Clone ++" extension: every zombie, every frame, asked
+     sprite.clones (a pass over all 300 sprites) and each sprite.* built the costume and sound lists again - 79% of TurboWarp's speed).
+     The clone lists come from one pass per frame (or when a clone is made / deleted); the costume and sound lists are made when asked. */
+  const CL = { arr: null, len: -1, ep: -1, tk: -1, map: null };
+  const clonesOf = root => { const a = E.sprites, tk = E.__tickN;
+    if (window.GW_EXT_CLONE_INDEX === false) return a.filter(x => rootOf(x) === root);
+    if (CL.arr !== a || CL.len !== a.length || CL.ep !== GW.__sprEpoch || CL.tk !== tk) { CL.map = new Map(); for (const x of a) { const r = rootOf(x); let l = CL.map.get(r); if (!l) CL.map.set(r, l = []); l.push(x); } CL.arr = a; CL.len = a.length; CL.ep = GW.__sprEpoch; CL.tk = tk; }
+    return CL.map.get(root) || []; };
   function spriteInfo(root) {
+    let cos = null, snd = null;
     return {
-      name: root?.name || '', get clones() { return E.sprites.filter(x => rootOf(x) === root).map(targetFor); },
-      costumes: (root?.costumes || []).map((c, i) => ({ name: c.name, assetId: c.assetId || ('gwc' + i), md5: c.md5ext || '', dataFormat: c.dataFormat || 'png', bitmapResolution: c.res || 1, rotationCenterX: c.rc?.x ?? 0, rotationCenterY: c.rc?.y ?? 0, size: [GW.costumeBox(c).w, GW.costumeBox(c).h], skinId: i })),
-      sounds: (root?.sounds || []).map((a, i) => ({ name: a.name, soundId: 'gws' + i, assetId: 'gws' + i, rate: a.rate || 48000, sampleCount: a.sampleCount || 0 }))
+      name: root?.name || '', get clones() { return clonesOf(root).map(targetFor); },
+      get costumes() { return cos || (cos = (root?.costumes || []).map((c, i) => ({ name: c.name, assetId: c.assetId || ('gwc' + i), md5: c.md5ext || '', dataFormat: c.dataFormat || 'png', bitmapResolution: c.res || 1, rotationCenterX: c.rc?.x ?? 0, rotationCenterY: c.rc?.y ?? 0, size: [GW.costumeBox(c).w, GW.costumeBox(c).h], skinId: i }))); },
+      get sounds() { return snd || (snd = (root?.sounds || []).map((a, i) => ({ name: a.name, soundId: 'gws' + i, assetId: 'gws' + i, rate: a.rate || 48000, sampleCount: a.sampleCount || 0 }))); }
     };
   }
   function stageTarget() {
@@ -16650,7 +16696,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     ioDevices: { mouse: mouseDev, keyboard: keyboardDev, clock: { projectTimer: { timeElapsed: () => (E.clockNow ? E.clockNow() : performance.now()) - (E.timerStarted || 0) } }, userData: { getUsername: () => '' }, cloud: { requestUpdateVariable(name, value) { try { window.GW_CLOUD?.queue?.(name, value); } catch {} } }, video: { enableVideo: () => Promise.resolve(null), disableVideo() {} } },
     audioEngine: { get audioContext() { return audioCtx(); }, get inputNode() { return audioCtx().destination; } },
     getTargetById: id => (id === 'gw-stage' ? stageTarget() : (E.sprites.find(s => s.__gwid === id) ? targetFor(E.sprites.find(s => s.__gwid === id)) : null)),
-    getSpriteTargetByName: n => { const s = E.sprites.find(x => !x.isClone && !x.stageProxy && x.name === n); return s ? targetFor(s) : null; },
+    getSpriteTargetByName: n => { const s = (GW.spritesNamedExact && window.GW_EXT_CLONE_INDEX !== false ? GW.spritesNamedExact(String(n)) : E.sprites).find(x => !x.isClone && !x.stageProxy && x.name === n); return s ? targetFor(s) : null; },
     getTargetForStage: () => stageTarget(), getEditingTarget: () => targetOfSprite(E.sprites[E.activeSpriteIndex]), get _editingTarget() { return this.getEditingTarget(); },
     getAllVarNamesOfType: t => Object.keys(t === 'list' ? GL() : GV()),
     requestRedraw() { window.GW.__redraw = true; }, requestTargetsUpdate() {}, requestBlocksUpdate() {}, requestToolboxExtensionsUpdate() { Library.refreshPalette(); }, emitProjectChanged() {}, updateCurrentMSecs() { this.currentMSecs = Date.now(); },
@@ -17590,6 +17636,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!inp) { inp = h('input', { type: 'file', id: 'gw10OpenInput', accept: '.sb3,.pmp,.zip,.json', style: 'display:none' }); inp.addEventListener('change', () => { const f = inp.files?.[0]; inp.value = ''; if (f) openFile(f, null); }); document.body.appendChild(inp); }
     inp.click();
   }
+  /* 2 Dec (Claude, Episode 6): opening a G-Warp save of a big game took up to 35 s with no loading screen: the game was there half-loaded
+     (no sounds, one backdrop) and could be started. The loading screen now stays until the whole project is in (like opening a .sb3). */
+  const openBusy = () => { if (by('gw8ImportBusy')) return null; const el = document.createElement('div'); el.id = 'gw8ImportBusy'; el.setAttribute('role', 'status');
+    try { el.append(window.GW_LOADER.scene('disk')); } catch {} const t = document.createElement('b'); t.textContent = 'Opening project…'; el.append(t); document.body.appendChild(el); return el; };
+  const closeBusy = el => { if (!el) return; const st = window.GW_LAZY_COSTUMES, t = el.querySelector('b'), go = () => { try { window.GW_LOADER.hide(el); } catch { el.remove(); } };
+    if (!st || st.ready || !st.total) return go();
+    const tick = () => { const s2 = window.GW_LAZY_COSTUMES; if (!el.isConnected) return; if (!s2 || s2.ready || s2 !== st) return go(); if (t) t.textContent = `Drawing costumes… ${s2.done} / ${s2.total}`; setTimeout(tick, 200); }; tick(); };
   async function readZipJson(buf, name) { try { const z = await window.GW_V1580_SB3.unzip(buf); const t = await z.text(name); return t ? JSON.parse(t) : null; } catch { return null; } }
   async function openFile(file, handle, opts = {}) {
     const name = file.name || 'project.sb3';
@@ -17603,8 +17656,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         else { await GW.loadProject(file); ok = true; }
       } else {
         const buf = await file.arrayBuffer();
-        const gw = await readZipJson(buf, GWJSON);
-        if (gw && gw.format && Array.isArray(gw.sprites)) { await GW.loadProject(new File([JSON.stringify(gw)], 'project.gwarp.json', { type: 'application/json' })); ok = true; FILE.kind = 'gwarp-in-sb3'; }
+        let gw = await readZipJson(buf, GWJSON2);
+        if (gw && gw.format && Array.isArray(gw.sprites)) gw = await refLoad(gw, await window.GW_V1580_SB3.unzip(buf));
+        else gw = await readZipJson(buf, GWJSON);
+        if (gw && gw.format && Array.isArray(gw.sprites)) { const ov = openBusy(); try { await GW.loadProject(new File([JSON.stringify(gw)], 'project.gwarp.json', { type: 'application/json' })); } finally { closeBusy(ov); } ok = true; FILE.kind = 'gwarp-in-sb3'; }
         else { ok = !!(await window.GW8.importSB3(new File([buf], name, { type: 'application/x.scratch.sb3' }))); FILE.kind = /\.pmp$/i.test(name) ? 'pmp' : 'sb3'; if (ok) { window.GW12?.resetProjectExtras?.(); window.GW_SOUND_LAB_API?.resetProjectExtras?.(); window.GW_EXT_CLEAR_APPROVALS?.(); } }
       }
     } catch (e) { toast(`“${name}” couldn’t be opened: ${e.message || e}`); window.GW_HEALTH?.event?.('error', `Opening “${name}” failed: ${String(e?.message || e).slice(0, 140)}`); return false; }
@@ -17618,15 +17673,55 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.GW_OPEN_FILE = openFile;
 
   /* ---------- saving ---------- */
+  /* 2 Dec (Claude, Episode 6, owner's 92 MB game: saving took 37-43 s, the file grew to 234 MB and memory went to 2 GB, because G-Warp's
+     own copy inside the .sb3 held every picture and sound again as text - 103 MB of sounds, 58 MB of costumes, 11 MB of backdrops - next to
+     the same files. Opening it again took 35 s with half the game missing for the first 25 s). Now the copy is "gwarp-project2.json": a big
+     text in it that is the same as a saved picture / sound is a pointer to that file ({$gwz: file, p: "data:...;base64,"} or {$gwz, t: 1}
+     for SVG text); other big texts go once into gwarp-data/. The AST mirror of the scripts is not saved (nothing opened it; it was 10.7 MB
+     in a 5 MB game): GW9.downloadAST() makes it on request. An older G-Warp does not know the new name and opens the Scratch part. Old way: window.GW_SAVE_REFS = false */
+  const GWJSON2 = 'gwarp-project2.json';
+  function refSave(data, A) {
+    const files = [], seen = new Set(), enc = new TextEncoder();
+    const ref = s => {
+      if (typeof s !== 'string' || s.length < 4096) return s;
+      const m = /^data:[^,]*;base64,/.exec(s), name = A.srcAssets.get(s);
+      if (name) return m ? { $gwz: name, p: m[0] } : (s.startsWith('data:') ? s : { $gwz: name, t: 1 });
+      if (s.startsWith('data:') && !m) return s;   // a data address that is not base64: kept as it is
+      const bytes = m ? A.fromDataUrl(s) : enc.encode(s), file = 'gwarp-data/' + A.md5(bytes) + (m ? '.bin' : '.txt');
+      if (!seen.has(file)) { seen.add(file); files.push({ name: file, data: bytes }); }
+      return m ? { $gwz: file, p: m[0] } : { $gwz: file, t: 1 };
+    };
+    const big = o => { if (!o || typeof o !== 'object') return o; const c = Array.isArray(o) ? o.slice() : { ...o }; for (const k of Object.keys(c)) if (typeof c[k] === 'string') c[k] = ref(c[k]); return c; };
+    const out = { ...data, gwRefs: 1, backdrops: (data.backdrops || []).map(big),   // copies: data.backdrops are the live backdrops
+      sprites: (data.sprites || []).map(sp => ({ ...sp, costumes: (sp.costumes || []).map(big), sounds: (sp.sounds || []).map(big) })) };
+    out.ast = null;   // the AST mirror is made on request (GW9.downloadAST), not saved
+    return [{ name: GWJSON2, data: enc.encode(JSON.stringify(out)) }, ...files];
+  }
+  // opening: every pointer becomes its text again (from the file it points at)
+  async function refLoad(gw, z) {
+    const td = new TextDecoder(), cache = new Map();
+    const b64 = (bytes, p) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const u = String(r.result); res(p + u.slice(u.indexOf(',') + 1)); }; r.onerror = () => rej(r.error); r.readAsDataURL(new Blob([bytes])); });
+    const back = async v => {
+      if (!v || typeof v !== 'object' || typeof v.$gwz !== 'string') return v;
+      const key = v.$gwz + '|' + (v.t ? 't' : v.p); if (cache.has(key)) return cache.get(key);
+      const bytes = await z.bytes(v.$gwz); if (!bytes) throw new Error('A file inside the project is missing: ' + v.$gwz);
+      const s = v.t ? td.decode(bytes) : await b64(bytes, v.p || 'data:application/octet-stream;base64,'); cache.set(key, s); return s;
+    };
+    const fix = async o => { if (o && typeof o === 'object') for (const k of Object.keys(o)) o[k] = await back(o[k]); };
+    for (const b of gw.backdrops || []) await fix(b);
+    for (const sp of gw.sprites || []) { for (const c of sp.costumes || []) await fix(c); for (const a of sp.sounds || []) await fix(a); }
+    delete gw.gwRefs; return gw;
+  }
   async function buildSb3(opts = {}) {
     const X = window.GW_V1580_SB3_EXPORT; if (!X) throw new Error('The .sb3 writer is missing');
     /* v15.50.8: scratchOnly = a pure Scratch 3 file (no G-Warp copy inside) - smaller, for sharing / remixing on Scratch */
-    const data = !opts.scratchOnly && window.GW_PROJECT_DATA ? window.GW_PROJECT_DATA() : null;
+    const data = !opts.scratchOnly && window.GW_PROJECT_DATA ? window.GW_PROJECT_DATA(window.GW_SAVE_REFS !== false ? { noAst: true } : undefined) : null;
     // v15.24.0 (Claude): measured on the plane game: 9 of the 10.7 MB of gwarp-project.json were PNG pictures of costumes
     // that are vector (their SVG is right next to it). Those now keep only the SVG; opening draws them from it.
     if (data && !window.GW_FEATURE_OFF?.('slimSave')) (data.sprites || []).forEach(sp => (sp.costumes || []).forEach(c => { if (c && c.svg && c.natural && c.w && c.h && typeof c.data === 'string' && c.data.length > 1500) { c.data = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='; c.svgOnly = true; } }));
-    const extra = data ? [{ name: GWJSON, data: new TextEncoder().encode(JSON.stringify(data)) }] : [];
-    const report = await window.GW8.exportSB3({ silent: true, noDownload: true, extraFiles: extra });
+    const refs = !!data && window.GW_SAVE_REFS !== false;
+    const extra = data && !refs ? [{ name: GWJSON, data: new TextEncoder().encode(JSON.stringify(data)) }] : [];
+    const report = await window.GW8.exportSB3({ silent: true, noDownload: true, extraFiles: extra, lateExtra: refs ? A => refSave(data, A) : undefined });
     const blob = window.GW_LAST_SB3_EXPORT?.blob; if (!blob) throw new Error('Saving failed');
     return { blob, report };
   }
@@ -30253,8 +30348,13 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
 (() => {
   const root = document.documentElement, E = () => window.Engine || {};
   const css = document.createElement('style'); css.id = 'gw-ep53-game-first-css';
-  css.textContent = 'html.gw-game-first *,html.gw-game-first *::before,html.gw-game-first *::after{animation-play-state:paused!important}';
+  css.textContent = 'html.gw-game-first *,html.gw-game-first *::before,html.gw-game-first *::after{animation-play-state:paused!important}' +
+    /* 2 Dec (Claude, Episode 6): while a project opens (the loading screen is up) every animation behind it stands still; only the loading
+       screen moves. Measured on the owner's 92 MB game: the moving code area made the browser redo its layers all the time, opening took
+       57 s, with them still 30 s. Off: window.GW_OPEN_STILL = false */
+    'html.gw-opening body *:not(#gw8ImportBusy):not(#gw8ImportBusy *),html.gw-opening body *:not(#gw8ImportBusy):not(#gw8ImportBusy *)::before,html.gw-opening body *:not(#gw8ImportBusy):not(#gw8ImportBusy *)::after{animation-play-state:paused!important}';
   document.head.appendChild(css);
+  { const still = () => { root.classList.toggle('gw-opening', window.GW_OPEN_STILL !== false && !!document.getElementById('gw8ImportBusy')); }; still.gwRunCritical = true; setInterval(still, 150); }
   let on = false, lowFor = 0, lastT = 0, lastN = 0, told = false;
   const set = v => { if (v === on) return; on = v; root.classList.toggle('gw-game-first', v);
     if (v && !told) { told = true; try { window.GW?.toast?.('Game first: the code area stands still while this game runs, so the game gets the full speed.'); } catch (e) {} } };

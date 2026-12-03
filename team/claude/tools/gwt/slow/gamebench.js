@@ -31,6 +31,12 @@ const VW = +process.env.VW || 480, VH = +process.env.VH || 360; // TW viewport =
     await p.waitForFunction(() => window.GW && GW.__sb3Project === true && !window.__gwImporting && (!window.GW_LAZY_COSTUMES || GW_LAZY_COSTUMES.ready) && !document.getElementById('gw8ImportBusy'), null, { timeout: 900000, polling: 250 }); // like a person: the loading screen stays until every costume is ready
   }
   const load_s = (Date.now() - t0) / 1000;
+  if (engine === 'gw') {
+  /* 2 Dec (Episode 6): answer G-Warp's "Load an extension?" question like a person opening their own game (Allow), so the
+     project's own extension code runs, as it does in TurboWarp's packaged page */
+  for (let i = 0, seen = 0; i < 25; i++) { const ok = await p.evaluate(() => { const d = document.getElementById('gw8Confirm'); if (!d) return false; const x = [...d.querySelectorAll('button')].find(y => /^(allow|load it)$/i.test(y.textContent.trim())); if (!x) return false; x.click(); return true; }).catch(() => false);
+    if (ok) { seen++; await p.waitForTimeout(2500); } else if (i > 8 && !seen) break; else await p.waitForTimeout(200); }
+  }
   if (engine === 'gw' && process.env.VIEW) { await p.click('#' + process.env.VIEW).catch(e => console.log('view click failed', e.message)); await p.waitForTimeout(800); }
   await p.waitForTimeout(1500);
   const info = await p.evaluate(eng => {
