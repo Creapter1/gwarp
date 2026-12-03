@@ -210,3 +210,11 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
 - 26 Nov 01:05, first session: v15.70.13 shipped to the PC as l. Plan written and approved. Step 1a started: gw-book.js built, round trip OK on 17 projects.
 
 **30 Nov ~18:05 (lane A, Episode 5):** list adds now respect the 200,000 limit in fast and normal code (repeat 10 billion + Stop gave 26-35 million items, stage 2.4 17 million). Open: My Blocks stop at 128 deep (Scratch: no limit, 20000 tested); key scripts dead before green flag / after Stop (Scratch: always work); Ctrl+O after Ctrl+S sometimes no file window.
+
+## 2 Dec 2026 23:35 - owner: "I am the administrator" (lane A, Claude)
+- Admin = the owner's private desktop app (window.gwApp). Only it has Developer mode; it has no "Update G-Warp…",
+  and its Update-G-Warp.ps1 only prints a notice (updates go from the admin PC to the website, never back).
+- Website v15.70.22 (main 61175f1, backup-main-v15.70.21 kept): only this change. No Developer mode switch, ?dev=1 does
+  nothing (before: ?dev=1 turned Developer mode on for anyone). Full test list: same results as v15.70.21.
+- PC v15.69.0w: app.html, gw-book.js, Update-G-Warp.ps1 (backups before-v15690w-*), byte-equal checked.
+- Tests: t_admin.js (9 checks); dev-mode tests now open the app as the admin app (window.gwApp stub) instead of ?dev=1.
