@@ -8,7 +8,7 @@ Every run updates it before it ends. Times are US Eastern.
 - Last update: 29 Nov 2026, ~19:10, by the lane A mission run (owner: beat TurboWarp at the fair benchmark, at least 3 wins).
 - **29 Nov: stage 2.4 in `team/claude/work/` (NOT on the PC yet): G-Warp now wins 5 of the 7 timed rows of the fair test against TurboWarp
   (count, maths, if / compare, text, plain loops), the same on clones, loses lists and pen. VS-TURBOWARP.md Table 4. Next PC letter: r.**
-- App on the owner's PC: **v15.69.0q** (= build v15.70.18). Next PC letter: **r**.
+- App on the owner's PC: **v15.69.0q** (= build v15.70.18). Next PC letter: **r**. (3 Dec: PC is v15.69.0za; after z the letters go on as za, zb, ...)
 - Working build: `team/claude/work/` = **v15.70.18** (same as the PC).
 - Website (main): **v15.70.19** since 29 Nov (PR #22, owner's request): stage 2.4 speed. main cleaned to website files only (101 files; research/ + site/old-home.html removed, they stay on ai-team). Old main kept on branch `backup-main-v15.70.18`. Known: t_par/t_par2 fail the same on v15.70.18 (not new).
 - Plan: `team/claude/TURBO-STYLE-PLAN.md`.
@@ -241,6 +241,16 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
 - Bug found + fixed (app, website + PC v15.69.0y): "G-Spark Poses" costumes 2-4 empty (viewBox missed the sheet shift).
 - Full test list on the website build: same as v15.70.22 (only random/timing noise).
 - Owner: the "old project" = zombie + The worst day. Waiting for his speed-check reports from the PC.
+
+## 3 Dec 2026 20:25 - PC v15.69.0za + G-Spark Glitch Hunt RTX (lane A, Claude)
+- Pen pixel mode: a flush with no lines at all (G-Warp flushes twice in some frames) no longer switches it off (it went off every
+  other frame in Glitch Hunt RTX: 4-7 -> 11-12 frames/s here; the classic engine gets 14 here = page cost, not the engine).
+- Found, not fixed: a menu with a worked-out value ("switch costume to (join ...)") writes an <option> into the code area's
+  <select> every run -> the browser lays out the whole page every frame (trace: ~6 ms a frame, 5000+ SVG nodes re-laid out).
+- Full test list: A/B all OK (par 0/53, par2 0/28, thin 14/14, drag 7/7, book 10/10, saves + undo OK); referee par 58/60, par2 40/40,
+  probe 72/72, mini, nat, join, stop, ep same, par3 157/159, par4 69/72; game reaches play; fps gh 27.3 vs base 26.9 (Scratch 28.4); bench OK.
+- PC v15.69.0za: app.html + gw-fast.js (backups backup\before-v15690za-*), CLAUDE-CHANGES-v15.69.0za.md, new G-Spark-Glitch-Hunt-RTX.sb3
+  (builder /home/claude/vr/game3.py + rtx.py, rtx_game.py, rtx_models.py, tex3.py; MISSION.md there).
 
 ## 3 Dec 2026 19:50 - pen speed for pictures painted row by row (3D Dark House, Glitch Hunt RTX) (lane A, Claude)
 - Pen: level, solid lines (and pen-down dots) go into a pixel buffer that is copied onto the pen picture once per frame, or before

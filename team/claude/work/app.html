@@ -17156,7 +17156,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        the pen picture once per frame (or before anything else draws on it, so the order stays the same). Pixels covered: the same rule
        as the stroke (pixel middle within half the pen size of the line), only without the soft edge. On after a frame with 600+ such
        lines, off after a frame with fewer than 150. Off: window.GW_PEN_PIXELS = false */
-    pxl: null, pxN: 0, pxOn: false,
+    pxl: null, pxN: 0, pxZ: 0, pxOn: false,
     pxLayer(c) { let P = this.pxl; if (P && P.w === c.width && P.h === c.height) return P; const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height; const ctx = cv.getContext('2d'); const img = ctx.createImageData(c.width, c.height); P = this.pxl = { cv, ctx, img, u32: new Uint32Array(img.data.buffer), w: c.width, h: c.height, dirty: false, x0: 1e9, y0: 1e9, x1: -1, y1: -1 }; return P; },
     pxLine(g, col, size, x0, y0, x1) { /* stage coordinates, a level line from x0 to x1 at y0 (x0 = x1: a dot) */
       if (this.pend) this.flush(); const c = this.canvas(), P = this.pxLayer(c), kx = c.width / 480, ky = c.height / 360;
@@ -17191,7 +17191,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
   };
   GW.__penObj = Pen;
-  GW.__penFlush = () => { try { Pen.flush(); } catch (e) {} Pen.pxOn = Pen.pxN >= 600 ? true : Pen.pxN < 150 ? false : Pen.pxOn; Pen.pxN = 0; Pen.__cv = null; Pen.__kx = 0; };
+  GW.__penFlush = () => { try { Pen.flush(); } catch (e) {} if (Pen.pxN === 0) { if (++Pen.pxZ > 120) Pen.pxOn = false; } else { Pen.pxZ = 0; Pen.pxOn = Pen.pxN >= 600 ? true : Pen.pxN < 150 ? false : Pen.pxOn; } Pen.pxN = 0; /* a pass with no lines at all (G-Warp flushes twice in some frames) keeps the mode */ Pen.__cv = null; Pen.__kx = 0; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   /* v15.60.1 (bug hunt P1 + P2): G-Warp has two pen block sets and they used to disagree.
      The old G-Warp blocks keep their state on the sprite (penDown / penColor / penSize); the
