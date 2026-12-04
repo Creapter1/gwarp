@@ -322,11 +322,14 @@
     let uid = 0;
     const VN = new Map(), LN = new Map(), PN = new Map();
     let CA = null;                                                         // name -> bit of the variables kept in locals (null: none)
+    /* 3 Dec (Claude, Glitch Hunt RTX + 3D Dark House: their drawing My Blocks use 40-60 variables, only the first 30 were kept in locals and a
+       loop that used one more could not be made fast). Up to 60 now: bits 0-29 in cm/dm, 30-59 in cn/dn (a bit below 0 means the second pair). */
+    const MW = B => (B > 0 ? ['cm', 'dm', B] : ['cn', 'dn', -B]);
     const name = (m, p) => n => { if (!m.has(n)) m.set(n, p + m.size); return m.get(n); };
     const vN = name(VN, 'V'), lN = name(LN, 'L'), lbit = k => { const i = +k.slice(1); return window.GW_FAST_CACHE === false || i >= 30 ? 0 : 1 << i; };
     const pN = name(PN, 'P');
     REF = window.GW_FAST_VREF === false ? null : { v: vN, l: lN, p: n => { const k = pN(n); if (HOT) HOT.x.add(k); return k; },
-      rd: n => { const k = vN(n), q = S(n), B = CA && CA.get(n); if (!B) { if (HOT) HOT.x.add(k); return `rd(${k},th,${q})`; } if (HOT) return HOT.uv(n, k, B, false); const x = 'X' + k.slice(1); return `(cm&${B}?${x}:(${x}=rd(${k},th,${q}),cm|=${k}!==null?${B}:0,${x}))`; },
+      rd: n => { const k = vN(n), q = S(n), B = CA && CA.get(n); if (!B) { if (HOT) HOT.x.add(k); return `rd(${k},th,${q})`; } if (HOT) return HOT.uv(n, k, B, false); const x = 'X' + k.slice(1), [c_, , b_] = MW(B); return `(${c_}&${b_}?${x}:(${x}=rd(${k},th,${q}),${c_}|=${k}!==null?${b_}:0,${x}))`; },
       // a list read (may be the shared empty list) and a list to change (made when missing); both kept in a local until the next sync point
       la: n => { const k = lN(n), q = S(n), B = lbit(k); if (HOT) { if (B) return HOT.ul(n, k, B, false); HOT.x.add(k); } return B ? `(lm&${B}?A${k.slice(1)}:(A${k.slice(1)}=LA(${k},${q}),lm|=${B},A${k.slice(1)}))` : `LA(${k},${q})`; },
       lw: n => { const k = lN(n), q = S(n), B = lbit(k); if (HOT) { if (B) return HOT.ul(n, k, B, true); HOT.x.add(k); } return B ? `(lm&${B}&&A${k.slice(1)}!==EMPTY?A${k.slice(1)}:(A${k.slice(1)}=LG(${k},${q}),lm|=${B},A${k.slice(1)}))` : `LG(${k},${q})`; } };
@@ -555,9 +558,9 @@
       } finally { H = HOT; HOT = null; }
       if (hb === null) { if (window.GW_FAST_DEBUG) console.log('[hot] no', kind, R.kids(R.thenBody(b)).map(k => k.dataset.type).join(',')); return null; }
       if (hb2 === null) { hb2 = hb; hc2 = hc; }
-      const i = HF.length, pre = [], cond = [], st = [], ld = [], cs = [], put = [], get = [], sv = []; let wb = 0, lw = false;
-      for (const [n, o] of H.v) { const k = o.k.slice(1), x = 'X' + k; cond.push(`${o.k}!==null`); pre.push(`if(!(cm&${o.B})){${x}=rd(${o.k},th,${S(n)});cm|=${o.B};}`);
-        st.push(`h${k}:0`); ld.push(`H${k}=o.h${k}`); put.push(`o.h${k}=${x};`); if (o.w) { sv.push(`o.h${k}=H${k};`); get.push(`${x}=o.h${k};`); wb |= o.B; } }
+      const i = HF.length, pre = [], cond = [], st = [], ld = [], cs = [], put = [], get = [], sv = []; let wb = 0, wb2 = 0, lw = false;
+      for (const [n, o] of H.v) { const k = o.k.slice(1), x = 'X' + k; cond.push(`${o.k}!==null`); const [c_, , b_] = MW(o.B); pre.push(`if(!(${c_}&${b_})){${x}=rd(${o.k},th,${S(n)});${c_}|=${b_};}`);
+        st.push(`h${k}:0`); ld.push(`H${k}=o.h${k}`); put.push(`o.h${k}=${x};`); if (o.w) { sv.push(`o.h${k}=H${k};`); get.push(`${x}=o.h${k};`); if (o.B > 0) wb |= o.B; else wb2 |= -o.B; } }
       for (const [n, o] of H.l) { const k = o.k.slice(1), a = 'A' + k; pre.push(o.w ? `if(!(lm&${o.B})||${a}===EMPTY){${a}=LG(${o.k},${S(n)});lm|=${o.B};}` : `if(!(lm&${o.B})){${a}=LA(${o.k},${S(n)});lm|=${o.B};}`);
         st.push(`a${k}:null`); cs.push(`HA${k}=o.a${k}`); put.push(`o.a${k}=${a};`); if (o.w) lw = true; }
       for (const m of H.x) { st.push(`${m}:null`); cs.push(`${m}=o.${m}`); put.push(`o.${m}=${m};`); }
@@ -574,7 +577,7 @@
       HF.push(`const HO${i}={n:0,r:0,w:false${st.length ? ',' + st.join(',') : ''}};const HF${i}=(function HF${i}(th,rt,o){let n=o.n,r=2,_t,_k${ld.length ? ',' + ld.join(',') : ''};${cs.length ? 'const ' + cs.join(',') + ';' : ''}` +
         `${loop}o.n=n;o.r=r;${sv.join('')}});`);
       return { cond: cond.length ? cond.join('&&') : 'true',
-        code: `{th.__gwLast=${ref(kids[0])};${pre.join('')}const o=HO${i};o.n=${kind === 'r' ? v : 0};o.w=W;${put.join('')}HF${i}(th,rt,o);${v}=${kind === 'r' ? 'o.n' : 'o.r'};${get.join('')}${wb ? `dm|=${wb};` : ''}${lw ? 'rt.ml=1;' : ''}}` };
+        code: `{th.__gwLast=${ref(kids[0])};${pre.join('')}const o=HO${i};o.n=${kind === 'r' ? v : 0};o.w=W;${put.join('')}HF${i}(th,rt,o);${v}=${kind === 'r' ? 'o.n' : 'o.r'};${get.join('')}${wb ? `dm|=${wb};` : ''}${wb2 ? `dn|=${wb2};` : ''}${lw ? 'rt.ml=1;' : ''}}` };
     }
     function stmt(b) {
       const t = b.dataset.type || '', v = 'v' + (uid++);
@@ -639,7 +642,7 @@
           if (isVar && REF) {
             const k = REF.v(nm), B = CA && CA.get(nm), x = 'X' + k.slice(1);
             const val = t === 'set_var' ? vals[0].c : `rt.cn(${REF.rd(nm)})+${N_(vals[0])}`;
-            call = B ? `th.__gwLast=${e};if(${k}!==null){${x}=${val};cm|=${B};dm|=${B};}else ` : `th.__gwLast=${e};if(${k}!==null){${k}[${q}]=${val};rt.mv=1;}else `;
+            call = B ? `th.__gwLast=${e};if(${k}!==null){${x}=${val};${MW(B)[0]}|=${MW(B)[2]};${MW(B)[1]}|=${MW(B)[2]};}else ` : `th.__gwLast=${e};if(${k}!==null){${k}[${q}]=${val};rt.mv=1;}else `;
             call += t === 'set_var' ? `rt.setV(th,${e},${q},${vals[0].c});` : `rt.chgV(th,${e},${q},${N_(vals[0])});`;
           } else if (isVar) call = t === 'set_var' ? `rt.setV(th,${e},${q},${vals[0].c});` : `rt.chgV(th,${e},${q},${N_(vals[0])});`;
           else { const a = REF ? REF.lw(nm) : `LG(null,${q})`, ix = x => (x.k !== undefined ? S_(x) : x.c);
@@ -653,15 +656,15 @@
     const st0 = { ...stats, notPure: { ...stats.notPure } };
     let code = seq(blocks);
     if (REF && VN.size && window.GW_FAST_CACHE !== false) {
-      CA = new Map(); for (const n of VN.keys()) if (!PN.has(n) && CA.size < 30) CA.set(n, 1 << CA.size);
+      CA = new Map(); for (const n of VN.keys()) if (!PN.has(n) && CA.size < (window.GW_FAST_VARS60 === false ? 30 : 60)) CA.set(n, CA.size < 30 ? 1 << CA.size : -(1 << (CA.size - 30)));
       if (CA.size) { E.length = 0; K.checks.length = 0; uid = 0; VN.clear(); LN.clear(); PN.clear(); HF = []; Object.assign(stats, st0); code = seq(blocks); } else CA = null;
     }
     const refs = REF; REF = null; LEAF = leafPrev;
     const vs = [...VN.keys()], ls = [...LN.keys()], ps = [...PN.keys()], cv = CA ? [...CA.keys()] : [];
-    const decl = ['ok=false', 'okT=false', 'W=false', 'e0=-1', 's0=null', 'cm=0', 'dm=0', 'lm=0', ...ls.map(n => 'A' + LN.get(n).slice(1) + '=null'), ...vs.map(n => VN.get(n) + '=null'), ...cv.map(n => 'X' + VN.get(n).slice(1) + '=0'), ...ls.map(n => LN.get(n) + '=null'), ...ps.map(n => PN.get(n) + '=null')].join(',');
+    const decl = ['ok=false', 'okT=false', 'W=false', 'e0=-1', 's0=null', 'cm=0', 'dm=0', 'cn=0', 'dn=0', 'lm=0', ...ls.map(n => 'A' + LN.get(n).slice(1) + '=null'), ...vs.map(n => VN.get(n) + '=null'), ...cv.map(n => 'X' + VN.get(n).slice(1) + '=0'), ...ls.map(n => LN.get(n) + '=null'), ...ps.map(n => PN.get(n) + '=null')].join(',');
     const look = [...vs.map(n => `${VN.get(n)}=vh(th,${S(n)})`), ...ls.map(n => `${LN.get(n)}=lh(th,${S(n)})`), ...ps.map(n => `${PN.get(n)}=ph(th,${S(n)})`)].join(';');
-    const flush = cv.map(n => `if(dm&${CA.get(n)})${VN.get(n)}[${S(n)}]=X${VN.get(n).slice(1)};`).join('');
-    const head = `let ${decl};const FL=()=>{${flush ? `if(dm!==0){rt.mv=1;${flush}dm=0;}` : ''}cm=0;lm=0;};const RS=()=>{const ep=G.__wsEpoch;ok=K.ep===ep||rt.chk(K);okT=ok&&G.__typeEp===${TE};W=rt.w(th);rt.nx=rt.ops;` +
+    const flush = cv.map(n => `if(${MW(CA.get(n))[1]}&${MW(CA.get(n))[2]})${VN.get(n)}[${S(n)}]=X${VN.get(n).slice(1)};`).join('');
+    const head = `let ${decl};const FL=()=>{${flush ? `if(dm!==0||dn!==0){rt.mv=1;${flush}dm=0;dn=0;}` : ''}cm=0;cn=0;lm=0;};const RS=()=>{const ep=G.__wsEpoch;ok=K.ep===ep||rt.chk(K);okT=ok&&G.__typeEp===${TE};W=rt.w(th);rt.nx=rt.ops;` +
       (refs && look ? `if(e0!==ep||s0!==G.__ctxSprite){e0=ep;s0=G.__ctxSprite;${look};}` : '') + '};RS();\n';
     const src = '"use strict";' + PRE + HF.join('\n') + '\nreturn (function*(th,rt){\n' + head + code + '\nFL();});';   // in brackets: the browser gets it ready when the code is made, not at the first run
     return new Function('E', 'K', src)(E, K);

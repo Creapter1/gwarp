@@ -242,6 +242,18 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
 - Full test list on the website build: same as v15.70.22 (only random/timing noise).
 - Owner: the "old project" = zombie + The worst day. Waiting for his speed-check reports from the PC.
 
+## 3 Dec 2026 19:50 - pen speed for pictures painted row by row (3D Dark House, Glitch Hunt RTX) (lane A, Claude)
+- Pen: level, solid lines (and pen-down dots) go into a pixel buffer that is copied onto the pen picture once per frame, or before
+  anything else draws on it (same order). Pixels covered = the stroke's rule (pixel middle within half the pen size), no soft edge.
+  On after a frame with 600+ such lines, off below 150. Off: window.GW_PEN_PIXELS = false. "set pen color to" remembers worked-out
+  colours (same input -> same colour, no HSV round trip each time).
+- Made code keeps up to 60 variables in locals (was 30: cm/dm + cn/dn bits). Off: window.GW_FAST_VARS60 = false.
+- Engine test (/home/claude/vr/rtxtest.py: 240 x 180 pixel buffer + 10 3D models): 13 -> 22 frames/s here (TurboWarp 30).
+- Seen: a NOT warp script that does pen clear, then heavy My Blocks, then paints, is paused mid-way after 10 ms (G-Warp rule, Scratch
+  would not) -> the pen picture shows empty in between. Glitch Hunt RTX does it all in one warp My Block, so it is not hit.
+- Full test list: A/B all OK (par 0/53, par2 0/28, thin 14/14, drag 7/7, book 10/10, saves + undo OK); referee par 59/60, par2 40/40,
+  probe 72/72, mini, nat, join, stop, ep same, par3 157/159; game reaches play; fps gh 28.5 vs base 24.6 (Scratch 30.3); bench OK.
+
 ## 3 Dec 2026 19:30 - 3D Dark House in G-Warp: TurboWarp's "is compiled?" + no list limit for TurboWarp projects (lane A, Claude)
 - 3D Dark House showed its "watch it in TurboWarp" page in G-Warp: it asks with a true/false input named "is compiled?" that no My
   Block gives. TurboWarp answers true there (also "is TurboWarp?"); G-Warp now does too (evaluator + made code; probe x/iscprobe.js,
