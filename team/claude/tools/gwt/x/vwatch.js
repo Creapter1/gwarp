@@ -10,6 +10,7 @@ const tw = /tw_|\.tw\./.test(page) || /turbowarp/i.test(page);
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--js-flags=--max-old-space-size=8000'] });
   const p = await b.newPage({ viewport: tw ? { width: 480, height: 360 } : { width: 1440, height: 900 } });
+  if (process.env.GWSET) await p.addInitScript(new Function(process.env.GWSET));
   const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160))); p.on('dialog', d => d.dismiss());
   await p.route(/cdn\.tailwindcss\.com|fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare|kit\.fontawesome/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   await p.route(/jszip@3\.10\.1/, r => r.fulfill({ path: '/home/claude/rel/lib/jszip.min.js', contentType: 'text/javascript' }));

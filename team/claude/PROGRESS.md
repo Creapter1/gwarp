@@ -242,6 +242,18 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
 - Full test list on the website build: same as v15.70.22 (only random/timing noise).
 - Owner: the "old project" = zombie + The worst day. Waiting for his speed-check reports from the PC.
 
+## 3 Dec 2026 19:30 - 3D Dark House in G-Warp: TurboWarp's "is compiled?" + no list limit for TurboWarp projects (lane A, Claude)
+- 3D Dark House showed its "watch it in TurboWarp" page in G-Warp: it asks with a true/false input named "is compiled?" that no My
+  Block gives. TurboWarp answers true there (also "is TurboWarp?"); G-Warp now does too (evaluator + made code; probe x/iscprobe.js,
+  test /tmp/mk/iscomp.sb3: G-Warp 1 like TurboWarp). Plain Scratch still says false.
+- Dark House builds a 211,880-item list. TurboWarp has no 200,000 list limit (its add is a plain push), so projects from TurboWarp /
+  PenguinMod (platform or TurboWarp settings in the file) get none in G-Warp either (GW.listCapOff; saved with the project as twLists).
+  Scratch projects keep Scratch's limit. Dark House now draws its house in G-Warp (4.5 ticks/s vs TurboWarp 27: pen-run drawing).
+- Full test list: A/B all OK (par 0/53, par2 0/28, thin 14/14, drag 7/7, book 10/10, saves + undo OK); referee par 58/60, par2 40/40,
+  probe 72/72, mini, nat, join, stop, ep all same, par3 157/159, par4 as before; game reaches play; fps gh 28.7 vs base 17.5
+  (Scratch 29.9); bench OK.
+- Glitch Hunt source: rooms.py template 10 fixed (the PC copy was patched before) + a check that every door keeps a free cell.
+
 ## 3 Dec 2026 18:30 - owner: old projects zombie + The worst day vs TurboWarp, extreme effort (lane A, Claude)
 - Side by side with TurboWarp (x/vwatch.js, x/fxprobe2.js and new probes in tools/gwt/x): three real differences found + fixed.
   1. Costume text: Scratch's 7 fonts are put inside the SVG when it is drawn (lib/scratch-fonts.js, licences lib/fonts-LICENSES.txt,

@@ -4750,9 +4750,9 @@ IMPORTANT:
                 case 'change_var': GW.setVar(sel,GW.num(GW.getVar(sel),0)+n(0)); return;
                 case 'show_var': Engine.variableVisible[sel]=true;GW.ensureMonitor('var',sel);GW.refreshVariableMonitors();return;
                 case 'hide_var': Engine.variableVisible[sel]=false;GW.refreshVariableMonitors();return;
-                case 'list_add': GW.list(sel).push(text(0));GW.refreshListMonitors();return;
+                case 'list_add': {const a=GW.list(sel);if(a.length<200000||window.GW?.listCapOff?.())a.push(text(0));GW.refreshListMonitors();return;}
                 case 'list_delete': {const a=GW.list(sel),i=GW.toListIndex(text(0),a.length,true);if(i==='ALL')a.length=0;else if(i)a.splice(i-1,1);GW.refreshListMonitors();return;}
-                case 'list_insert': {const a=GW.list(sel),i=GW.toListIndex(text(1),a.length+1,false);if(i&&i<=(window.GW?.miscLimitsOff?.()?Infinity:200000))a.splice(i-1,0,text(0));GW.refreshListMonitors();return;}
+                case 'list_insert': {const a=GW.list(sel),i=GW.toListIndex(text(1),a.length+1,false);if(i&&i<=(window.GW?.listCapOff?.()?Infinity:200000))a.splice(i-1,0,text(0));GW.refreshListMonitors();return;}
                 case 'list_replace': {const a=GW.list(sel),i=GW.toListIndex(text(0),a.length,false);if(i)a[i-1]=text(1);GW.refreshListMonitors();return;}
                 case 'list_clear': GW.lists[sel]=[];GW.refreshListMonitors();return;
                 case 'list_show': Engine.listVisible[sel]=true;GW.ensureMonitor('list',sel);GW.refreshListMonitors();return;
@@ -5913,7 +5913,7 @@ IMPORTANT:
     switch(node.type){
       case 'literal':return node.value??'';
       case 'get_var':return GW9.scopedValue(thread,node.name||'my variable',true);
-      case 'parameter':{const gwNm=node.name||'arg1';for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom')return Object.prototype.hasOwnProperty.call(f.locals||{},gwNm)?f.locals[gwNm]:0;}return 0;} /* v15.70.4 (real Scratch): a block input used outside its own block is 0, and it never reads a variable with the same name */
+      case 'parameter':{const gwNm=node.name||'arg1';for(let i=(thread?.callStack?.length||0)-1;i>=0;i--){const f=thread.callStack[i];if(f?.type==='custom'){if(Object.prototype.hasOwnProperty.call(f.locals||{},gwNm))return f.locals[gwNm];break;}}return node.kind==='boolean'&&/^is (compiled|turbowarp)\?$/i.test(String(gwNm))?true:0;} /* 3 Dec (Claude, 3D Dark House showed its "watch it in TurboWarp" page): like TurboWarp, a true/false input named "is compiled?" or "is TurboWarp?" that no My Block gives is true (G-Warp's scripts run as made code too) */ /* v15.70.4 (real Scratch): a block input used outside its own block is 0, and it never reads a variable with the same name */
       case 'x_position':return sprite?.x??0;case 'y_position':return sprite?.y??0;case 'direction':return sprite?.direction??90;
       case 'mouse_x':return Engine.mouse?.x??0;case 'mouse_y':return Engine.mouse?.y??0;case 'timer':{const gwNow=Engine.clockNow?Engine.clockNow():performance.now();return (gwNow-(Engine.timerStarted||gwNow))/1000;}
       case 'answer':return Engine.answer??'';case 'volume_reporter':return sprite?.volume??100;case 'size_reporter':return Math.round(sprite?.size??100);
@@ -13574,7 +13574,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       stacks: [...document.querySelectorAll('#workspaceCanvas > .block-stack')].map(st => ({ left: st.style.left, top: st.style.top, owner: st.dataset.owner || '0', html: st.innerHTML })),
       book: BK, ast: noAst ? null : (() => { try { return window.GW9?.captureAST?.(BK); } catch { return null; } })(), soundLab: window.GW_SOUND_LAB?.state || null, // v15.70.16: `book` = the scripts as Project Book data (load prefers it); `stacks[].html` stays one release so an older G-Warp can open the file
       tilemap: tm, behaviorSystem: bs, extensionsAgreed: [...agreed],
-      projectExt: window.GW?.__projectExt || null, projectRuntime: { notScratch: !!window.GW?.__notScratch, fence: window.GW?.__projectFence ?? null, sb3: !!window.GW?.__sb3Project, cloneLimit: Number.isFinite(Engine.cloneLimit) ? Engine.cloneLimit : (Engine.cloneLimit === Infinity ? 1e308 : null), fps: window.GW_SETTINGS?.get?.().projectFps ?? null, miscLimits: window.GW?.__projectMiscLimits ?? null, hq: window.GW?.__projectHQ ?? null }, // v15.10.0
+      projectExt: window.GW?.__projectExt || null, projectRuntime: { twLists: window.GW?.__twLists === true, notScratch: !!window.GW?.__notScratch, fence: window.GW?.__projectFence ?? null, sb3: !!window.GW?.__sb3Project, cloneLimit: Number.isFinite(Engine.cloneLimit) ? Engine.cloneLimit : (Engine.cloneLimit === Infinity ? 1e308 : null), fps: window.GW_SETTINGS?.get?.().projectFps ?? null, miscLimits: window.GW?.__projectMiscLimits ?? null, hq: window.GW?.__projectHQ ?? null }, // v15.10.0
       metadata: { engine: 'G-Warp ' + BUILD().label, saved: new Date().toISOString() }
     };
   }
@@ -13623,7 +13623,7 @@ nodes.push(el);cur=b.next;}return nodes;};
         if (lazy.length) LZ(lazy);
         (data.extensionsAgreed || []).forEach(x => agreed.add(x));
         // v15.10.0: the project's extensions and TurboWarp settings come back too
-        if (window.GW) { GW.__projectExt = data.projectExt || null; const pr = data.projectRuntime || {}; GW.__notScratch = pr.notScratch === true; GW.__projectFence = pr.fence === false ? false : undefined; GW.__sb3Project = !!pr.sb3; GW.__projectMiscLimits = pr.miscLimits === false ? false : undefined; GW.__projectHQ = pr.hq === true ? true : undefined; window.GW_SETTINGS?.setProjectFps?.(pr.fps == null ? null : pr.fps); const preference = window.GW_SETTINGS?.get?.().infiniteClones ? Infinity : 300; Engine.cloneLimit = pr.cloneLimit == null ? preference : (pr.cloneLimit > 1e300 ? Infinity : pr.cloneLimit); }
+        if (window.GW) { GW.__projectExt = data.projectExt || null; const pr = data.projectRuntime || {}; GW.__notScratch = pr.notScratch === true; GW.__twLists = pr.twLists === true; GW.__projectFence = pr.fence === false ? false : undefined; GW.__sb3Project = !!pr.sb3; GW.__projectMiscLimits = pr.miscLimits === false ? false : undefined; GW.__projectHQ = pr.hq === true ? true : undefined; window.GW_SETTINGS?.setProjectFps?.(pr.fps == null ? null : pr.fps); const preference = window.GW_SETTINGS?.get?.().infiniteClones ? Infinity : 300; Engine.cloneLimit = pr.cloneLimit == null ? preference : (pr.cloneLimit > 1e300 ? Infinity : pr.cloneLimit); }
         setTimeout(() => { try { window.dispatchEvent(new CustomEvent('gwarp-project-loaded', { detail: { kind: 'gwarp' } })); } catch {} }, 200);
         try { renderSpritesGrid(); } catch {}
         try { window.GW_V1571?.rehydrate?.(); window.GW_V1580_MYBLOCKS?.refreshPalette?.(true); } catch {}
@@ -15135,6 +15135,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const camExt = (r.extensions || []).includes('DTcameracontrols');
       GW.__projectFence = (ro.fencing === false || camExt) ? false : undefined; GW.__sb3Project = true;
       GW.__projectMiscLimits = ro.miscLimits === false ? false : undefined; // v15.13.0
+      GW.__twLists = !!tw || /turbowarp|penguinmod/i.test(String(r.platform || '')); // 3 Dec (Claude, 3D Dark House builds a 211,880-item list): TurboWarp has no 200,000-item list limit (adds and inserts), so its projects get none
       GW.__projectHQ = tw?.hq === true ? true : undefined; setTimeout(() => { try { window.GW_HQ?.apply?.(); } catch {} }, 300); // v15.16.0: TurboWarp “high quality pen”
       if (ro.maxClones != null) E.cloneLimit = Math.max(Number(ro.maxClones) || 300, window.GW_SETTINGS?.get?.().infiniteClones ? Infinity : 300);
       if (tw) this.data.notes.twconfig = `TurboWarp settings used: ${tw.framerate || 30} FPS, clone limit ${ro.maxClones === Infinity || ro.maxClones > 1e300 ? 'none' : (ro.maxClones || 300)}, fencing ${ro.fencing === false ? 'off' : camExt ? 'off (Camera Controls turns it off)' : 'on'}${tw.hq ? ', high-quality pen (not in G-Warp yet)' : ''}.`;
@@ -15586,10 +15587,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const text = i => (vals[i] !== undefined ? vals[i] : String((ins[i] ? ins[i].value : undefined) ?? ''));
       const a = GW.list(c.sel ? ((window.GW_MENU_CACHE === false || !GW.__menuValue) ? c.sel.value : GW.__menuValue(c.sel)) || '' : '');
       th.__gwLast = b;
-      if (t === 'list_add') a.push(text(0));
+      if (t === 'list_add') { if (a.length < 200000 || GW.listCapOff?.()) a.push(text(0)); }   // 3 Dec: the same limit rule as the made code (Scratch projects only)
       else if (t === 'list_replace') { const i = GW.toListIndex(text(0), a.length, false); if (i) a[i - 1] = text(1); }
       else if (t === 'list_delete') { const i = GW.toListIndex(text(0), a.length, true); if (i === 'ALL') a.length = 0; else if (i) a.splice(i - 1, 1); }
-      else { const i = GW.toListIndex(text(1), a.length + 1, false); if (i && i <= (GW.miscLimitsOff?.() ? Infinity : 200000)) a.splice(i - 1, 0, text(0)); }
+      else { const i = GW.toListIndex(text(1), a.length + 1, false); if (i && i <= (GW.listCapOff?.() ? Infinity : 200000)) a.splice(i - 1, 0, text(0)); }
       GW.refreshListMonitors();
       return true;
     };
@@ -15696,7 +15697,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     { const DG = Math.PI / 180, MID = x => x, hasO = Object.prototype.hasOwnProperty, nf = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
       const MOP = { abs: Math.abs, floor: Math.floor, ceiling: Math.ceil, sqrt: Math.sqrt, sin: x => Math.sin(x * DG), cos: x => Math.cos(x * DG), tan: x => Math.tan(x * DG), asin: x => Math.asin(x) / DG, acos: x => Math.acos(x) / DG, atan: x => Math.atan(x) / DG, ln: Math.log, log: x => Math.log(x) / Math.LN10 /* v15.70.11 (Breaking G-Warp ep. 3): Scratch's own formula - log of 1000 is 2.9999999999999996 there, not 3 */, 'e ^': Math.exp, '10 ^': x => Math.pow(10, x) };
       FN.timer = () => { const n = E.clockNow ? E.clockNow() : performance.now(); return (n - (E.timerStarted || n)) / 1000; };
-      FN.parameter = (th, nd) => { const nm = nd.name || 'arg1', cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') return f.locals && hasO.call(f.locals, nm) ? f.locals[nm] : 0; } return 0; };
+      FN.parameter = (th, nd) => { const nm = nd.name || 'arg1', cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') { if (f.locals && hasO.call(f.locals, nm)) return f.locals[nm]; break; } } return nd.kind === 'boolean' && /^is (compiled|turbowarp)\?$/i.test(String(nm)) ? true : 0; }; // 3 Dec: TurboWarp's "is compiled?" / "is TurboWarp?" (see the evaluator)
       FN.mouse_x = () => E.mouse?.x ?? 0; FN.mouse_y = () => E.mouse?.y ?? 0;
       FN.key_pressed = (th, nd) => window.GW.isKeyDown(nd.key || 'space');
       FN.op_length = (th, nd) => String(G9.evalNode(th, nd.args?.[0])).length;
@@ -15762,6 +15763,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   E.cloneLimit = S.infiniteClones ? Infinity : 300;
   GW.miscLimitsOff = () => GW.__projectMiscLimits === false || !!S.noMiscLimits; // the project's own TurboWarp setting, or yours
+  GW.listCapOff = () => GW.__twLists === true || GW.miscLimitsOff(); // 3 Dec: Scratch's 200,000-item list limit only for Scratch projects with the limits on
   // frame gate: the render loop asks before each frame; frames come at the chosen rate (0 = as fast as the screen)
   let next = 0;
   GW.frameGate = now => {
@@ -24520,7 +24522,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     /* Episode 5.3 (Claude, owner's game "The worst day": its list of 5.9 million items was CUT to 200,000 when the game ran - lost data).
        Scratch never cuts a list it was given (only "add" stops at 200,000), and the project's own TurboWarp setting "no misc limits" has
        no limit at all. So: nothing is cut, and the "full" note only comes while the limit is on. */
-    const noLim = !!window.GW?.miscLimitsOff?.();
+    const noLim = !!(window.GW?.listCapOff ? window.GW.listCapOff() : window.GW?.miscLimitsOff?.());
     for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length >= LIST_MAX && !noLim) { try { window.GW_BUG_HUNTER?.award?.('list'); } catch {}   /* Episode 5: adds now stop at the limit, so a full list (not an over-full one) gets the message and the trophy */ if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
   }
   function frame(t) {

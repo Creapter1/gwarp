@@ -159,7 +159,7 @@
   const LX = (v, len, all) => { if (typeof v === 'number') { const k = Math.floor(v); return k >= 1 && k <= len ? k : 0; } return GW.toListIndex(String(v ?? ''), len, all); };
   rt.LG = LG;
   /* Episode 5.3: Scratch's 200,000-item limit for adds, unless the project's TurboWarp setting (or yours) turns the limits off */
-  const LMAX = () => (window.GW && window.GW.miscLimitsOff && window.GW.miscLimitsOff() ? Infinity : 200000);
+  const LMAX = () => (window.GW && (window.GW.listCapOff ? window.GW.listCapOff() : window.GW.miscLimitsOff && window.GW.miscLimitsOff()) ? Infinity : 200000);   // 3 Dec: no limit for TurboWarp projects, like TurboWarp
   rt.lmax = LMAX;
   rt.la = (th, b, a, x) => { th.__gwLast = b; if (a.length < LMAX()) a.push(x); rt.ml = 1; };   // Episode 5: Scratch's limit, an add to a full list does nothing
   rt.lr = (th, b, a, i, x) => { th.__gwLast = b; const k = LX(i, a.length, false); if (k) a[k - 1] = x; rt.ml = 1; };
@@ -233,7 +233,8 @@
       case 'x_position': return V('rt.xy(th,0)', 'N');
       case 'y_position': return V('rt.xy(th,1)', 'N');
       case 'direction': return V('rt.xy(th,2)', 'N');
-      case 'parameter': { const n = nd.name || 'arg1'; if (HOT && HOT.pm && HOT.pm.length) { const x = HOT.pm[HOT.pm.length - 1].get(n); return x === undefined ? null : x; }
+      case 'parameter': { const n = nd.name || 'arg1'; if (nd.kind === 'boolean' && /^is (compiled|turbowarp)\?$/i.test(String(n))) return null;   // 3 Dec: TurboWarp's "is compiled?" input, answered by the evaluator
+        if (HOT && HOT.pm && HOT.pm.length) { const x = HOT.pm[HOT.pm.length - 1].get(n); return x === undefined ? null : x; }
         if (!HOT && IPM.length) { const x = IPM[IPM.length - 1].get(n); return x === undefined ? null : x; } return V(REF ? `pr(${REF.p(n)},${S(n)})` : `F.parameter(th,${S({ name: n })})`, 'a'); }
       /* with one side a plain finite number the answer can never be "not a number" (only inf-inf and 0*inf are), so no check is needed later */
       case 'op_add': return two((x, y) => V(`(${N_(x)}+${N_(y)})`, FIN(x) || FIN(y) ? 'n' : 'N'));
