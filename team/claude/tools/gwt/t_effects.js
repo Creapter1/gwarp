@@ -9,7 +9,7 @@ function wav(f32, sr, file) { const n = f32.length, b = Buffer.alloc(44 + n * 2)
   const page = await b.newPage({ viewport: { width: 1600, height: 900 } });
   const errs = []; page.on('pageerror', e => errs.push(e.message.slice(0, 200))); page.on('dialog', d => d.dismiss());
   await page.route(/fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare|kit\.fontawesome|cdn\.tailwindcss/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-  await page.goto('file:///home/claude/rel/app.html'); await page.waitForTimeout(3500);
+  await page.goto('file://' + (process.argv[2] || '/home/claude/rel/app.html')); await page.waitForTimeout(3500);
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => window.switchMainTabV15?.('sounds')); await page.waitForTimeout(800);
   const tabs = await ev(() => [...document.querySelectorAll('#gwSndTabs [role=tab]')].map(t => t.textContent.trim()));

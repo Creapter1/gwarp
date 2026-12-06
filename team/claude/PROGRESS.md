@@ -348,3 +348,21 @@ costume -> tile, tile animations, zombie spawning, object layers.
 - Tests on the work copy: A/B pass; C same known diffs (par4 n03/my/tg, tick +-1).
 - PC v15.69.0zc installed (app.html + gw-tiles.js; backups before-v15690zc-*; note CLAUDE-CHANGES-v15.69.0zc.md).
 - Website NOT updated with these (owner didn't ask).
+
+## 6 Dec 14:35 (US Eastern) - Animation fix (owner "need fix" screenshot), Song maker stereo, Worst Day theme v2 (lane A, Claude)
+- Owner: the Worst Day theme v1 was "way too childish"; sent his intro song (menu_select.wav) as the style.
+  Deep listen (new tools: librosa, Spotify Basic Pitch ONNX, /home/claude/audio/deep_listen.py): Eb minor, 92 BPM,
+  sections, VI-V half-step vamp (Bmaj7 <-> Bb), wide stereo (0.59), warm full mids, reverb-heavy dark synthwave.
+- Theme v2 (own notes, new renderer /home/claude/audio/darksynth.py: supersaw pads, 808, trap drums, FM bells, lead with
+  ping-pong echo, reverb, ducking): matches the reference by measure (width 0.63, 92 BPM, band balance within ~3 dB).
+  Saved in the owner's game folder: The worst day\the_worst_day_theme_v2.wav + .mp3 (v1 file kept). Private, not in git.
+- Animation bug (since 2 Dec): the hidden <metadata> mark moved G-Spark's shapes one child index, but the bone map was
+  fixed numbers {1..5} -> every shape followed the wrong bone. Now: parts by group id (GW_MASCOT.partsFor), saved
+  animations repaired on open (repairParts, only when every bone has a same-id shape), untouched old walk swapped for a
+  new front-view waddle (isOldWalk), Ready-made Walk uses the waddle for mirrored (front-view) rigs, scissor for side-view.
+  Shape list no longer collapses in short windows (flex-shrink:0). tools/gwt/t_animfix.js 14/14.
+- Song maker modern sound: was mono (width 0.02 in every genre). Now Haas-wide backing + fills, dotted-8th ping-pong echo
+  on the melody, hats panned, more reverb send, drums x0.85. Classic/Playful unchanged. t_songwide.js 4/4,
+  t_songprobe.js renders genres for measuring; built-in Song maker self-test passes.
+- Sound Sense skill upgraded (package /home/claude/skillwork/sound-sense.skill): deep_listen.py, compare.py, '#' sharp-note
+  bug fixed in compose.py, "grown-up, not childish" checklist.

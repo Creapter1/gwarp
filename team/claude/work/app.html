@@ -1988,7 +1988,7 @@ body.gw8-dev-mode .gw20-dev-only{display:inline-flex!important}
 #gw18Anim .gw18-bone-edit{flex:1;min-width:0;background:#0b0f1d;color:#fff;border:1px solid #8b5cf6;border-radius:6px;padding:2px 6px;font:700 12.5px system-ui}
 #gw18Anim .gw18-bone-ren{border:0;background:transparent;color:#a5b4fc;cursor:pointer;padding:0 2px;font-size:12px;opacity:.55}#gw18Anim .gw18-bone-row:hover .gw18-bone-ren{opacity:1}
 #gw18Anim .gw18-main{font-style:normal;font-size:9.5px;font-weight:900;color:#111;background:#f97316;border-radius:6px;padding:0 5px;margin-left:4px}
-#gw18ShapeList{display:flex;flex-direction:column;gap:3px;max-height:260px;overflow:auto;margin:4px 0 8px}
+#gw18ShapeList{display:flex;flex-direction:column;gap:3px;max-height:260px;overflow:auto;margin:4px 0 8px;flex-shrink:0} /* 6 Dec: in a short window the list was squeezed to nothing; now the side panel scrolls */
 #gw18Anim .gw18-shape-row{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:7px;border:1px solid transparent;cursor:pointer;font-size:12px;color:#e5e7eb}
 #gw18Anim .gw18-shape-row:hover{background:#1c2040;border-color:#3b3f6b}#gw18Anim .gw18-shape-row.on{background:#262a45;border-color:#6d4bd3}
 #gw18Anim .gw18-shape-n{width:16px;color:#94a3b8;font-weight:800;text-align:right}
@@ -10768,7 +10768,9 @@ nodes.push(el);cur=b.next;}return nodes;};
     const lofi = kit === 'lofi', lpf = lofi ? 5200 : 0;
     const mt = (hp, bp, dur, amp) => { const s2 = ctx.createBufferSource(); s2.buffer = metal(ctx); const a = ctx.createGain(); s2.connect(a); a.connect(chain(ctx, g, hp, bp, lofi ? 9000 : 0)); a.gain.setValueAtTime(Math.max(0.0002, amp), t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s2.start(t, Math.random() * 1.5); s2.stop(t + dur + 0.02); };
     if (modern()) { // v15.20.0 modern kit voices
-      if (kind === 'hat' || kind === 'ohat') { mt(7000, 10000, kind === 'ohat' ? 0.32 : 0.05, vel * (lofi ? 0.2 : 0.26)); return; }
+      if (kind === 'hat' || kind === 'ohat') { const pan = dest.__hatPan || (dest.__hatPan = (() => { try { const p = ctx.createStereoPanner(); p.pan.value = 0.32; p.connect(dest); return p; } catch (e) { return dest; } })()); // 6 Dec: hats a little to the right
+        const s2 = ctx.createBufferSource(); s2.buffer = metal(ctx); const a2 = ctx.createGain(); s2.connect(a2); a2.connect(chain(ctx, pan, 7000, 10000, lofi ? 9000 : 0)); const dur = kind === 'ohat' ? 0.32 : 0.05, amp = vel * (lofi ? 0.2 : 0.26);
+        a2.gain.setValueAtTime(Math.max(0.0002, amp), t); a2.gain.exponentialRampToValueAtTime(0.0001, t + dur); s2.start(t, Math.random() * 1.5); s2.stop(t + dur + 0.05); return; }
       if (kind === 'snare') { tone('triangle', 200, 165, 0.03, 0.12, vel * 0.34); nz(1800, lpf, lofi ? 0.16 : 0.22, vel * 0.5, t, 3400); return; }
       if (kind === 'clap') { [0, 0.009, 0.019, 0.03].forEach(d => nz(900, 0, 0.025, vel * 0.42, t + d, 1500)); nz(900, 0, 0.26, vel * 0.3, t + 0.035, 1350); return; }
       if (kind === 'dust') { nz(1200, 7000, 0.004, vel * 0.3); return; }
@@ -10828,7 +10830,19 @@ nodes.push(el);cur=b.next;}return nodes;};
     comp.connect(gain(MIX.makeup)).connect(shaper(1.1)).connect(lim).connect(master); master.connect(out);
     const verb = ctx.createConvolver(); verb.buffer = reverbIR(ctx); const vret = gain(0.55); verb.connect(vret); vret.connect(rumble);
     const b = { __master: master };
-    STEMS.forEach(st => { const g = gain(st.id === 'bass' ? MIX.bass : BUS[st.id]); g.connect(rumble); if (SEND[st.id]) { const sd = gain(SEND[st.id]); g.connect(sd); sd.connect(verb); } b[st.id] = g; });
+    /* 6 Dec (Claude, owner: "most Song maker sounds are childish"): measured against the owner's menu song, every Song maker mix
+       was mono (stereo width 0.02 vs 0.59) and dry. Modern sound: pads, keys and fills get a wide stereo picture (Haas), the melody
+       gets a dotted-8th echo that bounces left / right, hi-hats sit a little to the side, more room; bass and kick stay in the middle.
+       Playful (classic) keeps the old mono sound. */
+    const wide = modern(), WSEND = { melody: 0.3, backing: 0.42, fills: 0.36 };
+    const haas = (g, ms) => { const mono = gain(1), m = ctx.createChannelMerger(2), d = ctx.createDelay(0.05); mono.channelCount = 1; mono.channelCountMode = 'explicit';
+      d.delayTime.value = ms / 1000; g.connect(mono); mono.connect(m, 0, 0); mono.connect(d); d.connect(m, 0, 1); m.connect(rumble); };
+    const echo = g => { const beat = 60 / (S.bpm || 100), dl = ctx.createDelay(2), dr = ctx.createDelay(2), fb = gain(0.32), send = gain(0.2), m = ctx.createChannelMerger(2), lp = filt('lowpass', 3200, 0.5), hp = filt('highpass', 300, 0.5);
+      dl.delayTime.value = dr.delayTime.value = Math.min(1.9, beat * 0.75); g.connect(send); send.connect(hp); hp.connect(lp); lp.connect(dl); dl.connect(m, 0, 0); dl.connect(dr); dr.connect(m, 0, 1); dr.connect(fb); fb.connect(dl); m.connect(rumble); };
+    STEMS.forEach(st => { const g = gain(st.id === 'bass' ? MIX.bass : BUS[st.id] * (wide && st.id === 'drums' ? 0.85 : 1)); // modern: drums a little under the music
+      if (wide && (st.id === 'backing' || st.id === 'fills')) haas(g, st.id === 'backing' ? 16 : 11); else g.connect(rumble);
+      if (wide && st.id === 'melody') echo(g);
+      const sv = wide && WSEND[st.id] ? WSEND[st.id] : SEND[st.id]; if (sv) { const sd = gain(sv); g.connect(sd); sd.connect(verb); } b[st.id] = g; });
     // bass harmonics (parallel): lows only → hard drive → keep the overtones → mix back
     b.bass.connect(filt('lowpass', 320, 0.7)).connect(shaper(5)).connect(filt('highpass', 190, 0.7)).connect(gain(MIX.harm)).connect(rumble);
     // drum punch (parallel drive)
@@ -18715,15 +18729,28 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     { id: 'legL', name: 'left leg', parent: 'body', at: 'start', off: { x: 2, y: -12 }, len: 20.6, angle: -165.96 },
     { id: 'legR', name: 'right leg', parent: 'body', at: 'start', off: { x: 2, y: 12 }, len: 20.6, angle: 165.96 }
   ];
-  const PARTS = { 1: 'legL', 2: 'legR', 3: 'body', 4: 'armL', 5: 'armR' };
+  /* 6 Dec (Claude, owner: G-Spark's walk was broken): shapes are matched to bones by their group id (legL, body…), not by a fixed
+     child number - the hidden <metadata> mark (2 Dec) moved every shape one place and each shape followed the wrong bone. */
+  const IDS = /^(legL|legR|body|armL|armR)$/;
+  const partsFor = svg => { const out = {}; try { [...new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement.children].forEach((c, i) => { if (IDS.test(c.id)) out[i] = c.id; }); } catch (e) {} return out; };
+  const PARTS = partsFor(SVG);
   const r2 = v => Math.round(v * 100) / 100;
   function walkFrames() {
     const B = BONES(), rest = Object.fromEntries(B.map(b => [b.id, b.angle])), out = [];
     for (let i = 0; i < 8; i++) {
       const s = Math.sin(i / 8 * Math.PI * 2);
-      out.push({ roots: { body: { x: 60, y: r2(80 - 2.5 * Math.abs(s)) } }, angles: { body: r2(-90 + 3 * s), legL: r2(rest.legL + 22 * s), legR: r2(rest.legR - 22 * s), armL: r2(rest.armL - 25 * s), armR: r2(rest.armR + 25 * s) } });
+      // 6 Dec (Claude): a real front-view waddle - the body leans over the foot on the ground, the other leg steps out, the arms
+      // swing in turn (before, both legs opened and closed together and both arms flapped, like a jumping jack)
+      const p = Math.max(0, s), q = Math.max(0, -s);
+      out.push({ roots: { body: { x: r2(60 + 1.2 * s), y: 80 } }, angles: { body: r2(-90 + 4 * s), legL: r2(rest.legL + 16 * p + 4 * q), legR: r2(rest.legR - 4 * p - 16 * q), armL: r2(rest.armL - 18 * s), armR: r2(rest.armR - 18 * s) } });
     }
     return out;
+  }
+  // the first walk (2 Nov - 6 Dec) opened and closed both legs together; an untouched copy of it is swapped for the waddle
+  function isOldWalk(a) {
+    const f = a?.frames, rest = Object.fromEntries(BONES().map(b => [b.id, b.angle])), near = (x, y) => Math.abs((+x) - y) < 0.02;
+    return Array.isArray(f) && f.length === 8 && f.every((fr, i) => { const s = Math.sin(i / 8 * Math.PI * 2), g = fr.angles || {}, ro = (fr.roots || {}).body || {};
+      return near(ro.x, 60) && near(ro.y, r2(80 - 2.5 * Math.abs(s))) && near(g.body, r2(-90 + 3 * s)) && near(g.legL, r2(rest.legL + 22 * s)) && near(g.legR, r2(rest.legR - 22 * s)) && near(g.armL, r2(rest.armL - 25 * s)) && near(g.armR, r2(rest.armR + 25 * s)); });
   }
   function waveFrames() {
     const B = BONES(), rest = Object.fromEntries(B.map(b => [b.id, b.angle])), out = [];
@@ -18781,7 +18808,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     nb.before(b); return true;
   }
   (function boot(n = 0) { if (!addButton() && n < 120) setTimeout(() => boot(n + 1), 500); })();
-  window.GW_MASCOT = { make: makeMascot, svg: SVG, bones: BONES, walkFrames, waveFrames, helloSound };
+  window.GW_MASCOT = { make: makeMascot, svg: SVG, bones: BONES, partsFor, walkFrames, waveFrames, isOldWalk, helloSound };
 })();
 
 </script>
@@ -18943,10 +18970,20 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   const curPose = () => (st.mode === 'animate' ? st.anim?.frames?.[st.frame] : null);
   const boneColor = b => COLORS[Math.max(0, st.anim.bones.indexOf(b)) % COLORS.length];
 
+  /* 6 Dec (Claude): animations saved while G-Spark's shapes were numbered one place off (2-6 Dec: the hidden <metadata> mark moved
+     them) get each shape back on its own bone. Only when every attached bone has a shape with the same id (legL, body…). */
+  function repairParts(a, root) {
+    const parts = a.parts || {}, vals = Object.values(parts), ids = new Set((a.bones || []).map(b => b.id)), byId = {};
+    partPaths(root).forEach(p => { const id = elAt(root, p)?.getAttribute('id'); if (id && ids.has(id)) byId[id] = p; });
+    if (!vals.length || new Set(vals).size !== vals.length || vals.some(b => !byId[b]) || Object.entries(parts).every(([p, b]) => byId[b] === p)) return false;
+    a.parts = Object.fromEntries(vals.map(b => [byId[b], b])); a.rev = (a.rev || 0) + 1; return true;
+  }
   function loadArt() {
     const wrap = by('gw18View'); if (!wrap) return; wrap.textContent = ''; st.orig = new Map(); st.parts = [];
     const root = st.anim ? parseSvg(st.anim.svg) : null;
     if (!root) { wrap.appendChild(h('p', { class: 'gw18-empty', text: 'This animation’s costume could not be read.' })); st.view = null; return; }
+    repairParts(st.anim, root);
+    if (window.GW_MASCOT?.isOldWalk?.(st.anim)) { st.anim.frames = window.GW_MASCOT.walkFrames(); st.anim.rev = (st.anim.rev || 0) + 1; st.frame = Math.min(st.frame || 0, 7); }
     const view = document.importNode(root, true); const vb = viewBoxOf(view);
     // v15.18.0: gradients / clips the shapes point at get their own names here, so they don't clash with the same
     // costume open in the Costumes tab (the G mascot's body showed no colour)
@@ -19397,7 +19434,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   }
   function readyMade(s) {
     const M = window.GW_MASCOT, c = s.costumes?.[s.activeCostume]; if (!M || !isMascotArt(c) || c.gwAnimFrame || (s.gwAnimations || []).length) return false; // only when the costume showing is G-Spark's own drawing
-    const mk = (name, frames) => ({ id: uid('a'), name, costume: c.name, svg: c.svg, rc: c.rc ? { ...c.rc } : { x: 60, y: 60 }, bones: M.bones(), parts: { 1: 'legL', 2: 'legR', 3: 'body', 4: 'armL', 5: 'armR' }, frames, fps: 8, rev: 1 });
+    const mk = (name, frames) => ({ id: uid('a'), name, costume: c.name, svg: c.svg, rc: c.rc ? { ...c.rc } : { x: 60, y: 60 }, bones: M.bones(), parts: M.partsFor(c.svg), frames, fps: 8, rev: 1 });
     s.gwAnimations = [mk('walk', M.walkFrames()), mk('wave', M.waveFrames())];
     setTimeout(() => toast('G-Spark already has bones and two animations: “walk” and “wave”. Press ▶ Play, or change a pose and make your own!'), 300);
     return true;
@@ -29273,6 +29310,7 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
  const sinF=(n,f)=>Array.from({length:n},(_,i)=>f(Math.sin(i/n*Math.PI*2),i,n));
  let MOVES={
   walk:sinF(8,s=>({angles:{body:3*s,'left leg':22*s,'right leg':-22*s,'left arm':-25*s,'right arm':25*s},rootDy:-2.5*Math.abs(s)})),
+  walkFront:sinF(8,s=>{const p=Math.max(0,s),q=Math.max(0,-s);return{angles:{body:4*s,'left leg':16*p+4*q,'right leg':-4*p-16*q,'left arm':-18*s,'right arm':-18*s},rootDx:1.2*s};}), /* 6 Dec (Claude): front-view waddle */
   wave:sinF(6,s=>({angles:{'right arm':-95+25*s,body:-2*s},rootDy:-1*Math.abs(s)})),
   jump:[{rootDy:0,angles:{}},{rootDy:5,angles:{'left leg':18,'right leg':-18,'left arm':15,'right arm':-15}},{rootDy:-6,angles:{'left arm':-40,'right arm':40}},{rootDy:-22,angles:{'left arm':-70,'right arm':70,'left leg':-10,'right leg':10}},{rootDy:-26,angles:{'left arm':-75,'right arm':75}},{rootDy:-14,angles:{'left arm':-40,'right arm':40}},{rootDy:4,angles:{'left leg':18,'right leg':-18,'left arm':15,'right arm':-15}},{rootDy:0,angles:{}}],
   breathe:sinF(6,s=>({angles:{body:1.5*s,'left arm':-4*s,'right arm':4*s},rootDy:-1.2*(s+1)/2}))};
@@ -29280,8 +29318,10 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
   if(/hand|foot/.test(n))return null;if(/arm/.test(n))return L?'left arm':R?'right arm':null;if(/leg/.test(n))return L?'left leg':R?'right leg':null;if(/body|main|torso|chest/.test(n)||!b.parent)return 'body';return null;};
  function make(kind){const A=window.GW_ANIM,st=A&&A.state,cur=st&&st.anim,s=st&&st.s;if(!cur||!s)return;if(!cur.bones.length){window.GW?.toast?.('Add bones first (Rig → Add bones), then pick a move.');return;}
   const rest0=cur.frames[0]||{roots:{},angles:{}},root=cur.bones.find(b=>!b.parent),rr=(rest0.roots||{})[root.id]||{x:root.x,y:root.y};
-  const frames=(MOVES[kind]||[]).map(f=>{const angles={};cur.bones.forEach(b=>{const base=(rest0.angles||{})[b.id]??b.angle,k=role(b),d=k&&f.angles?(f.angles[k]??f.angles[b.id]??0):0;angles[b.id]=r2(base+d);});return{roots:{[root.id]:{x:rr.x,y:r2(rr.y+(+f.rootDy||0))}},angles};});
-  if(!frames.length)return;const list=s.gwAnimations||(s.gwAnimations=[]);let name=kind,k=2;while(list.some(a=>a.name===name))name=kind+' '+k++;
+  if(kind==='walk'&&MOVES.walkFront){const ang=r=>{const b=cur.bones.find(x=>role(x)===r);return b?((rest0.angles||{})[b.id]??b.angle):null;},l=ang('left leg'),r=ang('right leg');
+   if(l!=null&&r!=null&&Math.abs(l+r)+4<Math.abs(l-r))kind='walkFront';} /* legs drawn as mirror images (front view): waddle, not scissor */
+  const frames=(MOVES[kind]||[]).map(f=>{const angles={};cur.bones.forEach(b=>{const base=(rest0.angles||{})[b.id]??b.angle,k=role(b),d=k&&f.angles?(f.angles[k]??f.angles[b.id]??0):0;angles[b.id]=r2(base+d);});return{roots:{[root.id]:{x:r2(rr.x+(+f.rootDx||0)),y:r2(rr.y+(+f.rootDy||0))}},angles};});
+  if(!frames.length)return;if(kind==='walkFront')kind='walk';const list=s.gwAnimations||(s.gwAnimations=[]);let name=kind,k=2;while(list.some(a=>a.name===name))name=kind+' '+k++;
   const a=JSON.parse(JSON.stringify({...cur,frames,name,fps:kind==='breathe'?6:kind==='jump'?12:8}));a.id='a'+Math.random().toString(36).slice(2,8);delete a.rev;list.push(a);
   const sel=by('gw18AnimSel');if(sel){if(![...sel.options].some(o=>o.value===a.id)){const o=document.createElement('option');o.value=a.id;o.textContent=a.name;sel.appendChild(o);}sel.value=a.id;sel.dispatchEvent(new Event('change',{bubbles:true}));}
   window.GW?.toast?.('Made “'+name+'” ('+frames.length+' frames). '+(Object.keys(cur.parts||{}).length?'Press Play, then change any pose to make it yours.':'The bones move, but no shapes are attached yet: Rig → “Attach automatically”, then Play.'));}
