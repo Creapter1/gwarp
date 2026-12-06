@@ -1,3 +1,3 @@
-status: free
-since: 2026-12-03 20:25 US Eastern
-by: lane A (done: PC v15.69.0za, pen pixel mode)
+status: taken
+since: 2026-12-05 20:10
+by: lane A (Claude) - tile sprites, folder look, .gb3

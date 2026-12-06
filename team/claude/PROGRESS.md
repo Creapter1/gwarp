@@ -298,3 +298,17 @@ Known numbers so far (G-Warp only, owner's game): website v15.69.0 3,583 MB; bui
 - Glitch Hunt (owner: "no way to pass level 2"): room template 10 had pillars on its east/west door cells, so 21 of 60 campaign
   stages had a sealed room (stage 1-2: portal + a shard). Checked with the game's own generator in scratch-vm
   (/home/claude/vr/check/levelcheck.js + reach.py): with the template fixed 0 of 60 have a problem.
+
+## 5 Dec 20:30 (US Eastern) - SAVE POINT 1: tile sprites + folder look (lane A, Claude)
+Done: sprite folders idea B (folder-shaped tile, first 4 icons, name + count, soft colours, thin strip on open-folder sprites,
+one outline). app.html hooks (all do nothing without window.GW_TILES): gwDraw -> GW.drawTileSprite, costume tabs (tile sprite =
+Costumes + Tiles, Animation and + hidden, rename "Tile sprite"), sprite right-click items, projectData.tileMaps (only maps a sprite
+uses), loadProject restores Engine.tileMaps, refSave/refLoad put map pictures in gwarp-data/, .gb3 save (notice once, desktop path
+type check, quit save), .gb3 open (pickers/accept/regex), restore-point signature.
+New: work/desktop/gw-tiles.js (desktop only: TMX/TSX parser incl. flips, groups, base64+zlib/gzip, infinite chunks; pictures;
+broken power line placeholder; 16x16-tile pieces + far-away one-pixel-per-tile picture; stage drawing; touching/bounds wrap;
+live link via window.gwTiles; Tiles tab viewer + layers + view settings; blocks touching tile layer / tile at / show-hide layer;
+LAN live API liveSig/liveData/liveApply).
+NEXT: (1) desktop/gw-tiles-main.js (main process: pick, load bundle, watch dirs) + preload.js bridge + main.js require and .gb3
+save dialog + lan-live.js 'tilemaps' key (PC files, back up first). (2) headless test with a fake bridge over the owner's map
+folder (staged at /mnt/user-data/uploads/The worst day/system data/maps), screenshots. (3) tests A/B/C, private_guard, PC zb.

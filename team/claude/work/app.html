@@ -2668,7 +2668,7 @@ window.GW_LOADER=(function(){
 <button class="extra-menu-action" id="debugBtn" type="button" title="Debug panel"><i class="fa-solid fa-bug"></i><span>Debug Panel</span></button>
 <button class="extra-menu-action" id="sb3ExportBtn" type="button" title="Export .sb3 (experimental)"><i class="fa-solid fa-file-export"></i><span>Export SB3</span></button>
 <button class="extra-menu-action" id="sb3ImportBtn" type="button" title="Import .sb3 (experimental)"><i class="fa-solid fa-file-import"></i><span>Import SB3</span></button>
-<input id="sb3ImportFile" type="file" accept=".sb3,.zip" style="display:none">
+<input id="sb3ImportFile" type="file" accept=".sb3,.gb3,.zip" style="display:none">
 <span id="fpsCounter" style="display:none">60</span>
 </div>
 <div class="extra-menu-section">Developer &amp; Extensions</div>
@@ -4192,7 +4192,8 @@ IMPORTANT:
                         ctx.globalAlpha = Math.max(0, 1-(sprite.ghost||0)/100);
                         if (GW.applyEffects) GW.applyEffects(ctx, sprite);
 
-                        if (sprite.costumes[sprite.activeCostume]) {
+                        if (sprite.gwTileSprite && GW.drawTileSprite && GW.drawTileSprite(ctx, sprite)) { /* Claude 5 Dec: tile sprite (desktop) */ }
+                        else if (sprite.costumes[sprite.activeCostume]) {
                             if (GW.drawCostume) GW.drawCostume(ctx, sprite.costumes[sprite.activeCostume]); else ctx.drawImage(sprite.costumes[sprite.activeCostume].canvas, -40, -40, 80, 80);
                         }
                         ctx.restore();
@@ -13574,6 +13575,8 @@ nodes.push(el);cur=b.next;}return nodes;};
       stacks: [...document.querySelectorAll('#workspaceCanvas > .block-stack')].map(st => ({ left: st.style.left, top: st.style.top, owner: st.dataset.owner || '0', html: st.innerHTML })),
       book: BK, ast: noAst ? null : (() => { try { return window.GW9?.captureAST?.(BK); } catch { return null; } })(), soundLab: window.GW_SOUND_LAB?.state || null, // v15.70.16: `book` = the scripts as Project Book data (load prefers it); `stacks[].html` stays one release so an older G-Warp can open the file
       tilemap: tm, behaviorSystem: bs, extensionsAgreed: [...agreed],
+      tileMaps: (() => { const M = Engine.tileMaps; if (!M) return undefined; const used = new Set(Engine.sprites.map(s => s.gwTileSprite?.map).filter(Boolean)), out = {};   // Claude 5 Dec: Tiled maps of tile sprites (.gb3)
+        for (const k of Object.keys(M)) if (used.has(k)) out[k] = light ? { id: k, v: M[k].v || 0 } : M[k]; return Object.keys(out).length ? out : undefined; })(),
       projectExt: window.GW?.__projectExt || null, projectRuntime: { twLists: window.GW?.__twLists === true, notScratch: !!window.GW?.__notScratch, fence: window.GW?.__projectFence ?? null, sb3: !!window.GW?.__sb3Project, cloneLimit: Number.isFinite(Engine.cloneLimit) ? Engine.cloneLimit : (Engine.cloneLimit === Infinity ? 1e308 : null), fps: window.GW_SETTINGS?.get?.().projectFps ?? null, miscLimits: window.GW?.__projectMiscLimits ?? null, hq: window.GW?.__projectHQ ?? null }, // v15.10.0
       metadata: { engine: 'G-Warp ' + BUILD().label, saved: new Date().toISOString() }
     };
@@ -13621,6 +13624,7 @@ nodes.push(el);cur=b.next;}return nodes;};
         }
         { let q = 0; const lane = async () => { while (q < jobs.length) { const f = jobs[q++]; try { await f(); } catch (e) {} } }; await Promise.all(Array.from({ length: window.GW_LOAD_LANES === 1 ? 1 : 6 }, lane)); }
         if (lazy.length) LZ(lazy);
+        Engine.tileMaps = data.tileMaps && typeof data.tileMaps === 'object' && !Array.isArray(data.tileMaps) ? data.tileMaps : null;   // Claude 5 Dec: tile sprites' maps
         (data.extensionsAgreed || []).forEach(x => agreed.add(x));
         // v15.10.0: the project's extensions and TurboWarp settings come back too
         if (window.GW) { GW.__projectExt = data.projectExt || null; const pr = data.projectRuntime || {}; GW.__notScratch = pr.notScratch === true; GW.__twLists = pr.twLists === true; GW.__projectFence = pr.fence === false ? false : undefined; GW.__sb3Project = !!pr.sb3; GW.__projectMiscLimits = pr.miscLimits === false ? false : undefined; GW.__projectHQ = pr.hq === true ? true : undefined; window.GW_SETTINGS?.setProjectFps?.(pr.fps == null ? null : pr.fps); const preference = window.GW_SETTINGS?.get?.().infiniteClones ? Infinity : 300; Engine.cloneLimit = pr.cloneLimit == null ? preference : (pr.cloneLimit > 1e300 ? Infinity : pr.cloneLimit); }
@@ -17701,14 +17705,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   document.addEventListener('pointerdown', e => { if (e.target.closest?.('#extra-menu-trigger')) by('gw8ImportReport')?.remove(); }, true);
 
   /* ---------- loading ---------- */
-  const PICK_TYPES = [{ description: 'Projects (Scratch, TurboWarp, PenguinMod, G-Warp)', accept: { 'application/x.scratch.sb3': ['.sb3'], 'application/zip': ['.pmp', '.zip'], 'application/json': ['.json'] } }];
+  const PICK_TYPES = [{ description: 'Projects (Scratch, TurboWarp, PenguinMod, G-Warp)', accept: { 'application/x.scratch.sb3': ['.sb3'], 'application/x.gwarp.gb3': ['.gb3'], 'application/zip': ['.pmp', '.zip'], 'application/json': ['.json'] } }];
   async function openFromComputer() {
     if (window.showOpenFilePicker) {
       try { const [hd] = await window.showOpenFilePicker({ types: PICK_TYPES, excludeAcceptAllOption: false, multiple: false }); const f = await hd.getFile(); await openFile(f, hd); return; }
       catch (e) { if (e?.name === 'AbortError') return; console.warn('[open picker]', e); }
     }
     let inp = by('gw10OpenInput');
-    if (!inp) { inp = h('input', { type: 'file', id: 'gw10OpenInput', accept: '.sb3,.pmp,.zip,.json', style: 'display:none' }); inp.addEventListener('change', () => { const f = inp.files?.[0]; inp.value = ''; if (f) openFile(f, null); }); document.body.appendChild(inp); }
+    if (!inp) { inp = h('input', { type: 'file', id: 'gw10OpenInput', accept: '.sb3,.gb3,.pmp,.zip,.json', style: 'display:none' }); inp.addEventListener('change', () => { const f = inp.files?.[0]; inp.value = ''; if (f) openFile(f, null); }); document.body.appendChild(inp); }
     inp.click();
   }
   /* 2 Dec (Claude, Episode 6): opening a G-Warp save of a big game took up to 35 s with no loading screen: the game was there half-loaded
@@ -17722,6 +17726,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   async function openFile(file, handle, opts = {}) {
     const name = file.name || 'project.sb3';
     try { await Restore.point('before opening ' + name, true); } catch {}
+    try { Engine.tileMaps = null; } catch {}
     try { window.GW_CLOUD?.projectChanging?.(null); } catch {} // v15.15.0: leave the old project's cloud room
     let ok = false;
     try {
@@ -17739,8 +17744,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
     } catch (e) { toast(`“${name}” couldn’t be opened: ${e.message || e}`); window.GW_HEALTH?.event?.('error', `Opening “${name}” failed: ${String(e?.message || e).slice(0, 140)}`); return false; }
     if (ok) {
-      FILE.handle = handle && /\.sb3$/i.test(name) ? handle : null; FILE.name = opts.label || name; FILE.lastSave = Date.now(); FILE.desktopPath = ''; FILE.warned = false; // 9 Nov: a newly opened project is saved with the dialog first
-      const t = by('projectTitle'); if (t && !opts.keepTitle) { const nt = (opts.title || name.replace(/\.(sb3|pmp|zip|json)$/i, '').replace(/\.gwarp$/i, '')); t.value = nt; t.dispatchEvent(new Event('input', { bubbles: true })); }
+      FILE.handle = handle && /\.(sb3|gb3)$/i.test(name) ? handle : null; if (/\.gb3$/i.test(name)) FILE.kind = 'gb3'; FILE.name = opts.label || name; FILE.lastSave = Date.now(); FILE.desktopPath = ''; FILE.warned = false; // 9 Nov: a newly opened project is saved with the dialog first
+      const t = by('projectTitle'); if (t && !opts.keepTitle) { const nt = (opts.title || name.replace(/\.(sb3|gb3|pmp|zip|json)$/i, '').replace(/\.gwarp$/i, '')); t.value = nt; t.dispatchEvent(new Event('input', { bubbles: true })); }
       Restore.markClean(); updateNote();
     }
     return ok;
@@ -17769,6 +17774,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const big = o => { if (!o || typeof o !== 'object') return o; const c = Array.isArray(o) ? o.slice() : { ...o }; for (const k of Object.keys(c)) if (typeof c[k] === 'string') c[k] = ref(c[k]); return c; };
     const out = { ...data, gwRefs: 1, backdrops: (data.backdrops || []).map(big),   // copies: data.backdrops are the live backdrops
       sprites: (data.sprites || []).map(sp => ({ ...sp, costumes: (sp.costumes || []).map(big), sounds: (sp.sounds || []).map(big) })) };
+    if (data.tileMaps) out.tileMaps = Object.fromEntries(Object.entries(data.tileMaps).map(([id, m]) => [id, { ...m, tmx: ref(m.tmx), files: Object.fromEntries(Object.entries(m.files || {}).map(([k, f]) => [k, { ...f, d: ref(f.d) }])) }]));
     out.ast = null;   // the AST mirror is made on request (GW9.downloadAST), not saved
     return [{ name: GWJSON2, data: enc.encode(JSON.stringify(out)) }, ...files];
   }
@@ -17785,6 +17791,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const fix = async o => { if (o && typeof o === 'object') for (const k of Object.keys(o)) o[k] = await back(o[k]); };
     for (const b of gw.backdrops || []) await fix(b);
     for (const sp of gw.sprites || []) { for (const c of sp.costumes || []) await fix(c); for (const a of sp.sounds || []) await fix(a); }
+    for (const m of Object.values(gw.tileMaps || {})) { if (!m || typeof m !== 'object') continue; m.tmx = await back(m.tmx); for (const f of Object.values(m.files || {})) if (f) f.d = await back(f.d); }
     delete gw.gwRefs; return gw;
   }
   async function buildSb3(opts = {}) {
@@ -17804,6 +17811,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (handle.queryPermission && (await handle.queryPermission({ mode: 'readwrite' })) !== 'granted') { if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('No permission to change that file'); }
     const w = await handle.createWritable(); await w.write(blob); await w.close();
   }
+  /* Claude 5 Dec (owner): a project whose sprites show Tiled maps (tile sprites, G-Warp Desktop) is saved as .gb3 - G-Warp's own
+     format (the same zip inside). Scratch, TurboWarp and PenguinMod can't open it. Projects without tile sprites stay .sb3. */
+  const isGb3 = () => { const M = Engine.tileMaps; return !!M && Engine.sprites.some(s => !s.isClone && s.gwTileSprite?.map && M[s.gwTileSprite.map]); };
+  const projExt = () => isGb3() ? '.gb3' : '.sb3';
+  window.GW_PROJECT_EXT = projExt;
+  let gb3Told = false;
   let saving = false;
   async function save(as) {
     if (saving) return; saving = true;
@@ -17816,24 +17829,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         const keep = await window.GW_CONFIRM?.('Save over the original file?', `These blocks can only be kept for G-Warp, not for Scratch/TurboWarp: ${dropped.join(', ')}. G-Warp will still open everything from this file. Save over “${FILE.name}”, or save a copy instead?`, 'Save over it', 'Save a copy');
         if (!keep) target = null;
       }
-      const suggested = safeName(title()) + '.sb3';
+      const gb3 = isGb3(), suggested = safeName(title()) + (gb3 ? '.gb3' : '.sb3');
+      if (gb3 && !gb3Told) { gb3Told = true; const p = document.createElement('p'); p.className = 'gw8-dlg-text'; p.textContent = 'This project has tile sprites (maps from Tiled), so it is saved as a .gb3 file. Only G-Warp opens .gb3 files: Scratch, TurboWarp and PenguinMod can’t.'; await window.GW_DIALOG?.({ id: 'gw8Confirm', title: 'Saving as a .gb3 file', body: p, buttons: [{ text: 'OK', value: true, cls: 'ai primary' }] }); }
+      if (gb3) { target = as || (FILE.handle && !/\.gb3$/i.test(FILE.name || '')) ? null : target; }
       /* 9 Nov (Claude, BUG-BUFFY2-03): the desktop app saves through main (the real Windows Save dialog, a checked write, the
          full path in the message). The browser file picker misbehaved in Electron (no dialog, file in the start folder). */
       if (window.gwApp?.saveProjectFile) {
-        const known = as ? '' : (FILE.desktopPath || '');
+        let known = as ? '' : (FILE.desktopPath || ''); if (known && /\.gb3$/i.test(known) !== gb3) known = '';   // the file type changed: ask where
         if (known && dropped.length && FILE.kind === 'sb3' && !FILE.warned) { FILE.warned = true; const keep = await window.GW_CONFIRM?.('Save over the original file?', `These blocks can only be kept for G-Warp, not for Scratch/TurboWarp: ${dropped.join(', ')}. Save over “${FILE.name}”?`, 'Save over it', 'Save as a new file'); if (!keep) { saving = false; return save(true); } }
         const r = await window.gwApp.saveProjectFile(new Uint8Array(await blob.arrayBuffer()), suggested, false, known);
         if (!r?.ok) { if (!r?.canceled) toast('Saving failed: ' + (r?.error || 'unknown error')); else toast('Save cancelled.'); return; }
-        FILE.desktopPath = r.path; FILE.handle = null; FILE.name = String(r.path).split(/[\\/]/).pop(); FILE.kind = 'sb3'; toast(`Saved to ${r.path}`);
+        FILE.desktopPath = r.path; FILE.handle = null; FILE.name = String(r.path).split(/[\\/]/).pop(); FILE.kind = gb3 ? 'gb3' : 'sb3'; toast(`Saved to ${r.path}`);
         FILE.lastSave = Date.now(); Restore.markClean(); updateNote(); window.dispatchEvent(new Event('gwarp-file-saved'));
         if (dropped.length) window.GW_HEALTH?.note?.('save-dropped', `Saved file: blocks only G-Warp understands (kept for G-Warp only): ${dropped.join(', ')}`);
         return;
       }
       if (!target && window.showSaveFilePicker) {
-        try { target = await window.showSaveFilePicker({ suggestedName: suggested, types: [{ description: 'Scratch 3 project', accept: { 'application/x.scratch.sb3': ['.sb3'] } }] }); }
+        try { target = await window.showSaveFilePicker({ suggestedName: suggested, types: [gb3 ? { description: 'G-Warp project (tile sprites)', accept: { 'application/x.gwarp.gb3': ['.gb3'] } } : { description: 'Scratch 3 project', accept: { 'application/x.scratch.sb3': ['.sb3'] } }] }); }
         catch (e) { if (e?.name === 'AbortError') return; target = null; }
       }
-      if (target) { await writeTo(target, blob); FILE.handle = target; FILE.name = target.name || suggested; FILE.kind = 'sb3'; toast(`Saved to ${FILE.name}`); }
+      if (target) { await writeTo(target, blob); FILE.handle = target; FILE.name = target.name || suggested; FILE.kind = gb3 ? 'gb3' : 'sb3'; toast(`Saved to ${FILE.name}`); }
       else { window.GW_DOWNLOAD?.(blob, suggested); FILE.name = suggested; toast(`Saved as a download: ${suggested}`); }
       FILE.lastSave = Date.now(); Restore.markClean(); updateNote(); window.dispatchEvent(new Event('gwarp-file-saved'));
       if (dropped.length) window.GW_HEALTH?.note?.('save-dropped', `Saved file: blocks only G-Warp understands (kept for G-Warp only): ${dropped.join(', ')}`);
@@ -17848,7 +17863,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const { blob } = await buildSb3();
       const bytes = new Uint8Array(await blob.arrayBuffer());
       if (!window.gwApp?.saveProjectFile) throw new Error('The desktop save bridge is missing.');
-      const result = await window.gwApp.saveProjectFile(bytes, safeName(title()) + '.sb3', true);
+      const result = await window.gwApp.saveProjectFile(bytes, safeName(title()) + projExt(), true);
       if (!result?.ok) {
         toast(result?.canceled
           ? 'Save cancelled - G-Warp is still open, so nothing is lost.'
@@ -17879,6 +17894,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const tm=E.tilemap||{}, behavior=E.behaviorSystem||{};
       const tilemap={version:tm.version,tileSize:tm.tileSize,cols:tm.cols,rows:tm.rows,activeLayer:tm.activeLayer,selectedTileId:tm.selectedTileId,tool:tm.tool,layers:tm.layers,tiles:Object.entries(tm.tiles||{}).map(([id,t])=>[id,t.name,t.collision,t.dataUrl?.length])};
       const projection={epoch:GW.__wsEpoch||0,title:title(),activeSprite:E.activeSpriteIndex,variables:window.GW_VARS?.globals?.()||E.variables||{},variableVisible:E.variableVisible||{},lists:window.GW_LIST_SIG?window.GW_LIST_SIG(window.GW_VARS?.globalLists?.()||E.lists||{}):(window.GW_VARS?.globalLists?.()||E.lists||{}),listVisible:E.listVisible||{},sprites,backdrops:(E.backdrops||[]).map(b=>[b.name,b.color,b.res]),activeBackdrop:E.activeBackdrop,stacks,costumeEditEpoch:window.GW_ASSET_EDIT_EPOCH||0,soundLab:window.GW_SOUND_LAB?.state||null,tilemap,behavior:{definitions:behavior.definitions||{},sceneAttachments:behavior.sceneAttachments||[]},projectExt:GW.__projectExt||null,projectRuntime:[GW.__projectFence??null,!!GW.__sb3Project,GW.__projectMiscLimits??null,GW.__projectHQ??null,E.cloneLimit]};
+      projection.tileMaps = Object.keys(E.tileMaps || {}).map(k => k + ':' + (E.tileMaps[k]?.v || 0)).join();
       return hash(JSON.stringify(projection));
     } catch { return lastSig || ''; } };
     function markClean() { lastSig = signature(); }
@@ -18011,7 +18027,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     async fromUrl(url, progress) {
       progress('Downloading…'); const r = await fetch(url); if (!r.ok) throw new Error(`The website answered with error ${r.status}.`);
       const blob = await r.blob(); const name = decodeURIComponent((new URL(url).pathname.split('/').pop() || 'project.sb3')).replace(/[?#].*$/, '') || 'project.sb3';
-      return { file: new File([blob], /\.(sb3|pmp|json|zip)$/i.test(name) ? name : name + '.sb3') };
+      return { file: new File([blob], /\.(sb3|gb3|pmp|json|zip)$/i.test(name) ? name : name + '.sb3') };
     }
   };
   async function openFromWeb(prefill) {
@@ -19865,6 +19881,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
 .gw7-cos-fname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gw7-cos-fcount{padding:1px 6px;border-radius:99px;background:#26294a;color:#cbd5e1;font-size:10px}
 .gw7-cos-item.in-folder{margin-left:6px;width:calc(100% - 6px);box-sizing:border-box;border-left:2px solid #8b5cf6}
 #gwCosTabs .gw-costab-note{margin-left:auto;padding-right:8px;font-size:11px;color:#64748b}
+#gwCosTabs.gwt-tile .gwi-plus,#gwCosTabs.gwt-tile #gwCosTab-animation{display:none!important}
 #gw18AnimBtn{display:none!important}
 #gwTilesPane{flex:1 1 auto;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;border:1px solid var(--gw7-line,#262a45);border-radius:14px;background:#0d0f1c;min-height:320px}
 #gwTilesPane[hidden]{display:none}
@@ -19907,12 +19924,14 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   }
 
   function makeTile(s) {
+    if (window.GW_TILES) { GW_TILES.make(s); tab = 'tiles'; refresh(true); return; }   // Claude 5 Dec: desktop tile sprites (any sprite, costumes stay)
     if (!blank(s)) { toast('Tiles only works on an empty sprite (no costumes).'); return; }
     s.gwTileSprite = { on: true, made: new Date().toISOString() };
     try { window.GW12?.ensureTilemap?.(); } catch {}
     tab = 'tiles'; refresh(true); toast(`“${s.name}” is now a tile map.`);
   }
   function unTile(s) {
+    if (window.GW_TILES) { GW_TILES.unmake(s); tab = 'costumes'; refresh(true); return; }
     if (!blank(s)) { toast('This sprite has a costume now, so it can’t be turned back.'); return; }
     delete s.gwTileSprite; tab = 'costumes'; refresh(true); toast(`“${s.name}” is a normal sprite again.`);
   }
@@ -19943,6 +19962,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
 
   function renderTiles(s) {
     const tp = by('gwTilesPane'); if (!tp || !s) return;
+    if (window.GW_TILES) { GW_TILES.render(tp, s); return; }   // Claude 5 Dec: the map viewer (desktop)
     const grid = '<div class="gw-tiles-grid" aria-hidden="true">' + Array.from({ length: 36 }, (_, i) => `<span class="${i >= 24 ? 'g' : (i === 17 || i === 18 ? 'v' : '')}"></span>`).join('') + '</div>';
     if (isTile(s)) {
       const locked = !blank(s);
@@ -19959,19 +19979,23 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     }
   }
 
-  let lastSig = '';
+  let lastSig = '', lastIdx = -1;
   function refresh(force) {
     const bar = by('gwCosTabs'), studio = by('gwCostumeStudio'), tp = by('gwTilesPane'), s = spr(); if (!bar || !studio || !tp) return;
-    const tile = isTile(s), canT = !!s && (tile || blank(s)), hasAnim = !!window.GW_ANIM;
-    const sig = [Engine.activeSpriteIndex, s?.costumes?.length, tile, canT, tab].join('|');
+    /* Claude 5 Dec (owner): with G-Warp Desktop's tile sprites (window.GW_TILES) any sprite can become a tile sprite; it keeps
+       Costumes and gets Tiles (the map viewer); Animation and + are not shown for it. Picking a tile sprite opens Tiles. */
+    const T = window.GW_TILES, tile = isTile(s), canT = !!s && (tile || !!T || blank(s)), hasAnim = !!window.GW_ANIM;
+    if (T && Engine.activeSpriteIndex !== lastIdx) { lastIdx = Engine.activeSpriteIndex; if (tile) tab = 'tiles'; else if (tab === 'tiles') tab = 'costumes'; }
+    const sig = [Engine.activeSpriteIndex, s?.costumes?.length, tile, canT, tab, !!T].join('|');
     if (!force && sig === lastSig) return; lastSig = sig;
-    if (tile && tab === 'costumes') tab = 'tiles';
+    if (tile && (tab === 'animation' || (tab === 'costumes' && !T))) tab = 'tiles';
     if (!tile && tab === 'tiles' && !canT) tab = 'costumes';
     const set = (k, dis, title) => { const b = by('gwCosTab-' + k); if (!b) return; b.disabled = !!dis; b.title = title; const on = tab === k; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); };
-    set('costumes', tile, tile ? 'This sprite is a tile map, so it has no costumes' : 'Draw and edit costumes');
-    set('tiles', !canT, canT ? 'Tiles: turn this sprite into a tile map' : 'Tiles: only for an empty sprite (no costumes)');
-    set('animation', tile || !hasAnim, tile ? 'This sprite is a tile map' : 'Animation: bones and frames for a vector costume');
-    by('gwCosTabNote').textContent = tile ? 'Tile map sprite' : (canT ? '' : 'Tiles needs an empty sprite');
+    set('costumes', tile && !T, tile && !T ? 'This sprite is a tile sprite, so it has no costumes' : 'Draw and edit costumes');
+    set('tiles', !canT, tile ? 'The map this tile sprite shows' : canT ? 'Tiles: turn this sprite into a tile sprite' : 'Tiles: only for an empty sprite (no costumes)');
+    set('animation', tile || !hasAnim, tile ? 'This sprite is a tile sprite' : 'Animation: bones and frames for a vector costume');
+    bar.classList.toggle('gwt-tile', !!(T && tile));
+    by('gwCosTabNote').textContent = tile ? (T ? 'Tile sprite (beta)' : 'Tile sprite') : (canT ? '' : 'Tiles needs an empty sprite');
     studio.style.display = tab === 'costumes' ? '' : 'none';
     tp.hidden = tab !== 'tiles';
     const ap = by('gwAnimPane'); if (ap) ap.hidden = tab !== 'animation';
@@ -23381,7 +23405,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     ev.preventDefault(); closeMenu();
     const m = document.createElement('div'); m.id = 'gw28Menu'; m.setAttribute('role', 'menu');
     const item = (label, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label; if (cls) b.className = cls; b.onclick = () => { closeMenu(); fn(); }; m.appendChild(b); };
-    item('duplicate', () => duplicate(idx)); item('find on stage', () => { refreshAll(idx); find(idx); }); try { window.GW_SPRITE_FOLDERS?.menuItems?.(idx, item, m); } catch (e) {} item('delete', () => del(idx), 'gw28-danger');
+    item('duplicate', () => duplicate(idx)); item('find on stage', () => { refreshAll(idx); find(idx); }); try { window.GW_SPRITE_FOLDERS?.menuItems?.(idx, item, m); } catch (e) {} try { window.GW_TILES?.menuItems?.(idx, item); } catch (e) {} item('delete', () => del(idx), 'gw28-danger');
     document.body.appendChild(m);
     const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.min(ev.clientX, innerWidth - w - 6) + 'px'; m.style.top = Math.min(ev.clientY, innerHeight - h - 6) + 'px';
     setTimeout(() => { addEventListener('pointerdown', outside, true); addEventListener('keydown', esc, true); }, 0);
@@ -29474,19 +29498,23 @@ body.gwc-no-lists #sec-lists .scratch-block,body.gwc-no-lists #sec-lists .gwc-li
  const h=Math.max(150,Math.round(b-top-10));if(Math.abs((parseFloat(c.style.height)||0)-h)>2){c.style.setProperty('height',h+'px','important');c.style.setProperty('max-height',h+'px','important');}}
  setInterval(fit,500);addEventListener('resize',fit);})();</script>
 <style id="gw-claude-sprite-folders-css">
-#spritesGrid .gwc-folder{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px 4px;border-radius:14px;border:1px dashed #6d4bd3;background:#15123a;cursor:pointer;user-select:none;min-height:70px}
-#spritesGrid .gwc-folder:hover{border-color:#a78bfa}#spritesGrid .gwc-folder.open{border-style:solid;background:#1d1750}
-#spritesGrid .gwc-folder.has-sel{box-shadow:0 0 0 2px #8b5cf6}
-#spritesGrid .gwc-folder .ic{font-size:24px !important;line-height:1.1}#spritesGrid .gwc-folder b{font:800 10.5px system-ui;color:#e9d5ff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#spritesGrid .gwc-folder small{font:700 9.5px system-ui;color:#a5b4fc}
-/* each folder has its own colour; the folder and every sprite inside it share it */
-#spritesGrid .gwc-folder{border-color:hsl(var(--fh,265) 70% 60%) !important;background:hsl(var(--fh,265) 55% 16%) !important}
-#spritesGrid .gwc-folder .ic{filter:drop-shadow(0 0 0 hsl(var(--fh,265) 80% 60%))}#spritesGrid .gwc-folder b{color:hsl(var(--fh,265) 90% 82%) !important}
-#spritesGrid .gwc-folder .ic{display:inline-flex;width:30px;height:24px;border-radius:6px;align-items:center;justify-content:center;background:hsl(var(--fh,265) 75% 55%);font-size:15px !important}
-#spritesGrid > .gwc-in-folder{border-color:hsl(var(--fh,265) 70% 60%) !important;background:hsl(var(--fh,265) 45% 13%) !important;box-shadow:inset 0 -3px 0 hsl(var(--fh,265) 75% 58%)}
-#spritesGrid > .gwc-in-folder.border-purple-500{box-shadow:inset 0 -3px 0 hsl(var(--fh,265) 75% 58%),0 0 0 2px hsl(var(--fh,265) 80% 65%)}
-.gw7-cos-folder.gwc-tint{border-color:hsl(var(--fh) 70% 58%) !important;background:hsl(var(--fh) 50% 15%) !important}.gw7-cos-folder.gwc-tint i{color:hsl(var(--fh) 85% 65%) !important}
-.gw7-cos-item.in-folder.gwc-tint{border-left-color:hsl(var(--fh) 75% 60%) !important;background:hsl(var(--fh) 45% 13%) !important}#spritesGrid > .gwc-in-folder.gwc-fold-hidden{display:none !important}
+/* Claude 5 Dec (owner, idea B): a sprite folder is drawn as a folder. Its first 4 sprites show inside it, with the name and count.
+   Soft colours; sprites of an open folder get a thin strip in the folder colour; one outline when selected. */
+#spritesGrid > div.gwc-folder{--fb:hsl(var(--fh,265) 22% 19%);--ft:hsl(var(--fh,265) 24% 29%);--fl:hsl(var(--fh,265) 26% 35%);position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:4px;padding:13px 4px 5px !important;background:none !important;border:0 !important;border-radius:0 !important;cursor:pointer;user-select:none}
+#spritesGrid > div.gwc-folder::before{content:"";position:absolute;z-index:-1;left:0;top:0;width:46%;height:10px;border-radius:6px 9px 0 0;background:var(--ft)}
+#spritesGrid > div.gwc-folder::after{content:"";position:absolute;z-index:-1;inset:6px 0 0 0;border-radius:3px 12px 12px 12px;background:var(--fb);border:1px solid var(--fl)}
+#spritesGrid > div.gwc-folder:hover{--fl:hsl(var(--fh,265) 32% 50%)}
+#spritesGrid > div.gwc-folder.open{--fb:hsl(var(--fh,265) 22% 24%)}
+#spritesGrid > div.gwc-folder.has-sel{--fl:#a78bfa}
+#spritesGrid > div.gwc-folder:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+#spritesGrid > div.gwc-folder .th{display:grid;grid-template-columns:16px 16px;grid-auto-rows:16px;gap:2px}
+#spritesGrid > div.gwc-folder .th > *{display:block;width:16px !important;height:16px !important;border-radius:4px !important;background:hsl(var(--fh,265) 20% 12%);object-fit:contain;padding:1px}
+#spritesGrid > div.gwc-folder b{font:700 10.5px system-ui;color:hsl(var(--fh,265) 28% 84%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spritesGrid > div.gwc-folder .n{position:absolute;right:7px;top:9px;font:700 9px system-ui;font-style:normal;color:hsl(var(--fh,265) 16% 68%)}
+#spritesGrid > div.gwc-in-folder{box-shadow:inset 0 3px 0 hsl(var(--fh,265) 34% 48%)}
+#spritesGrid > .gwc-in-folder.gwc-fold-hidden{display:none !important}
+.gw7-cos-folder.gwc-tint{border-color:hsl(var(--fh) 28% 40%) !important;background:hsl(var(--fh) 22% 18%) !important}.gw7-cos-folder.gwc-tint i{color:hsl(var(--fh) 36% 66%) !important}
+.gw7-cos-item.in-folder.gwc-tint{border-left-color:hsl(var(--fh) 34% 50%) !important}
 </style>
 <script id="gw-claude-folder-colours">/* Claude 3 Nov (owner): every folder gets its own colour (sprite folders and costume folders), and everything inside a
    folder wears that colour too, so you can see at a glance what is in which folder. Same name = same colour every time. */
@@ -29509,9 +29537,11 @@ body.gwc-no-lists #sec-lists .scratch-block,body.gwc-no-lists #sec-lists .gwc-li
    tile.classList.remove('gwc-in-folder','gwc-fold-hidden');if(k<=0){if(tile.dataset.gwcFull){lb.textContent=full;delete tile.dataset.gwcFull;}return;}
    const folder=full.slice(0,k).trim(),short=full.slice(k+2).trim()||full;tile.dataset.gwcFull=full;if(lb.textContent!==short)lb.textContent=short;tile.title=full;
    if(!groups.has(folder))groups.set(folder,[]);groups.get(folder).push(tile);});
-  groups.forEach((list,folder)=>{const hue=window.GW_FOLDER_HUE(folder),isOpen=open.has(folder),f=document.createElement('div');f.style.setProperty('--fh',hue);list.forEach(x=>x.style.setProperty('--fh',hue));f.className='gwc-folder'+(isOpen?' open':'')+(list.some(t=>/border-purple-500/.test(t.className))?' has-sel':'');
+  groups.forEach((list,folder)=>{const hue=window.GW_FOLDER_HUE(folder),isOpen=open.has(folder),f=document.createElement('div');f.style.setProperty('--fh',hue);list.forEach(x=>x.style.setProperty('--fh',hue));f.className='gwc-folder'+(isOpen?' open':'')+(!isOpen&&list.some(t=>/border-purple-500/.test(t.className))?' has-sel':'');f.tabIndex=0;f.setAttribute('role','button');
    f.title=`Folder “${folder}” (${list.length} sprite${list.length>1?'s':''}). Click to ${isOpen?'close':'open'} it. Put a sprite in a folder by naming it ${folder}//name.`;
-   f.innerHTML=`<span class="ic" aria-hidden="true"><i class="fa-solid ${isOpen?'fa-folder-open':'fa-folder'}"></i></span><b></b><small>${list.length} sprite${list.length>1?'s':''}</small>`;f.querySelector('b').textContent=folder;
+   f.innerHTML=`<i class="n" aria-hidden="true">${list.length}</i><span class="th" aria-hidden="true"></span><b></b>`;f.querySelector('b').textContent=folder;
+   {const th=f.querySelector('.th');for(let i=0;i<4;i++){const src=list[i]?.querySelector('img')?.src,im=document.createElement(src?'img':'span');if(src){im.src=src;im.alt='';}th.appendChild(im);}}
+   f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click();}};
    f.onclick=()=>{if(open.has(folder))open.delete(folder);else open.add(folder);save();run();};
    g.insertBefore(f,list[0]);let after=f;list.forEach(t=>{t.classList.add('gwc-in-folder');if(!isOpen)t.classList.add('gwc-fold-hidden');after.after(t);after=t;});});
  }finally{busy=false;}}
