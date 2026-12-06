@@ -336,3 +336,15 @@ costume -> tile, tile animations, zombie spawning, object layers.
 - Unreleased on the website (PC only, owner did not ask): Episodes 5.2-6, z/za engine work (pen pixel layer, 60 vars, TW parity).
 - Later: SVG / costume tiles on tile maps (owner: "will be fun"), editor mode, tile animations, zombie spawning;
   Jet Lancer: Radmin VPN join screen + Discord server for the mod (owner liked it; needs his PC).
+
+## 6 Dec 13:55 (US Eastern) - Effect maker + 17 melodies + PC v15.69.0zc (lane A, Claude)
+- Effect maker: new Sounds tab after Song maker (sfx pane, own synth, 14 kinds, 20 sliders, save/update with gwSfx recipe,
+  .wav download, + menu entry, tab icon). tools/gwt/t_effects.js 9/9.
+- Song maker: 74 melodies (17 new incl. "The Worst Day": owner's game theme in the mood of its intro, own notes; opens in
+  E-flat minor, slow via new optional melody fields k (key 0-11) and tp (tempo name)).
+- The Worst Day theme rendered (sound-sense compose, D# minor 92 BPM, 34 s): copy in the owner's game folder
+  "The worst day\the_worst_day_theme_new.wav". Note: sound-sense compose.py reads '#' as a comment, so sharps must be
+  written as flats (Eb, Bb...).
+- Tests on the work copy: A/B pass; C same known diffs (par4 n03/my/tg, tick +-1).
+- PC v15.69.0zc installed (app.html + gw-tiles.js; backups before-v15690zc-*; note CLAUDE-CHANGES-v15.69.0zc.md).
+- Website NOT updated with these (owner didn't ask).
