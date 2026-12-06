@@ -4980,7 +4980,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.23',label:'Beta v15.70.23',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.24',label:'Beta v15.70.24',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -29011,19 +29011,23 @@ body.gwc-no-lists #sec-lists .scratch-block,body.gwc-no-lists #sec-lists .gwc-li
  const h=Math.max(150,Math.round(b-top-10));if(Math.abs((parseFloat(c.style.height)||0)-h)>2){c.style.setProperty('height',h+'px','important');c.style.setProperty('max-height',h+'px','important');}}
  setInterval(fit,500);addEventListener('resize',fit);})();</script>
 <style id="gw-claude-sprite-folders-css">
-#spritesGrid .gwc-folder{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px 4px;border-radius:14px;border:1px dashed #6d4bd3;background:#15123a;cursor:pointer;user-select:none;min-height:70px}
-#spritesGrid .gwc-folder:hover{border-color:#a78bfa}#spritesGrid .gwc-folder.open{border-style:solid;background:#1d1750}
-#spritesGrid .gwc-folder.has-sel{box-shadow:0 0 0 2px #8b5cf6}
-#spritesGrid .gwc-folder .ic{font-size:24px !important;line-height:1.1}#spritesGrid .gwc-folder b{font:800 10.5px system-ui;color:#e9d5ff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#spritesGrid .gwc-folder small{font:700 9.5px system-ui;color:#a5b4fc}
-/* each folder has its own colour; the folder and every sprite inside it share it */
-#spritesGrid .gwc-folder{border-color:hsl(var(--fh,265) 70% 60%) !important;background:hsl(var(--fh,265) 55% 16%) !important}
-#spritesGrid .gwc-folder .ic{filter:drop-shadow(0 0 0 hsl(var(--fh,265) 80% 60%))}#spritesGrid .gwc-folder b{color:hsl(var(--fh,265) 90% 82%) !important}
-#spritesGrid .gwc-folder .ic{display:inline-flex;width:30px;height:24px;border-radius:6px;align-items:center;justify-content:center;background:hsl(var(--fh,265) 75% 55%);font-size:15px !important}
-#spritesGrid > .gwc-in-folder{border-color:hsl(var(--fh,265) 70% 60%) !important;background:hsl(var(--fh,265) 45% 13%) !important;box-shadow:inset 0 -3px 0 hsl(var(--fh,265) 75% 58%)}
-#spritesGrid > .gwc-in-folder.border-purple-500{box-shadow:inset 0 -3px 0 hsl(var(--fh,265) 75% 58%),0 0 0 2px hsl(var(--fh,265) 80% 65%)}
-.gw7-cos-folder.gwc-tint{border-color:hsl(var(--fh) 70% 58%) !important;background:hsl(var(--fh) 50% 15%) !important}.gw7-cos-folder.gwc-tint i{color:hsl(var(--fh) 85% 65%) !important}
-.gw7-cos-item.in-folder.gwc-tint{border-left-color:hsl(var(--fh) 75% 60%) !important;background:hsl(var(--fh) 45% 13%) !important}#spritesGrid > .gwc-in-folder.gwc-fold-hidden{display:none !important}
+/* Claude 5 Dec (owner, idea B): a sprite folder is drawn as a folder. Its first 4 sprites show inside it, with the name and count.
+   Soft colours; sprites of an open folder get a thin strip in the folder colour; one outline when selected. */
+#spritesGrid > div.gwc-folder{--fb:hsl(var(--fh,265) 22% 19%);--ft:hsl(var(--fh,265) 24% 29%);--fl:hsl(var(--fh,265) 26% 35%);position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:4px;padding:13px 4px 5px !important;background:none !important;border:0 !important;border-radius:0 !important;cursor:pointer;user-select:none}
+#spritesGrid > div.gwc-folder::before{content:"";position:absolute;z-index:-1;left:0;top:0;width:46%;height:10px;border-radius:6px 9px 0 0;background:var(--ft)}
+#spritesGrid > div.gwc-folder::after{content:"";position:absolute;z-index:-1;inset:6px 0 0 0;border-radius:3px 12px 12px 12px;background:var(--fb);border:1px solid var(--fl)}
+#spritesGrid > div.gwc-folder:hover{--fl:hsl(var(--fh,265) 32% 50%)}
+#spritesGrid > div.gwc-folder.open{--fb:hsl(var(--fh,265) 22% 24%)}
+#spritesGrid > div.gwc-folder.has-sel{--fl:#a78bfa}
+#spritesGrid > div.gwc-folder:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+#spritesGrid > div.gwc-folder .th{display:grid;grid-template-columns:16px 16px;grid-auto-rows:16px;gap:2px}
+#spritesGrid > div.gwc-folder .th > *{display:block;width:16px !important;height:16px !important;border-radius:4px !important;background:hsl(var(--fh,265) 20% 12%);object-fit:contain;padding:1px}
+#spritesGrid > div.gwc-folder b{font:700 10.5px system-ui;color:hsl(var(--fh,265) 28% 84%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spritesGrid > div.gwc-folder .n{position:absolute;right:7px;top:9px;font:700 9px system-ui;font-style:normal;color:hsl(var(--fh,265) 16% 68%)}
+#spritesGrid > div.gwc-in-folder{box-shadow:inset 0 3px 0 hsl(var(--fh,265) 34% 48%)}
+#spritesGrid > .gwc-in-folder.gwc-fold-hidden{display:none !important}
+.gw7-cos-folder.gwc-tint{border-color:hsl(var(--fh) 28% 40%) !important;background:hsl(var(--fh) 22% 18%) !important}.gw7-cos-folder.gwc-tint i{color:hsl(var(--fh) 36% 66%) !important}
+.gw7-cos-item.in-folder.gwc-tint{border-left-color:hsl(var(--fh) 34% 50%) !important}
 </style>
 <script id="gw-claude-folder-colours">/* Claude 3 Nov (owner): every folder gets its own colour (sprite folders and costume folders), and everything inside a
    folder wears that colour too, so you can see at a glance what is in which folder. Same name = same colour every time. */
@@ -29046,9 +29050,11 @@ body.gwc-no-lists #sec-lists .scratch-block,body.gwc-no-lists #sec-lists .gwc-li
    tile.classList.remove('gwc-in-folder','gwc-fold-hidden');if(k<=0){if(tile.dataset.gwcFull){lb.textContent=full;delete tile.dataset.gwcFull;}return;}
    const folder=full.slice(0,k).trim(),short=full.slice(k+2).trim()||full;tile.dataset.gwcFull=full;if(lb.textContent!==short)lb.textContent=short;tile.title=full;
    if(!groups.has(folder))groups.set(folder,[]);groups.get(folder).push(tile);});
-  groups.forEach((list,folder)=>{const hue=window.GW_FOLDER_HUE(folder),isOpen=open.has(folder),f=document.createElement('div');f.style.setProperty('--fh',hue);list.forEach(x=>x.style.setProperty('--fh',hue));f.className='gwc-folder'+(isOpen?' open':'')+(list.some(t=>/border-purple-500/.test(t.className))?' has-sel':'');
+  groups.forEach((list,folder)=>{const hue=window.GW_FOLDER_HUE(folder),isOpen=open.has(folder),f=document.createElement('div');f.style.setProperty('--fh',hue);list.forEach(x=>x.style.setProperty('--fh',hue));f.className='gwc-folder'+(isOpen?' open':'')+(!isOpen&&list.some(t=>/border-purple-500/.test(t.className))?' has-sel':'');f.tabIndex=0;f.setAttribute('role','button');f.setAttribute('aria-expanded',String(isOpen));f.setAttribute('aria-label',`Folder ${folder}, ${list.length} sprite${list.length===1?'':'s'}`);
    f.title=`Folder “${folder}” (${list.length} sprite${list.length>1?'s':''}). Click to ${isOpen?'close':'open'} it. Put a sprite in a folder by naming it ${folder}//name.`;
-   f.innerHTML=`<span class="ic" aria-hidden="true"><i class="fa-solid ${isOpen?'fa-folder-open':'fa-folder'}"></i></span><b></b><small>${list.length} sprite${list.length>1?'s':''}</small>`;f.querySelector('b').textContent=folder;
+   f.innerHTML=`<i class="n" aria-hidden="true">${list.length}</i><span class="th" aria-hidden="true"></span><b></b>`;f.querySelector('b').textContent=folder;
+   {const th=f.querySelector('.th');for(let i=0;i<4;i++){const src=list[i]?.querySelector('img')?.src,im=document.createElement(src?'img':'span');if(src){im.src=src;im.alt='';}th.appendChild(im);}}
+   f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click();}};
    f.onclick=()=>{if(open.has(folder))open.delete(folder);else open.add(folder);save();run();};
    g.insertBefore(f,list[0]);let after=f;list.forEach(t=>{t.classList.add('gwc-in-folder');if(!isOpen)t.classList.add('gwc-fold-hidden');after.after(t);after=t;});});
  }finally{busy=false;}}
