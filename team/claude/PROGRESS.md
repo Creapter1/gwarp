@@ -439,3 +439,5 @@ costume -> tile, tile animations, zombie spawning, object layers.
   mouth was cut off when the block was held a bit low (forever has no outside spot).
 - Tests: t_ghost 12/12 (new), t_cwrap 4/4 (now drags by the mouth, like Scratch), t_snap 7/7, t_grab OK, t_undo OK,
   t_dragms OK, t_par 0/53, t_par2 0/28, t_grabone 11/11, t_scratchparity 8/8. Off switch: window.GW_DRAG_GHOST = false.
+- PC v15.69.0zh installed 17:13 (byte-checked; backup before-v15690zh-app.html = zg; note CLAUDE-CHANGES-v15.69.0zh.md).
+  PC app.html mtime now 1796594013104.
