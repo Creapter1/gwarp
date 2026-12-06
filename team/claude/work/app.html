@@ -3816,7 +3816,8 @@ IMPORTANT:
             const first = moving[0], last = moving[moving.length - 1];
             if (gwIsValueBlock(first)) return null; // round/pointy blocks go into slots, never into scripts
             const dragRect = first.getBoundingClientRect(), stackRect = draggedStack.getBoundingClientRect();
-            const hatMoving = gwIsHat(first), capMoving = gwIsCap(last);
+            const gwOnly = [...draggedStack.children].filter(b => b.classList && b.classList.contains('scratch-block')), gwWrapper = gwOnly.length === 1 && gwOnly[0].classList.contains('block-c-shape') && !gwOnly[0].querySelector(':scope > .block-c-body .scratch-block');
+            const hatMoving = gwIsHat(first), capMoving = gwIsCap(last) && !gwWrapper; // 6 Dec: an EMPTY C block (even forever) can go anywhere - it wraps the blocks under it, like Scratch
             const R = 46;
             const Z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1; // v15.9.0: workspace zoom
             const ws = (x, y) => ({ left: (x - wsRect.left) / Z + sl, top: (y - wsRect.top) / Z + st });
@@ -3950,10 +3951,13 @@ IMPORTANT:
                     const gwR0 = block.getBoundingClientRect(), gwWs = workspaceCanvas.getBoundingClientRect();
                     const gwPlace = st => { const gwZ1 = window.GW_WSZOOM ? window.GW_WSZOOM() : 1; st.style.left = `${(gwR0.left - gwWs.left) / gwZ1 + workspaceCanvas.scrollLeft}px`; st.style.top = `${(gwR0.top - gwWs.top) / gwZ1 + workspaceCanvas.scrollTop}px`; if (parentStack.dataset.owner != null) st.dataset.owner = parentStack.dataset.owner; };
 
+                    /* 6 Dec (Claude, owner: "it either grabs the whole row or that one box"): hold Ctrl (Cmd on a Mac) to pick up ONLY
+                       this block (a C block keeps what is inside it); the blocks under it join up and stay where they are. */
+                    const gwOne = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey;
                     if (parentCBody) {
                         const siblings = [...parentCBody.children];
                         const idx = siblings.indexOf(block);
-                        const detached = siblings.slice(Math.max(0, idx));
+                        const detached = gwOne ? [block] : siblings.slice(Math.max(0, idx));
                         draggedStack = document.createElement('div');
                         draggedStack.className = 'block-stack';
                         draggedStack.dataset.owner = parentStack.dataset.owner || String(Engine.activeSpriteIndex || 0); /* v15.49.1 */
@@ -3962,15 +3966,17 @@ IMPORTANT:
                     } else {
                         const siblings = [...parentStack.children];
                         const idx = siblings.indexOf(block);
-                        if (idx === 0) {
+                        if (idx === 0 && !(gwOne && siblings.length > 1)) {
                             draggedStack = parentStack;
                         } else {
-                            const detached = siblings.slice(idx);
+                            const gwKeep = gwOne && idx === 0 ? siblings[1] : null, gwKeepR = gwKeep ? gwKeep.getBoundingClientRect() : null;
+                            const detached = gwOne ? [block] : siblings.slice(idx);
                             draggedStack = document.createElement('div');
                             draggedStack.className = 'block-stack';
                             draggedStack.dataset.owner = parentStack.dataset.owner || String(Engine.activeSpriteIndex || 0); /* v15.49.1 */
                             detached.forEach(b => draggedStack.appendChild(b));
                             workspaceCanvas.appendChild(draggedStack); gwPlace(draggedStack);
+                            if (gwKeep && gwKeepR) { const gwZk = window.GW_WSZOOM ? window.GW_WSZOOM() : 1, nr = gwKeep.getBoundingClientRect(); parentStack.style.top = `${(parseFloat(parentStack.style.top) || 0) + (gwKeepR.top - nr.top) / gwZk}px`; parentStack.style.left = `${(parseFloat(parentStack.style.left) || 0) + (gwKeepR.left - nr.left) / gwZk}px`; } // the rest stays put
                         }
                     }
 
@@ -4027,12 +4033,18 @@ IMPORTANT:
                 const isOverPalette = e.clientX >= paletteRect.left && e.clientX <= paletteRect.right && e.clientY >= paletteRect.top && e.clientY <= paletteRect.bottom;
                 const candidate = isOverPalette ? null : (activeSnap || collectSnapCandidate(e));
 
+                /* 6 Dec (Claude, like Scratch): one EMPTY C block (forever, repeat, if...) dropped into a script wraps around the
+                   blocks under it (they go inside its mouth) - before they ended up after it, even after a forever. */
+                const gwWrap = (() => { const k = stack ? [...stack.children].filter(b => b.classList.contains('scratch-block')) : []; if (k.length !== 1 || !k[0].classList.contains('block-c-shape')) return null;
+                    const body = k[0].querySelector(':scope > .block-c-body'); return body && !body.querySelector('.scratch-block') ? { c: k[0], body } : null; })();
+                const gwWrapRest = () => { let n = gwWrap.c.nextElementSibling; while (n) { const nx = n.nextElementSibling; if (n.classList.contains('scratch-block') && !n.classList.contains('gw-hat-block')) gwWrap.body.appendChild(n); n = nx; } };
                 if (isOverPalette) {
                     stack.remove();
                     playAudioSynth(200, 'sawtooth', 0.2);
                 } else if (candidate?.kind === 'insert') {
                     const ref = candidate.ref && candidate.ref.parentElement === candidate.container ? candidate.ref : null;
-                    [...stack.children].filter(b => b.classList.contains('scratch-block')).forEach(b => candidate.container.insertBefore(b, ref));
+                    if (gwWrap && ref && !ref.classList.contains('gw-hat-block')) { candidate.container.insertBefore(gwWrap.c, ref); gwWrapRest(); }
+                    else [...stack.children].filter(b => b.classList.contains('scratch-block')).forEach(b => candidate.container.insertBefore(b, ref));
                     if (candidate.above && candidate.targetStack) { candidate.targetStack.style.left = `${candidate.newLeft}px`; candidate.targetStack.style.top = `${Math.max(0, candidate.newTop)}px`; }
                     stack.remove();
                     playAudioSynth(candidate.direction === 'above' ? 660 : 600, 'sine', 0.08);
@@ -4046,7 +4058,8 @@ IMPORTANT:
                         [...stack.children].forEach(b => target.appendChild(b));
                     } else if (candidate.direction === 'above') {
                         const ref = target.firstElementChild;
-                        [...stack.children].reverse().forEach(b => target.insertBefore(b, ref));
+                        if (gwWrap && ref && ref.classList.contains('scratch-block') && !ref.classList.contains('gw-hat-block')) { target.insertBefore(gwWrap.c, ref); gwWrapRest(); } // wraps the whole script
+                        else [...stack.children].reverse().forEach(b => target.insertBefore(b, ref));
                     }
                     stack.remove();
                     // Preserve the visual x alignment chosen by the snap candidate.
@@ -29433,6 +29446,73 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
   w.querySelector('select').onchange=e=>{const v=e.target.value;e.target.value='';if(v)make(v);};top.appendChild(w);}
  setInterval(()=>{if(by('gw18Anim'))ui();},800);
  window.GW_MOVES={get moves(){return MOVES;},load(j){try{const o=typeof j==='string'?JSON.parse(j):j;Object.entries(o).forEach(([k,v])=>{if(Array.isArray(v)&&v.length)MOVES[k]=v;});return Object.keys(o);}catch(e){return null;}},make};})();</script>
+<style id="gw-grab-hint-css">
+/* 6 Dec (Claude, owner): before you drag, the code area shows what you will pick up: the block and everything under it
+   (white glow), or with Ctrl / Cmd held only that one block (yellow glow). */
+#workspaceCanvas .scratch-block.gw-grab-hint{filter:brightness(1.05) drop-shadow(0 0 1.2px rgba(255,255,255,.95)) drop-shadow(0 0 5px rgba(196,181,253,.55))}
+#workspaceCanvas .scratch-block.gw-grab-one{filter:brightness(1.07) drop-shadow(0 0 1.2px #fde047) drop-shadow(0 0 6px rgba(250,204,21,.6))}
+#gwGrabTip{position:fixed;z-index:9000;pointer-events:none;padding:4px 9px;border-radius:8px;background:#1e1b4b;border:1px solid #6d28d9;color:#ede9fe;font:600 11.5px system-ui;box-shadow:0 6px 18px #0007;opacity:0;transition:opacity .15s}
+#gwGrabTip.on{opacity:1}
+#gwTurboSign{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 9px;border-radius:999px;background:#422006;border:1px solid #b45309;color:#fde68a;font:800 11px system-ui;white-space:nowrap}
+#gwTurboSign[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){#gwGrabTip{transition:none}}
+</style>
+<script id="gw-grab-hint">
+(() => {
+  'use strict';
+  let cur = [], tmr = 0, last = null, tipShown = 0;
+  try { tipShown = +localStorage.getItem('gw-grab-tip') || 0; } catch (e) {}
+  const tip = () => document.getElementById('gwGrabTip') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'gwGrabTip', role: 'status' }));
+  const clear = () => { cur.forEach(b => b.classList.remove('gw-grab-hint', 'gw-grab-one')); cur = []; const t = document.getElementById('gwGrabTip'); if (t) t.classList.remove('on'); };
+  function show(ev) {
+    clear(); if (!ev || ev.buttons || window.GW_GRAB_HINT === false) return;
+    const t = ev.target; if (!t || !t.closest) return;
+    const blk = t.closest('#workspaceCanvas .scratch-block'); if (!blk || t.closest('input,select,button,textarea,.gw7-chip,[contenteditable="true"]')) return;
+    if (window.GW_EMPTY_PRESS && window.GW_EMPTY_PRESS(ev)) return;
+    const box = blk.parentElement; if (!box) return;
+    const sib = [...box.children].filter(x => x.classList && x.classList.contains('scratch-block')), i = sib.indexOf(blk), one = !!(ev.ctrlKey || ev.metaKey);
+    if (i < 0) return;
+    cur = one ? [blk] : sib.slice(i); cur.forEach(b => b.classList.add(one ? 'gw-grab-one' : 'gw-grab-hint'));
+    if (!one && cur.length > 1 && tipShown < 3) { // teach it a few times, then stay quiet
+      const el = tip(); el.textContent = 'Drag moves these ' + cur.length + ' blocks. Hold Ctrl to take just this one.'; el.style.left = (ev.clientX + 14) + 'px'; el.style.top = (ev.clientY + 16) + 'px'; el.classList.add('on');
+      tipShown++; try { localStorage.setItem('gw-grab-tip', String(tipShown)); } catch (e) {}
+    }
+  }
+  document.addEventListener('pointermove', e => {
+    last = e; clearTimeout(tmr);
+    if (e.buttons) { if (cur.length) clear(); return; }
+    if (cur.length && !(e.target && e.target.closest && cur.some(b => b.contains(e.target)))) clear();
+    tmr = setTimeout(() => show(last), 130);
+  }, { passive: true });
+  document.addEventListener('pointerdown', () => { clearTimeout(tmr); clear(); }, true);
+  document.addEventListener('pointerleave', clear);
+  const key = e => { if ((e.key === 'Control' || e.key === 'Meta') && last && !e.repeat) show({ target: last.target, clientX: last.clientX, clientY: last.clientY, buttons: 0, ctrlKey: e.type === 'keydown', metaKey: false }); };
+  addEventListener('keydown', key, true); addEventListener('keyup', key, true); addEventListener('blur', clear);
+  window.GW_GRAB_HINT_CLEAR = clear;
+  /* 6 Dec (Claude, like Scratch): Shift+click the green flag turns Turbo Mode on / off (it does not start the project),
+     and a small "Turbo Mode" sign sits next to the flag while it is on. */
+  const turboSign = () => { const f = document.getElementById('greenFlagBtn'); if (!f) return; let s = document.getElementById('gwTurboSign');
+    if (!s) { s = document.createElement('span'); s.id = 'gwTurboSign'; s.setAttribute('role', 'status'); s.innerHTML = '<i class="fa-solid fa-bolt" aria-hidden="true"></i> Turbo Mode'; f.after(s); }
+    s.hidden = !(window.Engine && Engine.isTurbo); };
+  document.addEventListener('click', e => {
+    const f = e.target.closest && e.target.closest('#greenFlagBtn');
+    if (f && e.shiftKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); document.getElementById('turboBtn')?.click(); turboSign(); window.GW?.toast?.(window.Engine && Engine.isTurbo ? 'Turbo Mode on (Shift+click the flag again to turn it off).' : 'Turbo Mode off.'); return; }
+    if (e.target.closest && e.target.closest('#turboBtn,#extra-tools-turbo')) setTimeout(turboSign, 0);
+  }, true);
+  setTimeout(turboSign, 1500);
+  /* 6 Dec (Claude, like TurboWarp): in a block's number box, Up / Down add or take 1 (Shift: 10, Alt: 0.1). */
+  addEventListener('keydown', e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const t = e.target; if (!t || t.tagName !== 'INPUT' || !t.classList.contains('block-input') || !t.closest('#workspaceCanvas')) return;
+    const v = t.value.trim(); if (v !== '' && !/^-?(\d+\.?\d*|\.\d+)$/.test(v)) return; // only numbers
+    e.preventDefault(); e.stopPropagation();
+    const step = e.shiftKey ? 10 : e.altKey ? 0.1 : 1, dec = Math.max((v.split('.')[1] || '').length, e.altKey ? 1 : 0);
+    t.value = String(+((parseFloat(v) || 0) + (e.key === 'ArrowUp' ? step : -step)).toFixed(Math.min(8, dec)));
+    t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true }));
+    const n = t.value.length; try { t.setSelectionRange(n, n); } catch (er) {}
+  }, true);
+})();
+</script>
 <script id="gw-claude-rename">/* Claude (2 Nov, to-do B1 + B2, like Scratch): right-click a variable or list in the palette → "rename" / "delete";
    broadcast menus get "New message…" and "Rename message…". Renaming changes every block that uses it; deleting a
    variable/list also removes the blocks that use it (Ctrl+Z brings everything back). */

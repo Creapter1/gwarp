@@ -400,3 +400,19 @@ costume -> tile, tile animations, zombie spawning, object layers.
   CLAUDE-CHANGES-v15.69.0zf.md). Website not updated.
 - Next (owner, 15:16): code editor vs Scratch / TurboWarp, every tiny detail (drag one block vs the rest of the stack,
   hover highlight of what will be grabbed, hidden tricks). "Same, but different" - the goal is a likable app.
+
+## 6 Dec 15:35 (US Eastern) - Code area parity batch 1, PC v15.69.0zg (lane A, Claude)
+- Owner (15:16): compare the code editor with Scratch / TurboWarp in every tiny detail ("same, but different").
+- Done: hover glow shows what a drag picks up (block + all under it; Ctrl = one block) with a 3-times tip
+  (#gw-grab-hint script, GW_GRAB_HINT=false switches it off); Ctrl/Cmd+drag = single block (block cherry picking),
+  the rest joins up / stays put; empty C blocks wrap the blocks below on drop (gwWrapper in collectSnapCandidate +
+  gwWrap in the drop handler; forever too); number box Up/Down (+1, Shift 10, Alt 0.1); Shift+click flag = Turbo with
+  a "Turbo Mode" sign (#gwTurboSign).
+- Checked as already there: right-click menus (Undo, Redo, Clean up Blocks, Add Comment, Delete N Blocks), Ctrl+F find,
+  go to definition, block switching, value bubbles, backpack, drop-on-sprite copy, zoom, palette search.
+- Tests: t_grabone 11/11, t_scratchparity 8/8, t_cwrap 4/4; drag/snap suite (t_snap 7/7, t_grab, t_undo, t_dragms,
+  t_par 0/53 fails, t_par2 0/28 fails) OK; t_animfix 14/14.
+- PC v15.69.0zg installed 15:33 (byte-checked; backup before-v15690zg-app.html; note CLAUDE-CHANGES-v15.69.0zg.md).
+- Next parity ideas: gray "ghost" insertion marker while dragging (Scratch shows a gray copy where blocks will land;
+  we show a line), outline on the input a reporter will drop into, bump overlapping scripts apart after a drop,
+  auto-scroll at the edges while dragging (check), double-click monitor to switch its mode (check).
