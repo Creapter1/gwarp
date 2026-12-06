@@ -15,5 +15,9 @@ Goal: the code area feels like Scratch in the small details ("same, but differen
 - 16:25 started. Lock taken.
 - 17:05 checks 1, 2, 4 done: ghost + gap; empty C = Scratch's mouth rule (below / wrap / wrap all, above = no wrap);
   spot hold (no flicker). t_ghost 12/12, all drag tests pass. Save point 14.
+- 17:45 Duplicate like Scratch (from the block down, sticks to the mouse), Alt+drag copy, bump, Delete N Blocks.
+  t_dup 10/10, t_bump 6/6. Save point 15.
+- Later list: block comments (attach to a block; needs ids in the book + sb3), block switching (TurboWarp), Shift+click
+  My Block = go to definition.
 - Next (check 3): find more hidden details - reporter-into-slot highlight + popped-out reporter, bump scripts apart,
   drag a script onto a sprite to copy it, click a reporter to see its value, right-click menus (compare items).

@@ -3752,6 +3752,7 @@ IMPORTANT:
         let dragStart = null;
         let activeSnap = null;
         let dragPointerId = null;
+        let gwFinishDrag = null; // 6 Dec: the context menu's Duplicate puts its copy down with it
 
         function getWorkspacePoint(clientX, clientY) {
             const wsRect = dragWorkspaceCanvas.getBoundingClientRect();
@@ -3889,6 +3890,26 @@ IMPORTANT:
             else if (best.above) out.newTop = tt - stackRect.height / Z;
             return out;
         }
+
+        /* 6 Dec (Claude, like Scratch's "bump"): after a drop, a script whose free top sits right at another script's free bottom
+           without being joined to it is pushed a little right and down, so it never LOOKS joined when it is not (a script that
+           grew into the one under it, or a script ending in "forever" dropped in the middle of another). Off: window.GW_BUMP = false */
+        let gwBumpT = 0;
+        function gwBumpSoon(st, alone) { clearTimeout(gwBumpT); if (!st || window.GW_BUMP === false) return; gwBumpT = setTimeout(() => { try { gwBump(st, alone); } catch (_) {} }, 250); }
+        function gwBump(st, alone) {
+            if (draggedStack || !st.isConnected) return;
+            const cv = document.getElementById('workspaceCanvas'), Z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1, cr = cv.getBoundingClientRect(), R = 46 / Z;
+            const at = (s, x, y) => ({ s, x: (x - cr.left) / Z, y: (y - cr.top) / Z });
+            const top = s => { const b = gwBlocksOf(s)[0]; if (!b || gwIsHat(b) || gwIsValueBlock(b)) return null; const r = b.getBoundingClientRect(); return at(s, r.left, r.top); };
+            const ends = (s, inner) => { const out = []; for (const c of [s, ...s.querySelectorAll('.block-c-body')]) { const k = gwBlocksOf(c); k.forEach((b, i) => { if (gwIsValueBlock(b) || (i === k.length - 1 ? gwIsCap(b) : !inner)) return; const r = b.getBoundingClientRect(); out.push(at(s, r.left, r.bottom)); }); } return out; };
+            const others = [...cv.querySelectorAll(':scope > .block-stack')].filter(s => s !== st && s.offsetParent !== null && gwBlocksOf(s).length);
+            const move = (p, to) => { p.s.style.left = (parseFloat(p.s.style.left) || 0) + (to.x + R - p.x) + 'px'; p.s.style.top = Math.max(0, (parseFloat(p.s.style.top) || 0) + (to.y + R - p.y)) + 'px'; };
+            let n = 0; const mine = ends(st, false), t0 = top(st);
+            for (const o of others) { const t = top(o); const near = t && mine.find(b => Math.hypot(b.x - t.x, b.y - t.y) < R); if (near) { move(t, near); n++; } } // its top at our free bottom: it moves
+            if (t0) { const near = others.flatMap(o => ends(o, alone)).find(b => Math.hypot(b.x - t0.x, b.y - t0.y) < R); if (near) { move(t0, near); n++; } } // our top at a free bottom (or, if we were dropped on our own, a joint): we move
+            if (n) { try { window.GW8?.scheduleHistory?.('bump'); } catch (_) {} }
+        }
+        window.GW_BUMP_NOW = gwBump;
 
         /* 6 Dec (Claude, owner: "Scratch shows a temporary ghost of the block, or a temporary space, so you see what it grabs"):
            while you drag, a gray ghost of the first block sits where it will land and the script opens a gap for it. An EMPTY
@@ -4041,8 +4062,19 @@ IMPORTANT:
 
                     /* 6 Dec (Claude, owner: "it either grabs the whole row or that one box"): hold Ctrl (Cmd on a Mac) to pick up ONLY
                        this block (a C block keeps what is inside it); the blocks under it join up and stay where they are. */
-                    const gwOne = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey;
-                    if (parentCBody) {
+                    const gwOne = (e.ctrlKey || e.metaKey) && !e.shiftKey;
+                    /* 6 Dec (Claude, TurboWarp / Scratch Addons "duplicate with Alt"): hold Alt while you drag to drag a COPY - the
+                       original stays where it is. Ctrl+Alt copies only this one block. (Not for a define block: one definition only.) */
+                    const gwCopy = e.altKey && !e.shiftKey && block.dataset.type !== 'define_custom';
+                    if (gwCopy) {
+                        const cont = parentCBody || parentStack, sibs = [...cont.children].filter(x => x.classList?.contains('scratch-block')), idx = sibs.indexOf(block);
+                        draggedStack = document.createElement('div');
+                        draggedStack.className = 'block-stack';
+                        draggedStack.dataset.owner = parentStack.dataset.owner || String(Engine.activeSpriteIndex || 0);
+                        (gwOne ? [block] : sibs.slice(Math.max(0, idx))).forEach(b => draggedStack.appendChild(window.GW_CLONE_STACK ? window.GW_CLONE_STACK(b) : b.cloneNode(true)));
+                        workspaceCanvas.appendChild(draggedStack); gwPlace(draggedStack);
+                        try { window.GW8?.decorate?.(); } catch (_) {}
+                    } else if (parentCBody) {
                         const siblings = [...parentCBody.children];
                         const idx = siblings.indexOf(block);
                         const detached = gwOne ? [block] : siblings.slice(Math.max(0, idx));
@@ -4160,6 +4192,7 @@ IMPORTANT:
 
                 stack?.classList.remove('ghost-delete');
                 if (stack?.dataset) delete stack.dataset.dragging;
+                gwBumpSoon(candidate?.targetStack?.isConnected ? candidate.targetStack : stack?.isConnected ? stack : null, !candidate);
                 activeSnap = null;
                 renderSnapPreview(null);
                 if (trashZoneOverlay) trashZoneOverlay.style.opacity = '0';
@@ -4170,10 +4203,12 @@ IMPORTANT:
 
             document.addEventListener('pointerup', finishDrag);
             document.addEventListener('pointercancel', finishDrag);
+            gwFinishDrag = finishDrag;
         }
 
         function setupContextMenu() {
             const menu = document.getElementById('blockContextMenu');
+            let gwCtxPt = null, gwPtr = { id: 1, type: 'mouse' }; // where the block menu was opened, and by which pointer
             const workspaceCanvas = document.getElementById('workspaceCanvas');
 
             workspaceCanvas.addEventListener('contextmenu', (e) => {
@@ -4183,6 +4218,8 @@ IMPORTANT:
                 e.preventDefault();
                 ctxTargetBlock = block;
                 ctxTargetStack = block.closest('.block-stack');
+                gwCtxPt = { x: e.clientX, y: e.clientY };
+                { const del = document.getElementById('ctxDeleteBlock'), n = 1 + block.querySelectorAll('.scratch-block, .gw7-chip:not(.scratch-block)').length, t = del && [...del.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()); if (t) t.textContent = ' ' + (n === 1 ? 'Delete Block' : `Delete ${n} Blocks`); } // like Scratch: counts what goes with it
                 { const d = document.getElementById('ctxDuplicate'); if (d) d.style.display = block.dataset.type === 'define_custom' ? 'none' : ''; } // 9 Nov (Claude, owner): a definition can't be duplicated (like Scratch)
 
                 menu.style.display = 'block';
@@ -4197,24 +4234,39 @@ IMPORTANT:
             safeOnClick('ctxDuplicate', () => {
                 if (!ctxTargetBlock || !ctxTargetStack) return;
                 if (ctxTargetBlock.dataset.type === 'define_custom') return; // 9 Nov (Claude, owner): never a second copy of a definition
-                if (ctxTargetStack.firstElementChild?.dataset?.type === 'define_custom') { // inside a definition: copy from the clicked block down, without the define hat
-                    const cont = ctxTargetBlock.parentElement, sibs = [...cont.children].filter(x => x.classList?.contains('scratch-block')), from = sibs.slice(Math.max(0, sibs.indexOf(ctxTargetBlock)));
-                    const ns = document.createElement('div'); ns.className = 'block-stack'; ns.dataset.owner = ctxTargetStack.dataset.owner || String(Engine.activeSpriteIndex || 0);
-                    from.forEach(b => ns.appendChild(window.GW_CLONE_STACK ? window.GW_CLONE_STACK(b) : b.cloneNode(true)));
-                    const r = ctxTargetBlock.getBoundingClientRect(), wr = workspaceCanvas.getBoundingClientRect(), z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1;
-                    ns.style.left = ((r.left - wr.left) / z + 25) + 'px'; ns.style.top = ((r.top - wr.top) / z + 25) + 'px';
-                    workspaceCanvas.appendChild(ns); playAudioSynth(700, 'sine', 0.1); try { window.GW8?.decorate?.(); window.GW8?.pushHistory?.('duplicate'); } catch (_) {}
-                    return;
-                }
-                const clonedStack = window.GW_CLONE_STACK ? window.GW_CLONE_STACK(ctxTargetStack) : ctxTargetStack.cloneNode(true); // v15.35.0: keeps menu values
-                const currentLeft = parseFloat(ctxTargetStack.style.left || 50);
-                const currentTop = parseFloat(ctxTargetStack.style.top || 50);
-
-                clonedStack.style.left = (currentLeft + 25) + 'px';
-                clonedStack.style.top = (currentTop + 25) + 'px';
-                workspaceCanvas.appendChild(clonedStack);
-                playAudioSynth(700, 'sine', 0.1);
+                /* 6 Dec (Claude, like Scratch): Duplicate copies the clicked block AND the blocks under it (not the whole script), and the
+                   copy sticks to the mouse: move it and click to put it down - it snaps like a drag, with the gray ghost. (Touch: it is
+                   put a little lower right instead.) Before, the whole script was copied and dropped 25 px away. */
+                const cont = ctxTargetBlock.parentElement, sibs = [...cont.children].filter(x => x.classList?.contains('scratch-block')), from = sibs.slice(Math.max(0, sibs.indexOf(ctxTargetBlock)));
+                const ns = document.createElement('div'); ns.className = 'block-stack'; ns.dataset.owner = ctxTargetStack.dataset.owner || String(Engine.activeSpriteIndex || 0);
+                from.forEach(b => ns.appendChild(window.GW_CLONE_STACK ? window.GW_CLONE_STACK(b) : b.cloneNode(true))); // v15.35.0: keeps menu values
+                const r = ctxTargetBlock.getBoundingClientRect(), wr = workspaceCanvas.getBoundingClientRect(), z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1, touch = gwPtr.type !== 'mouse';
+                ns.style.left = ((r.left - wr.left) / z + workspaceCanvas.scrollLeft + (touch ? 40 : 0)) + 'px'; ns.style.top = ((r.top - wr.top) / z + workspaceCanvas.scrollTop + (touch ? 40 : 0)) + 'px';
+                workspaceCanvas.appendChild(ns); playAudioSynth(700, 'sine', 0.1);
+                try { window.GW8?.decorate?.(); } catch (_) {}
+                if (touch) { try { window.GW8?.pushHistory?.('duplicate'); } catch (_) {} return; }
+                const pt = gwCtxPt;
+                setTimeout(() => { // the menu closes first (like Scratch)
+                    const fb = ns.querySelector(':scope > .scratch-block'); if (!fb || !ns.isConnected || draggedStack) return;
+                    const rr = fb.getBoundingClientRect(), hd = fb.querySelector(':scope > .block-c-header'), hh = hd ? hd.getBoundingClientRect().height : rr.height, p0 = pt || { x: rr.left + 12, y: rr.top + 10 };
+                    const x = Math.min(Math.max(p0.x, rr.left + 4), rr.right - 4), y = Math.min(Math.max(p0.y, rr.top + 3), rr.top + Math.max(6, hh - 3));
+                    fb.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: gwPtr.id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 }));
+                    gwCarry = draggedStack === ns;
+                }, 0);
             });
+            // the copy in the hand: the next press puts it down (and is not a click on the script, so it does not run it)
+            let gwCarry = false, gwEat = null;
+            window.addEventListener('pointerdown', e => {
+                if (!gwCarry) { gwPtr = { id: e.pointerId, type: e.pointerType || 'mouse' }; return; }
+                gwCarry = false; if (!draggedStack || !gwFinishDrag) return;
+                e.stopImmediatePropagation(); e.preventDefault();
+                gwFinishDrag({ clientX: e.clientX, clientY: e.clientY, pointerId: dragPointerId }); gwEat = { t: performance.now(), b: e.button };
+            }, true);
+            ['pointerup', 'click', 'contextmenu'].forEach(type => window.addEventListener(type, e => {
+                if (!gwEat) return; if (performance.now() - gwEat.t > 1500) { gwEat = null; return; }
+                e.stopImmediatePropagation(); if (type !== 'pointerup') e.preventDefault();
+                if (type === 'click' || type === 'contextmenu' || (gwEat.b !== 0 && gwEat.b !== 2)) gwEat = null;
+            }, true));
 
             safeOnClick('ctxDeleteBlock', () => {
                 if (!ctxTargetBlock) return;

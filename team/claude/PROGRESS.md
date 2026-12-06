@@ -441,3 +441,16 @@ costume -> tile, tile animations, zombie spawning, object layers.
   t_dragms OK, t_par 0/53, t_par2 0/28, t_grabone 11/11, t_scratchparity 8/8. Off switch: window.GW_DRAG_GHOST = false.
 - PC v15.69.0zh installed 17:13 (byte-checked; backup before-v15690zh-app.html = zg; note CLAUDE-CHANGES-v15.69.0zh.md).
   PC app.html mtime now 1796594013104.
+
+## 6 Dec 17:45 (US Eastern) - MISSION part 2: Duplicate, Alt+drag copy, bump (save point 15)
+- Right-click > Duplicate = Scratch: copies the clicked block AND the blocks under it (not the whole script); the copy
+  sticks to the mouse until a click puts it down (snaps with the ghost; that click never runs the script). Touch: the
+  copy is put 40 px lower-right. "Delete Block" shows the count ("Delete 3 Blocks" for a repeat holding 2).
+- Alt+drag = drag a COPY (TurboWarp / Scratch Addons); Ctrl+Alt+drag copies one block. Not for define blocks.
+- Bump (Scratch): after a drop, a script whose free top sits at another script's free bottom without being joined is
+  pushed right/down by the snap distance (a script that grew into the one under it; a "forever" script dropped on a
+  joint). Start blocks are never bumped (no top joint, like Scratch). Off: window.GW_BUMP = false.
+- Checked and already there (no change): number fields refuse letters, click a reporter = value bubble, rename/delete
+  variables (palette right-click), rename broadcasts, Ctrl+wheel zoom at the pointer, find bar, go to definition.
+- Tests: t_dup 10/10, t_bump 6/6 (new); t_ghost 12, t_cwrap 4, t_grabone 11, t_scratchparity 8, t_snap 7, t_grab OK,
+  t_par 0/53, t_par2 0/28.
