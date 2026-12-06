@@ -322,3 +322,17 @@ Checks: tools/gwt/t_tiles.js 25/25 (owner's 400x400 map: read 0.5 s, viewer zoom
 pass; C diffs same as za (par/par3/par4 known); private_guard clean.
 Later: owner's map sprites (maps_UI//*) -> tile sprites (anchor = old chunk costume centre 1600,1600 at size 80), editor mode,
 costume -> tile, tile animations, zombie spawning, object layers.
+
+## 6 Dec 00:10 (US Eastern) - website v15.70.24 (folder look only) + tile sprites polish (lane A, Claude)
+- Owner: "add the update to online, not the tile but the one with the files new icons" -> Website v15.70.24 (main cd158de,
+  backup-main-v15.70.23 kept): ONLY the new sprite folder look (+ keyboard / aria), on top of v15.70.23. Tile sprites stay
+  desktop only. Full test list on the website build (rel swapped to the site files, then back): A/B same as before, C same
+  known diffs; private_guard clean; main's raw app.html says Beta v15.70.24.
+- Tile sprites polish (work + ai-team, save point 4): viewer fits under the tab bar, side panel scrolls, Stage tag, short
+  folder path, map picture + grid badge in the sprite list, one link button, settings only with a map, side panel not
+  rebuilt on pan / zoom. t_tiles.js 25/25.
+- PC v15.69.0zc NOT installed (owner's PC off): build = work app.html with the 2 PC lines (label Beta v15.69.0zc) +
+  desktop/gw-tiles.js; other PC files unchanged from zb. Back up app.html + gw-tiles.js first (before-v15690zc-*).
+- Unreleased on the website (PC only, owner did not ask): Episodes 5.2-6, z/za engine work (pen pixel layer, 60 vars, TW parity).
+- Later: SVG / costume tiles on tile maps (owner: "will be fun"), editor mode, tile animations, zombie spawning;
+  Jet Lancer: Radmin VPN join screen + Discord server for the mod (owner liked it; needs his PC).

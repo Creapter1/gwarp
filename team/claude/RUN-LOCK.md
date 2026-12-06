@@ -1,3 +1,3 @@
-status: taken
-since: 2026-12-05 23:20 US Eastern
-by: lane A (Claude) - polish tile viewer + folders, website folder look
+status: free
+since: 2026-12-06 00:10 US Eastern
+by: lane A (done: website v15.70.24 folder look, tile polish; PC zc pending)
