@@ -61,6 +61,18 @@ const res = []; const ok = (n, v, x = '') => res.push((v ? 'PASS ' : 'FAIL ') + 
   const mvb = await rclick('#D_mv'); await dup(); await p.mouse.click(mvb.x + 6, mvb.y + 9); await p.waitForTimeout(500);
   const s2b = await p.evaluate(() => ({ dragging: !!document.querySelector('[data-dragging="true"]'), runs: document.querySelectorAll('.gw4950-run').length, threads: (window.Engine?.threads || []).filter(t => !t.finished).length }));
   ok('clicked on the spot: put down, not run', !s2b.dragging && s2b.runs === 0 && s2b.threads === 0, JSON.stringify(s2b));
+  // 4) a duplicate carried onto another sprite's tile: that sprite gets the copy, this sprite gets nothing extra
+  await p.setInputFiles('#sb3ImportFile', '/home/claude/at/team/claude/tools/gwt/probe.sb3');
+  await p.waitForFunction(() => document.querySelectorAll('#spritesGrid > *').length >= 3, null, { timeout: 120000 }); await p.waitForTimeout(2500);
+  const pre = await p.evaluate(() => { const own = String(Engine.activeSpriteIndex || 0); const mine = [...document.querySelectorAll('#workspaceCanvas > .block-stack')].filter(s => s.dataset.owner === own && s.offsetParent);
+    const b = mine.map(s => s.querySelector(':scope > .scratch-block')).find(x => x); b.id = 'D_src'; b.scrollIntoView({ block: 'center' });
+    const tiles = [...document.querySelectorAll('#spritesGrid > *')]; const ti = tiles.findIndex((t, i) => String(i) !== own && Engine.sprites[i] && !Engine.sprites[i].isClone); const tr = tiles[ti].getBoundingClientRect();
+    const count = i => [...document.querySelectorAll('#workspaceCanvas > .block-stack')].filter(s => s.dataset.owner === String(i)).length;
+    return { own, ti, tile: { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 }, mineN: count(own), otherN: count(ti) }; });
+  await p.waitForTimeout(300); await rclick('#D_src'); await dup();
+  await p.mouse.move(pre.tile.x, pre.tile.y, { steps: 12 }); await p.waitForTimeout(250); await p.mouse.click(pre.tile.x, pre.tile.y); await p.waitForTimeout(800);
+  const post = await p.evaluate(pre => { const count = i => [...document.querySelectorAll('#workspaceCanvas > .block-stack')].filter(s => s.dataset.owner === String(i)).length; return { mineN: count(pre.own), otherN: count(pre.ti), dragging: !!document.querySelector('[data-dragging="true"]') }; }, pre);
+  ok('a duplicate clicked onto another sprite: copied there, nothing extra here', post.otherN === pre.otherN + 1 && post.mineN === pre.mineN && !post.dragging, JSON.stringify({ pre, post }));
   ok('no page errors', !errs.length, errs.join(' || '));
   console.log(res.join('\n')); console.log(res.filter(x => x.startsWith('PASS')).length + '/' + res.length + ' passed'); await b.close();
 })();

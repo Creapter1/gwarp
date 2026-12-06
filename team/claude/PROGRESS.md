@@ -454,3 +454,26 @@ costume -> tile, tile animations, zombie spawning, object layers.
   variables (palette right-click), rename broadcasts, Ctrl+wheel zoom at the pointer, find bar, go to definition.
 - Tests: t_dup 10/10, t_bump 6/6 (new); t_ghost 12, t_cwrap 4, t_grabone 11, t_scratchparity 8, t_snap 7, t_grab OK,
   t_par 0/53, t_par2 0/28.
+
+## 6 Dec 18:40 (US Eastern) - MISSION part 3: block switching, comments on blocks, Shift+click definition
+- Right-click a block -> switch it to a related block (TurboWarp "block switching"): turn right/left, set/change x/y,
+  x/y position/direction, camera blocks, say/think, size, show/hide, ghost, effects, costume/backdrop, sounds, volume,
+  broadcast/and wait, when flag/when clicked (Stage: when stage clicked), if/if-else (if only when "else" is empty),
+  mouse x/y, set/change variable, show/hide variable/list. Values, slot blocks and inner blocks stay. Undo works.
+  Off: window.GW_BLOCK_SWITCH = false.
+- Right-click a block -> Add Comment (Scratch): the note sits right of the script at that block, joined by a dashed
+  line, and follows the block (also during a drag). Drag the note = new place next to the block. Delete Comment in the
+  same menu. Block deleted -> the note stays (unlinked). Copies (Duplicate / Alt+drag) never take the note.
+  Scratch projects: block comments come in joined to their block, and .sb3 saves them as block comments again
+  (the block names its comment, as Scratch needs). A folded note shows its first words on its bar (Scratch).
+- Shift+click a My Block = go to its definition (TurboWarp), no drag, no run.
+- A Duplicate carried onto another sprite's tile copies it to that sprite (nothing extra stays here).
+- Tests: t_switch 9/9, t_bcomment 11/11 (new; bcm.sb3 = mini.sb3 + a block comment), t_dup 11/11.
+- Fixes found by the full suites (18:55-19:40): (1) suite B on the owner's game failed - notes from his Scratch project
+  were measured too late (after a block had moved) and pulled away; now a note from a project is measured only at a
+  mouse press, before anything moves. (2) lines were part of the page text (bigger undo steps): they now live in
+  their own layer (#gwNoteLines) and a note's distance to its block is kept in memory - KB/step back to 4.7.
+  (3) t_save on the owner's game: Save/Open dropped the note's link (the stack's own attributes are not saved): the
+  link now lives on the note box itself (inside the stack). (4) Delete Block / Delete key / drop on the palette delete
+  the block's note too (Scratch); Undo brings both back; switching a block keeps its note. (5) after a Duplicate was
+  put down, the next right-click within 1.5 s could be swallowed: now only the rest of that same press is swallowed.

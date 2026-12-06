@@ -17,7 +17,10 @@ Goal: the code area feels like Scratch in the small details ("same, but differen
   spot hold (no flicker). t_ghost 12/12, all drag tests pass. Save point 14.
 - 17:45 Duplicate like Scratch (from the block down, sticks to the mouse), Alt+drag copy, bump, Delete N Blocks.
   t_dup 10/10, t_bump 6/6. Save point 15.
-- Later list: block comments (attach to a block; needs ids in the book + sb3), block switching (TurboWarp), Shift+click
-  My Block = go to definition.
-- Next (check 3): find more hidden details - reporter-into-slot highlight + popped-out reporter, bump scripts apart,
-  drag a script onto a sprite to copy it, click a reporter to see its value, right-click menus (compare items).
+- 18:40 block switching, comments on blocks (follow, sb3 in/out), Shift+click = definition, folded note title.
+  t_switch 9/9, t_bcomment 11/11, t_dup 11/11.
+- Checked, already in G-Warp: reporter slot highlight + popped-out reporter, script dropped on a sprite = copy, click a
+  reporter = value, rename/delete variables + broadcasts, number fields refuse letters, Ctrl+wheel zoom at the pointer,
+  find bar, go to definition, workspace menu (Undo/Redo/Clean up/Add Comment/Delete N Blocks + search).
+- Check 3 written list: ghost+gap, mouth wrap, spot hold, Duplicate carry, Alt copy, bump, Delete N Blocks, block
+  switching, block comments, Shift+click definition, folded note title. Each has a test.

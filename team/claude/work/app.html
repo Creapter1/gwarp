@@ -4072,6 +4072,7 @@ IMPORTANT:
                         draggedStack.className = 'block-stack';
                         draggedStack.dataset.owner = parentStack.dataset.owner || String(Engine.activeSpriteIndex || 0);
                         (gwOne ? [block] : sibs.slice(Math.max(0, idx))).forEach(b => draggedStack.appendChild(window.GW_CLONE_STACK ? window.GW_CLONE_STACK(b) : b.cloneNode(true)));
+                        draggedStack.querySelectorAll('[data-gw-cid]').forEach(x => x.removeAttribute('data-gw-cid'));
                         workspaceCanvas.appendChild(draggedStack); gwPlace(draggedStack);
                         try { window.GW8?.decorate?.(); } catch (_) {}
                     } else if (parentCBody) {
@@ -4147,6 +4148,10 @@ IMPORTANT:
             const finishDrag = (e) => {
                 if (!draggedStack || (dragPointerId !== null && e.pointerId !== dragPointerId)) return;
                 const stack = draggedStack;
+                if (stack.dataset.gwToSprite) { // a duplicate carried onto another sprite: that sprite got its copy; this one goes away
+                    stack.remove(); window.GW_DRAG_AT = 0; gwSnapCache = null; gwSnapLast = null; dragStart = null; gwGhostClear(); activeSnap = null; renderSnapPreview(null);
+                    if (trashZoneOverlay) trashZoneOverlay.style.opacity = '0'; draggedStack = null; dragPointerId = null; return;
+                }
                 window.GW_DRAG_AT = 0; gwSnapCache = null; gwSnapLast = null;
                 dragStart = null; gwGhostClear(); // put the gap back before the blocks really move
                 const paletteRect = paletteContainer.getBoundingClientRect();
@@ -4159,6 +4164,7 @@ IMPORTANT:
                     const body = k[0].querySelector(':scope > .block-c-body'); return body && !body.querySelector('.scratch-block') ? { c: k[0], body } : null; })();
                 const gwWrapRest = () => { let n = gwWrap.c.nextElementSibling; while (n) { const nx = n.nextElementSibling; if (n.classList.contains('scratch-block') && !n.classList.contains('gw-hat-block')) gwWrap.body.appendChild(n); n = nx; } };
                 if (isOverPalette) {
+                    try { window.GW_BLOCK_COMMENTS?.dropFor?.(stack); } catch (_) {}
                     stack.remove();
                     playAudioSynth(200, 'sawtooth', 0.2);
                 } else if (candidate?.kind === 'insert') {
@@ -4219,6 +4225,7 @@ IMPORTANT:
                 ctxTargetBlock = block;
                 ctxTargetStack = block.closest('.block-stack');
                 gwCtxPt = { x: e.clientX, y: e.clientY };
+                gwSwitchMenu(block);
                 { const del = document.getElementById('ctxDeleteBlock'), n = 1 + block.querySelectorAll('.scratch-block, .gw7-chip:not(.scratch-block)').length, t = del && [...del.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()); if (t) t.textContent = ' ' + (n === 1 ? 'Delete Block' : `Delete ${n} Blocks`); } // like Scratch: counts what goes with it
                 { const d = document.getElementById('ctxDuplicate'); if (d) d.style.display = block.dataset.type === 'define_custom' ? 'none' : ''; } // 9 Nov (Claude, owner): a definition can't be duplicated (like Scratch)
 
@@ -4240,6 +4247,7 @@ IMPORTANT:
                 const cont = ctxTargetBlock.parentElement, sibs = [...cont.children].filter(x => x.classList?.contains('scratch-block')), from = sibs.slice(Math.max(0, sibs.indexOf(ctxTargetBlock)));
                 const ns = document.createElement('div'); ns.className = 'block-stack'; ns.dataset.owner = ctxTargetStack.dataset.owner || String(Engine.activeSpriteIndex || 0);
                 from.forEach(b => ns.appendChild(window.GW_CLONE_STACK ? window.GW_CLONE_STACK(b) : b.cloneNode(true))); // v15.35.0: keeps menu values
+                ns.querySelectorAll('[data-gw-cid]').forEach(x => x.removeAttribute('data-gw-cid')); // its comment stays with the original
                 const r = ctxTargetBlock.getBoundingClientRect(), wr = workspaceCanvas.getBoundingClientRect(), z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1, touch = gwPtr.type !== 'mouse';
                 ns.style.left = ((r.left - wr.left) / z + workspaceCanvas.scrollLeft + (touch ? 40 : 0)) + 'px'; ns.style.top = ((r.top - wr.top) / z + workspaceCanvas.scrollTop + (touch ? 40 : 0)) + 'px';
                 workspaceCanvas.appendChild(ns); playAudioSynth(700, 'sine', 0.1);
@@ -4257,19 +4265,77 @@ IMPORTANT:
             // the copy in the hand: the next press puts it down (and is not a click on the script, so it does not run it)
             let gwCarry = false, gwEat = null;
             window.addEventListener('pointerdown', e => {
-                if (!gwCarry) { gwPtr = { id: e.pointerId, type: e.pointerType || 'mouse' }; return; }
+                if (!gwCarry) { gwEat = null; gwPtr = { id: e.pointerId, type: e.pointerType || 'mouse' }; return; } // a new press: nothing left to swallow
                 gwCarry = false; if (!draggedStack || !gwFinishDrag) return;
+                if (e.target.closest?.('#spritesGrid')) { draggedStack.dataset.gwToSprite = '1'; e.stopImmediatePropagation(); e.preventDefault(); return; } // on a sprite: the sprite list copies it there when the button comes up, and this copy goes away
                 e.stopImmediatePropagation(); e.preventDefault();
-                gwFinishDrag({ clientX: e.clientX, clientY: e.clientY, pointerId: dragPointerId }); gwEat = { t: performance.now(), b: e.button };
+                gwFinishDrag({ clientX: e.clientX, clientY: e.clientY, pointerId: dragPointerId }); gwEat = { t: performance.now(), b: e.button, id: e.pointerId, up: 0 };
             }, true);
+            // only the rest of THAT press is swallowed: its button-up, then its click (left) or its menu (right)
             ['pointerup', 'click', 'contextmenu'].forEach(type => window.addEventListener(type, e => {
-                if (!gwEat) return; if (performance.now() - gwEat.t > 1500) { gwEat = null; return; }
+                const E2 = gwEat, now = performance.now(); if (!E2) return;
+                if (type === 'pointerup') { if (E2.up || e.pointerId !== E2.id) return; E2.up = now; if (E2.b !== 0 && E2.b !== 2) gwEat = null; }
+                else if (type === 'click') { if (E2.b !== 0 || !E2.up || now - E2.up > 150) { gwEat = null; return; } gwEat = null; }
+                else { if (E2.b !== 2 || now - E2.t > 1500) { gwEat = null; return; } gwEat = null; }
                 e.stopImmediatePropagation(); if (type !== 'pointerup') e.preventDefault();
-                if (type === 'click' || type === 'contextmenu' || (gwEat.b !== 0 && gwEat.b !== 2)) gwEat = null;
             }, true));
+
+            /* 6 Dec (Claude, TurboWarp's "block switching"): right-click a block to switch it to a related one - turn ↻ / ↺, set / change
+               x / y, show / hide, say / think, if / if-else, broadcast / and wait, set / change a variable... What you typed, the blocks
+               in its slots and the blocks inside it stay; the menu shows each choice with your values. Off: window.GW_BLOCK_SWITCH = false */
+            const GW_SWITCH = [['turn_cw', 'turn_ccw'], ['change_x', 'set_x', 'change_y', 'set_y'], ['x_position', 'y_position', 'direction'],
+                ['cam_turn_cw', 'cam_turn_ccw'], ['cam_change_x', 'cam_set_x', 'cam_change_y', 'cam_set_y'], ['cam_change_zoom', 'cam_set_zoom'], ['cam_x', 'cam_y', 'cam_dir', 'cam_zoom'],
+                ['say', 'think_secs'], ['say_only', 'think'], ['change_size', 'set_size'], ['show', 'hide'], ['change_ghost', 'set_ghost'], ['set_effect', 'change_effect'],
+                ['next_costume', 'next_backdrop'], ['costume_number', 'costume_name'], ['backdrop_number', 'backdrop_name'], ['set_backdrop', 'set_backdrop_wait'],
+                ['play_sound', 'start_sound'], ['snd_set_effect', 'snd_change_effect'], ['change_volume', 'set_volume'], ['broadcast', 'broadcast_wait'],
+                ['when_flag', 'when_clicked', 'when_stage_clicked'], ['if', 'if_else'], ['mouse_x', 'mouse_y'], ['set_var', 'change_var'], ['show_var', 'hide_var'], ['list_show', 'list_hide']];
+            const gwTpl = t => document.querySelector('#paletteContainer .scratch-block[data-type="' + t + '"]');
+            const gwOwn = (b, sel) => [...b.querySelectorAll(sel)].filter(i => i.closest('.scratch-block') === b && ((!i.closest('.block-c-body') && !i.closest('.block-c-else') && !i.closest('.gw-input-slot')) || i.dataset.slotProxy === '1'));
+            const gwSlots = b => [...b.querySelectorAll('.gw-input-slot')].filter(x => x.closest('.scratch-block') === b && !x.closest('.block-c-body') && !x.closest('.block-c-else') && !x.parentElement.closest('.gw-input-slot'));
+            const gwTxt = el => { let t = ''; for (const n of el.childNodes) { if (n.nodeType === 3) t += n.textContent; else if (n.nodeType === 1 && !n.matches('.block-c-body, .block-c-else')) {
+                if (n.matches('input')) t += ' ' + n.value + ' '; else if (n.matches('select')) t += ' ' + (n.selectedOptions[0]?.textContent || n.value || '') + ' ';
+                else if (n.matches('i')) t += /rotate-right/.test(n.className) ? ' ↻ ' : /rotate-left/.test(n.className) ? ' ↺ ' : /fa-flag/.test(n.className) ? ' ⚑ ' : '';
+                else if (n.matches('.gw-input-slot') && !n.querySelector('input')) t += n.dataset.slotKind === 'boolean' ? ' ⟨ ⟩ ' : ' ( ) '; else t += gwTxt(n); } } return t; };
+            function gwSwitchBuild(old, type) { // the new block, with the old one's values (not in the page yet)
+                const tpl = gwTpl(type); if (!tpl) return null;
+                const neu = tpl.cloneNode(true); neu.classList.remove('gw29-hide'); neu.style.display = ''; neu.removeAttribute('id');
+                neu.querySelectorAll('.block-c-body, .block-c-else').forEach(c => { if (c.classList.contains('block-c-else')) [...c.children].filter(x => x.classList.contains('scratch-block')).forEach(x => x.remove()); else c.innerHTML = ''; });
+                const oi = gwOwn(old, '.block-input'), ni = gwOwn(neu, '.block-input');
+                ni.forEach((inp, k) => { if (!oi[k]) return; const v = oi[k].value; inp.value = v; inp.setAttribute('value', v); const ph = inp.closest('.gw-input-slot')?.querySelector('.gw-slot-placeholder'); if (ph) ph.textContent = v; });
+                const os = gwOwn(old, '.block-select'), nsl = gwOwn(neu, '.block-select');
+                nsl.forEach((sel, k) => { if (!os[k]) return; const v = os[k].value; if (![...sel.options].some(o => o.value === v)) sel.add(new Option(os[k].selectedOptions[0]?.textContent || v, v)); sel.value = v; });
+                return neu;
+            }
+            function gwSwitchBlock(old, type) {
+                const neu = gwSwitchBuild(old, type); if (!neu || !old.isConnected) return;
+                const nodes = gwSlots(old).map(sl => { try { const n = window.GW9?.slotNode?.(sl); return n && n.type && n.type !== 'literal' ? JSON.parse(JSON.stringify(n)) : null; } catch (_) { return null; } });
+                const ob = old.querySelector(':scope > .block-c-body'), nb = neu.querySelector(':scope > .block-c-body'), oe = old.querySelector(':scope > .block-c-else'), ne = neu.querySelector(':scope > .block-c-else');
+                if (ob && nb) [...ob.children].filter(x => x.classList.contains('scratch-block')).forEach(x => nb.appendChild(x));
+                if (oe && ne) [...oe.children].filter(x => x.classList.contains('scratch-block')).forEach(x => ne.appendChild(x));
+                if (old.dataset.breakpoint) neu.dataset.breakpoint = old.dataset.breakpoint;
+                if (old.dataset.gwCid) neu.dataset.gwCid = old.dataset.gwCid; // its comment stays on it
+                old.replaceWith(neu);
+                const ns = gwSlots(neu); nodes.forEach((n, k) => { if (n && ns[k]) { try { window.GW9.setSlotNode(ns[k], n); } catch (_) {} } });
+                try { window.GW8?.decorate?.(); window.GW?.refreshBlockMenus?.(); } catch (_) {}
+                playAudioSynth(620, 'sine', 0.06);
+                try { window.GW8?.pushHistory?.('switch block'); } catch (_) {}
+            }
+            function gwSwitchMenu(block) {
+                menu.querySelectorAll('.gw-switch').forEach(x => x.remove());
+                if (window.GW_BLOCK_SWITCH === false) return;
+                const g = GW_SWITCH.find(x => x.includes(block.dataset.type)); if (!g) return;
+                const elseFull = !!block.querySelector(':scope > .block-c-else > .scratch-block');
+                const stage = !!Engine.sprites?.[+(block.closest('.block-stack')?.dataset.owner ?? -1)]?.stageProxy; // the Stage has "when stage clicked", a sprite "when this sprite clicked"
+                const opts = g.filter(t => t !== block.dataset.type && gwTpl(t) && !(t === 'if' && elseFull) && !(t === (stage ? 'when_clicked' : 'when_stage_clicked'))); if (!opts.length) return;
+                menu.appendChild(Object.assign(document.createElement('hr'), { className: 'gw-switch' }));
+                opts.forEach(t => { const prev = gwSwitchBuild(block, t), b = document.createElement('button'); b.type = 'button'; b.className = 'gw-switch'; b.dataset.switchTo = t;
+                    b.innerHTML = '<i class="fa-solid fa-shuffle text-sky-300"></i>'; b.append(' ' + (prev ? gwTxt(prev).replace(/\s+/g, ' ').trim() : t)); b.title = 'Switch to this block';
+                    b.addEventListener('click', () => { menu.style.display = 'none'; if (ctxTargetBlock) gwSwitchBlock(ctxTargetBlock, t); }); menu.appendChild(b); });
+            }
 
             safeOnClick('ctxDeleteBlock', () => {
                 if (!ctxTargetBlock) return;
+                try { window.GW_BLOCK_COMMENTS?.dropFor?.(ctxTargetBlock); } catch (_) {}
                 const parent = ctxTargetBlock.parentElement;
                 ctxTargetBlock.remove();
                 if (parent && parent.classList.contains('block-stack') && parent.children.length === 0) {
@@ -4280,6 +4346,7 @@ IMPORTANT:
 
             safeOnClick('ctxDeleteStack', () => {
                 if (!ctxTargetStack) return;
+                try { window.GW_BLOCK_COMMENTS?.dropFor?.(ctxTargetStack); } catch (_) {}
                 ctxTargetStack.remove();
                 playAudioSynth(250, 'sawtooth', 0.2);
             });
@@ -13700,7 +13767,7 @@ nodes.push(el);cur=b.next;}return nodes;};
         guard.add(id);
         const r = convert(id);
         if (r.el) {
-          out.push(r.el);
+          out.push(r.el); r.el.__gwSid = id; // 6 Dec: a Scratch comment on this block can find it
           const body = r.el.querySelector(':scope > .block-c-body:not(.block-c-else)'), body2 = r.el.querySelector(':scope > .block-c-else');
           if (r.bodyIsNext) { chain(B[id].next, guard).forEach(x => body?.appendChild(x)); return out; }
           if (r.sub && body) chain(r.sub, guard).forEach(x => body.appendChild(x));
@@ -13803,6 +13870,8 @@ nodes.push(el);cur=b.next;}return nodes;};
           st.innerHTML = '<div class="gw38-comment"><div class="gw38-bar"><button type="button" class="gw38-fold" title="Fold / unfold">▾</button><span>Comment</span><button type="button" class="gw38-x" title="Delete comment" aria-label="Delete comment">×</button></div><textarea spellcheck="false" placeholder="Say what this script does…"></textarea></div>';
           const c = st.firstElementChild; c.querySelector('textarea').textContent = cm.text; if (cm.minimized) c.dataset.folded = '1';
           if (Number(cm.width) > 60) c.style.width = Math.round(Number(cm.width)) + 'px';
+          if (cm.blockId) { const el = [...ws.querySelectorAll(':scope > .block-stack')].filter(q => q.dataset.owner === String(idx)).flatMap(q => [...q.querySelectorAll('.scratch-block')]).find(x => x.__gwSid === cm.blockId); // 6 Dec: a note on a block follows that block
+            if (el) { const cid = 'c' + String(cm.blockId).replace(/[^\w-]/g, '').slice(0, 24) + '_' + idx; el.dataset.gwCid = cid; c.dataset.gwFor = cid; } }
           ws.appendChild(st);
         });
       });
@@ -13898,6 +13967,8 @@ nodes.push(el);cur=b.next;}return nodes;};
           st.innerHTML = '<div class="gw38-comment"><div class="gw38-bar"><button type="button" class="gw38-fold" title="Fold / unfold">▾</button><span>Comment</span><button type="button" class="gw38-x" title="Delete comment" aria-label="Delete comment">×</button></div><textarea spellcheck="false" placeholder="Say what this script does…"></textarea></div>';
           const c = st.firstElementChild; c.querySelector('textarea').textContent = cm.text; if (cm.minimized) c.dataset.folded = '1';
           if (Number(cm.width) > 60) c.style.width = Math.round(Number(cm.width)) + 'px';
+          if (cm.blockId) { const el = [...ws.querySelectorAll(':scope > .block-stack')].filter(q => q.dataset.owner === String(idx)).flatMap(q => [...q.querySelectorAll('.scratch-block')]).find(x => x.__gwSid === cm.blockId); // 6 Dec: a note on a block follows that block
+            if (el) { const cid = 'c' + String(cm.blockId).replace(/[^\w-]/g, '').slice(0, 24) + '_' + idx; el.dataset.gwCid = cid; c.dataset.gwFor = cid; } }
           ws.appendChild(st);
         });
       };
@@ -15000,6 +15071,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if (window.GW_V1571 && (b.classList.contains('gw-reporter-block') || b.classList.contains('gw-boolean-block')) && !b.querySelector(':scope > .block-c-body')) { const node = window.GW_V1571.nodeFromBlock(b); k = node ? reporter(node, prev || parent) : null; }
         else k = command(b, prev || parent);
         if (!k) continue;
+        b.__gwExpId = k; // 6 Dec: a comment on this block is saved as a Scratch block comment
         if (prev) { B[prev].next = k; B[k].parent = prev; } else first = k;
         B[k].topLevel = false; prev = k;
       }
@@ -15037,7 +15109,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       return orig;
     };
     // v15.50.9 (Claude): G-Warp comments are saved as Scratch workspace comments (they were left out before)
-    const commentsFor = s => { const out = {}; stacksOf(s).forEach(st => { const c = st.querySelector(':scope > .gw38-comment'); if (!c) return; const ta = c.querySelector('textarea'); const text = String(ta?.value ?? ta?.textContent ?? ''); out['gwc' + md5(new TextEncoder().encode(s.name + '|' + st.style.left + '|' + st.style.top + '|' + text)).slice(0, 12)] = { blockId: null, x: Math.round(parseFloat(st.style.left) || 0), y: Math.round(parseFloat(st.style.top) || 0), width: Math.round(c.offsetWidth || parseFloat(c.style.width) || 200), height: Math.round(c.offsetHeight || 200), minimized: c.classList.contains('gw38-folded') || c.dataset.folded === '1', text }; }); return out; };
+    const commentsFor = (s, blocks) => { const out = {}; stacksOf(s).forEach(st => { const c = st.querySelector(':scope > .gw38-comment'); if (!c) return; const ta = c.querySelector('textarea'); const text = String(ta?.value ?? ta?.textContent ?? ''); out['gwc' + md5(new TextEncoder().encode(s.name + '|' + st.style.left + '|' + st.style.top + '|' + text)).slice(0, 12)] = { blockId: (f => f ? ([...document.querySelectorAll('#workspaceCanvas [data-gw-cid="' + CSS.escape(f) + '"]')].find(x => (x.closest('.block-stack')?.dataset.owner || '') === (st.dataset.owner || ''))?.__gwExpId || null) : null)(c.dataset.gwFor), x: Math.round(parseFloat(st.style.left) || 0), y: Math.round(parseFloat(st.style.top) || 0), width: Math.round(c.offsetWidth || parseFloat(c.style.width) || 200), height: Math.round(c.offsetHeight || 200), minimized: c.classList.contains('gw38-folded') || c.dataset.folded === '1', text }; }); if (blocks) for (const [k, cm] of Object.entries(out)) { if (cm.blockId && blocks[cm.blockId]) blocks[cm.blockId].comment = k; else cm.blockId = null; } return out; };
     const targets = [];
     const bds = (E.backdrops || []).map(bd => { if (bd.image) { const im = new Image(); im.src = bd.image; } const cv = document.createElement('canvas'); cv.width = 480; cv.height = 360; const g = cv.getContext('2d'); g.fillStyle = bd.color || '#ffffff'; g.fillRect(0, 0, 480, 360); return { bd, cv }; });
     for (const x of bds) { if (x.bd.image) { const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = x.bd.image; }); if (im) { const g = x.cv.getContext('2d'); if (x.bd.rc) g.drawImage(im, 240 - x.bd.rc.x, 180 - x.bd.rc.y, im.naturalWidth / (x.bd.res || 1), im.naturalHeight / (x.bd.res || 1)); else g.drawImage(im, 0, 0, 480, 360); } } }
@@ -15048,10 +15120,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const variables = {}; Object.entries(GV).forEach(([nm, v]) => { variables[ctx.varIds[nm] || (ctx.varIds[nm] = 'var' + md5(new TextEncoder().encode(nm)).slice(0, 12))] = /^☁ \S/.test(nm) ? [nm, v, true] : [nm, v]; }); // v15.15.0: [name, value, true] = cloud
     const lists = {}; Object.entries(GL).forEach(([nm, v]) => { lists[ctx.listIds[nm] || (ctx.listIds[nm] = 'list' + md5(new TextEncoder().encode(nm)).slice(0, 12))] = [nm, Array.isArray(v) ? v.slice() : []]; });
     const broadcasts = {}; Object.entries(ctx.bcIds).forEach(([nm, k]) => { broadcasts[k] = nm; });
-    targets.push({ isStage: true, name: 'Stage', variables, lists, broadcasts, blocks: stageBlocks, comments: stageProxy ? commentsFor(stageProxy) : {}, currentCostume: Math.max(0, E.activeBackdrop || 0), costumes: bds.map(({ bd, cv }) => (bd.svg && bd.image === bd.svgImage) ? { name: bd.name, bitmapResolution: 1, dataFormat: 'svg', ...asset(new TextEncoder().encode(bd.svg), 'svg', bd.svg), rotationCenterX: (bd.svgRc?.x ?? 240) + window.GW_SVG_ORIGIN(bd.svg)[0], rotationCenterY: (bd.svgRc?.y ?? 180) + window.GW_SVG_ORIGIN(bd.svg)[1] } : ({ name: bd.name, bitmapResolution: 1, dataFormat: 'png', ...asset(canvasPng(cv), 'png'), rotationCenterX: 240, rotationCenterY: 180 })), /* v15.50.8: an unchanged SVG backdrop is saved as the same SVG */ sounds: (stageProxy?.sounds || []).map(sound).filter(Boolean), volume: 100, layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'on', textToSpeechLanguage: null });
+    targets.push({ isStage: true, name: 'Stage', variables, lists, broadcasts, blocks: stageBlocks, comments: stageProxy ? commentsFor(stageProxy, stageBlocks) : {}, currentCostume: Math.max(0, E.activeBackdrop || 0), costumes: bds.map(({ bd, cv }) => (bd.svg && bd.image === bd.svgImage) ? { name: bd.name, bitmapResolution: 1, dataFormat: 'svg', ...asset(new TextEncoder().encode(bd.svg), 'svg', bd.svg), rotationCenterX: (bd.svgRc?.x ?? 240) + window.GW_SVG_ORIGIN(bd.svg)[0], rotationCenterY: (bd.svgRc?.y ?? 180) + window.GW_SVG_ORIGIN(bd.svg)[1] } : ({ name: bd.name, bitmapResolution: 1, dataFormat: 'png', ...asset(canvasPng(cv), 'png'), rotationCenterX: 240, rotationCenterY: 180 })), /* v15.50.8: an unchanged SVG backdrop is saved as the same SVG */ sounds: (stageProxy?.sounds || []).map(sound).filter(Boolean), volume: 100, layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'on', textToSpeechLanguage: null });
     const order = window.GW?.drawOrder ? window.GW.drawOrder().filter(s => sprites.includes(s)) : sprites;
     spriteTargets.forEach(({ s, blocks }) => {
-      targets.push({ isStage: false, name: s.name, variables: Object.fromEntries(Object.entries(s.localVars || {}).map(([nm, v]) => [vid(nm), [nm, v]])), lists: Object.fromEntries(Object.entries(s.localLists || {}).map(([nm, v]) => [lid(nm), [nm, Array.isArray(v) ? v.slice() : []]])), broadcasts: {}, blocks, comments: commentsFor(s), currentCostume: s.activeCostume || 0, costumes: (s.costumes || []).map(costume), sounds: (s.sounds || []).map(sound).filter(Boolean), volume: s.volume ?? 100, layerOrder: order.indexOf(s) + 1, visible: s.visible !== false, x: Math.round(s.x * 1000) / 1000, y: Math.round(s.y * 1000) / 1000, size: s.size ?? 100, direction: s.direction ?? 90, draggable: !!s.draggable, rotationStyle: s.rotationStyle || 'all around' });
+      targets.push({ isStage: false, name: s.name, variables: Object.fromEntries(Object.entries(s.localVars || {}).map(([nm, v]) => [vid(nm), [nm, v]])), lists: Object.fromEntries(Object.entries(s.localLists || {}).map(([nm, v]) => [lid(nm), [nm, Array.isArray(v) ? v.slice() : []]])), broadcasts: {}, blocks, comments: commentsFor(s, blocks), currentCostume: s.activeCostume || 0, costumes: (s.costumes || []).map(costume), sounds: (s.sounds || []).map(sound).filter(Boolean), volume: s.volume ?? 100, layerOrder: order.indexOf(s) + 1, visible: s.visible !== false, x: Math.round(s.x * 1000) / 1000, y: Math.round(s.y * 1000) / 1000, size: s.size ?? 100, direction: s.direction ?? 90, draggable: !!s.draggable, rotationStyle: s.rotationStyle || 'all around' });
     });
     const monitors = Object.keys(GV).filter(nm => E.variableVisible?.[nm]).map(nm => ({ id: ctx.varIds[nm], mode: 'default', opcode: 'data_variable', params: { VARIABLE: nm }, spriteName: null, value: E.variables[nm], width: 0, height: 0, x: 5, y: 5, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true }));
     // v15.10.0: list the extensions the project uses (and where TurboWarp can load them from)
@@ -21984,7 +22056,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     { id: 'gamepad', name: 'Gamepad', text: 'Play with a game controller: left stick and d-pad = arrow keys, right stick = W A S D, A = space, B = X, X = Z, Y = C, Start = Enter.', def: false },
     { id: 'find', name: 'Find in scripts', text: 'Press Ctrl+F in the code area to find blocks by their words; Enter jumps to the next one.', def: true },
     // v15.70.6 (Claude): three more TurboWarp-style helpers
-    { id: 'gotodef', name: 'Go to definition', text: 'Right-click a My Block inside a script and pick “Go to definition” (or click it with the mouse wheel) to jump to the place where it is made.', def: true },
+    { id: 'gotodef', name: 'Go to definition', text: 'Right-click a My Block inside a script and pick “Go to definition” (or Shift+click it, or click it with the mouse wheel) to jump to the place where it is made.', def: true },
     { id: 'mousepos', name: 'Mouse position', text: 'Shows the x and y of the mouse pointer in the corner of the stage while the pointer is over it.', def: false },
     { id: 'varman', name: 'Variable manager', text: 'Adds a “Variables” button to the code area. It opens a list of every variable and list with its value right now. Search by name; type in a box to change a value.', def: false }
   ];
@@ -22092,6 +22164,12 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   const midCall = e => (e.button === 1 && on('gotodef')) ? e.target.closest?.('#workspaceCanvas .scratch-block[data-type="call_custom"]') : null;
   document.addEventListener('mousedown', e => { if (midCall(e)) e.preventDefault(); }, true); // no auto-scroll cursor
   document.addEventListener('auxclick', e => { const b = midCall(e); if (b) { e.preventDefault(); goToDef(b); } }, true);
+  // 6 Dec (Claude): Shift+click a My Block = go to its definition too (TurboWarp's other shortcut); it does not drag or run the script
+  window.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || !on('gotodef')) return;
+    const b = e.target.closest?.('#workspaceCanvas .scratch-block[data-type="call_custom"]'); if (!b || e.target.closest('input,select,textarea,.gw-input-slot')) return;
+    e.stopImmediatePropagation(); e.preventDefault(); goToDef(b);
+  }, true);
 
   /* ---------- 6. mouse position on the stage (v15.70.6) ---------- */
   let overStage = false;
@@ -24686,8 +24764,11 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     ta.addEventListener('change', () => { try { window.GW8?.scheduleHistory?.('edit comment'); } catch {} });
     ta.addEventListener('pointerdown', e => e.stopPropagation()); ta.addEventListener('keydown', e => e.stopPropagation());
     c.querySelector('.gw38-x').onclick = e => { e.stopPropagation(); st.remove(); try { window.GW8?.pushHistory?.('delete comment'); } catch {} };
-    c.querySelector('.gw38-fold').onclick = e => { e.stopPropagation(); c.classList.toggle('gw38-folded'); c.dataset.folded = c.classList.contains('gw38-folded') ? '1' : ''; };
+    // 6 Dec (Claude, like Scratch): a folded note shows the start of its text on its bar
+    const title = () => { const sp = bar.querySelector('span'); if (!sp) return; const first = String(ta.value || '').split('\n')[0].trim(); sp.textContent = c.classList.contains('gw38-folded') && first ? (first.length > 24 ? first.slice(0, 23) + '…' : first) : 'Comment'; };
+    c.querySelector('.gw38-fold').onclick = e => { e.stopPropagation(); c.classList.toggle('gw38-folded'); c.dataset.folded = c.classList.contains('gw38-folded') ? '1' : ''; title(); };
     if (c.dataset.folded === '1') c.classList.add('gw38-folded');
+    title();
     bar.addEventListener('pointerdown', e => {
       if (e.button !== 0 || e.target.closest('button')) return; e.preventDefault(); e.stopPropagation();
       const z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1, x0 = e.clientX, y0 = e.clientY, l0 = parseFloat(st.style.left) || 0, t0 = parseFloat(st.style.top) || 0;
@@ -24714,6 +24795,81 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     window.GW_COMMENTS = { add };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start()); else start();
+})();
+</script>
+<style id="gw-block-comment-css">
+#gwNoteLines{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none;z-index:3}
+#gwNoteLines .gwbc-line{position:absolute;height:0;border-top:2px dashed #a78bfa;transform-origin:0 0}
+body.gw44-scratch-look #gwNoteLines .gwbc-line{border-top-color:#eab308}
+</style>
+<script id="gw-block-comments">
+/* 6 Dec (Claude, like Scratch): right-click a block -> "Add Comment" puts a note beside it, joined by a line, and the note
+   follows the block when the block or its script moves (also while you drag). Drag the note to place it somewhere else
+   next to the block. "Delete Comment" in the same menu removes it. If the block is gone, the note simply stays.
+   Nothing here changes the code area's page text except the note's place: the lines live in their own layer and the
+   note's distance to its block is kept in memory (measured again at the next mouse press when it is not known). */
+(() => {
+  'use strict';
+  const by = id => document.getElementById(id), cv = () => by('workspaceCanvas');
+  const Z = () => (window.GW_WSZOOM ? window.GW_WSZOOM() : 1);
+  const pos = el => { const c = cv(), r = el.getBoundingClientRect(), c0 = c.getBoundingClientRect(), z = Z(); return { x: (r.left - c0.left) / z + c.scrollLeft, y: (r.top - c0.top) / z + c.scrollTop, w: r.width / z, h: r.height / z }; };
+  // the link lives on the note itself (inside its box), so Save and Open keep it
+  const forOf = st => st.firstElementChild?.dataset?.gwFor;
+  const notes = () => [...document.querySelectorAll('#workspaceCanvas > .gw38-stack > .gw38-comment[data-gw-for]')].map(c => c.parentElement);
+  const blockOf = st => { const f = forOf(st); return f ? [...document.querySelectorAll('#workspaceCanvas [data-gw-cid="' + CSS.escape(f) + '"]')].find(b => (b.closest('.block-stack')?.dataset.owner || '') === (st.dataset.owner || '')) : null; };
+  const noteOf = b => b?.dataset.gwCid ? notes().find(st => forOf(st) === b.dataset.gwCid && (st.dataset.owner || '') === (b.closest('.block-stack')?.dataset.owner || '')) : null;
+  const A = new WeakMap(), L = new Map(); // note -> its distance to its block; note -> its line
+  function layer() {
+    const host = by('workspace'), c = cv(); if (!host || !c) return null;
+    let y = by('gwNoteLines'); if (!y) { y = document.createElement('div'); y.id = 'gwNoteLines'; y.setAttribute('aria-hidden', 'true'); host.appendChild(y); }
+    y.style.transform = 'none'; y.style.left = '0px'; y.style.top = '0px'; const o = y.getBoundingClientRect(), r = c.getBoundingClientRect();
+    y.style.left = (r.left - o.left - c.scrollLeft * Z()) + 'px'; y.style.top = (r.top - o.top - c.scrollTop * Z()) + 'px'; y.style.transform = 'scale(' + Z() + ')'; return y;
+  }
+  const unline = st => { L.get(st)?.remove(); L.delete(st); };
+  function line(st, b, y) {
+    if (!y) return; let l = L.get(st); if (!l) { l = document.createElement('div'); l.className = 'gwbc-line'; L.set(st, l); } if (l.parentElement !== y) y.appendChild(l);
+    const p = pos(b), sx = parseFloat(st.style.left) || 0, sy = (parseFloat(st.style.top) || 0) + 12, ax = p.x + p.w - sx, ay = p.y + Math.min(14, p.h / 2) - sy;
+    l.style.left = sx + 'px'; l.style.top = sy + 'px'; l.style.width = Math.max(0, Math.hypot(ax, ay)) + 'px'; l.style.transform = 'rotate(' + Math.atan2(ay, ax) + 'rad)';
+  }
+  function follow(st, y) {
+    const b = blockOf(st); if (!b || b.offsetParent === null || st.offsetParent === null) { unline(st); return; } // block gone or not on screen: the note stays put
+    const a = A.get(st); if (!a) { unline(st); return; } // not measured yet (a note from a project): measured at the next mouse press
+    const p = pos(b), nx = p.x + a.dx, ny = Math.max(0, p.y + a.dy);
+    if (Math.abs((parseFloat(st.style.left) || 0) - nx) > 0.5) st.style.left = nx + 'px'; if (Math.abs((parseFloat(st.style.top) || 0) - ny) > 0.5) st.style.top = ny + 'px';
+    line(st, b, y);
+  }
+  const anchor = st => { const b = blockOf(st); if (!b || b.offsetParent === null) return; const p = pos(b); A.set(st, { dx: (parseFloat(st.style.left) || 0) - p.x, dy: (parseFloat(st.style.top) || 0) - p.y }); };
+  function followAll() { const y = layer(), live = new Set(notes()); for (const st of [...L.keys()]) if (!live.has(st) || !st.isConnected) unline(st); live.forEach(st => { try { follow(st, y); } catch (_) {} }); }
+  const dropFor = el => notes().forEach(st => { const b = blockOf(st); if (b && (b === el || el.contains(b))) { unline(st); st.remove(); } }); // the block is deleted: its note goes too (Scratch); Undo brings both back
+  window.GW_BLOCK_COMMENTS = { followAll, dropFor };
+  let hasAt = 0, has = false; const any = () => { const t = performance.now(); if (t - hasAt > 500) { hasAt = t; has = !!document.querySelector('#workspaceCanvas > .gw38-stack > .gw38-comment[data-gw-for]'); } return has; }; // cheap on every mouse move
+  function add(b) {
+    if (!window.GW_COMMENTS || !b) return;
+    const sr = b.closest('.block-stack').getBoundingClientRect(), br = b.getBoundingClientRect();
+    const st = window.GW_COMMENTS.add(sr.right + 32 * Z(), br.top); if (!st) return;
+    const cid = b.dataset.gwCid || ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); b.dataset.gwCid = cid;
+    st.firstElementChild.dataset.gwFor = cid; st.dataset.owner = b.closest('.block-stack')?.dataset.owner || st.dataset.owner; anchor(st); follow(st, layer()); has = true; hasAt = performance.now();
+  }
+  // the block menu: "Add Comment" / "Delete Comment"
+  let cmBlock = null;
+  document.addEventListener('contextmenu', e => {
+    const b = e.target.closest?.('#workspaceCanvas .scratch-block'); cmBlock = b; const menu = by('blockContextMenu'); if (!menu || !b) return;
+    let it = by('ctxAddComment');
+    if (!it) { it = document.createElement('button'); it.id = 'ctxAddComment'; it.type = 'button'; it.addEventListener('click', () => { menu.style.display = 'none'; const n = noteOf(cmBlock); if (n) { unline(n); n.remove(); try { window.GW8?.pushHistory?.('delete comment'); } catch (_) {} } else add(cmBlock); });
+      const dup = by('ctxDuplicate'); if (dup) dup.after(it); else menu.prepend(it); }
+    const has2 = !!noteOf(b); it.innerHTML = '<i class="fa-solid fa-comment" style="color:#fde047"></i> ' + (has2 ? 'Delete Comment' : 'Add Comment'); it.style.display = window.GW_COMMENTS ? '' : 'none';
+  }, true);
+  // follow while a script is dragged, after any drop / clean-up / bump / undo, on zoom and when the window changes size
+  let raf = 0;
+  window.addEventListener('pointermove', () => { if (raf || !any()) return; raf = requestAnimationFrame(() => { raf = 0; const d = document.querySelector('#workspaceCanvas > .block-stack[data-dragging="true"]'); if (!d) return; const y = layer(); notes().forEach(st => { const b = blockOf(st); if (b && d.contains(b)) follow(st, y); }); }); }, { passive: true });
+  let moving = null; // a note being dragged by its bar: it gets a new place next to its block
+  document.addEventListener('pointerdown', e => { const bar = e.target.closest?.('#workspaceCanvas > .gw38-stack > .gw38-comment[data-gw-for] .gw38-bar'); moving = bar ? bar.closest('.gw38-stack') : null;
+    if (any()) notes().forEach(st => { if (!A.has(st)) anchor(st); }); }, true); // before anything moves
+  window.addEventListener('pointerup', () => { const m = moving; moving = null; setTimeout(() => { if (m) anchor(m); if (any()) { followAll(); setTimeout(followAll, 300); } }, 30); }, true);
+  let wt = 0; window.addEventListener('wheel', () => { if (!any()) return; clearTimeout(wt); wt = setTimeout(followAll, 150); }, { passive: true });
+  addEventListener('resize', () => { if (any()) followAll(); });
+  let mt = 0; const watch = () => { const c = cv(); if (!c) return setTimeout(watch, 500); new MutationObserver(() => { if (!any()) { if (L.size) followAll(); return; } clearTimeout(mt); mt = setTimeout(followAll, 250); }).observe(c, { childList: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 })();
 </script>
 <script id="gw-v3800-report">
