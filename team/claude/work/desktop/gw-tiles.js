@@ -17,7 +17,7 @@
   const by = id => document.getElementById(id);
   const E = () => window.Engine;
   const G = () => window.GW;
-  const toast = m => { try { (window.showToast || window.gwToast || G()?.toast || (x => console.log(x)))(m); } catch {} };
+  const toast = m => { try { G()?.toast?.(m); } catch {} };
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const DEG = Math.PI / 180, CH = 16;                     // CH: tiles per side of one drawn piece
   const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp' };
@@ -343,7 +343,7 @@
     for (const [k, f] of Object.entries(r.files || {})) files[k] = f.k === 'i' ? { k: 'i', d: typeof f.d === 'string' ? f.d : await toDataUrl(f.d, MIME[extOf(k)] || 'application/octet-stream') } : { k: 't', d: String(f.d) };
     const changed = rec.tmx !== r.tmx || JSON.stringify(Object.keys(files).sort()) !== JSON.stringify(Object.keys(rec.files || {}).sort()) || Object.keys(files).some(k => rec.files?.[k]?.d !== files[k].d);
     rec.name = r.name || rec.name; rt.link = 'live'; rt.err2 = '';
-    if (changed) { rec.tmx = r.tmx; rec.files = files; rec.v = Date.now(); await build(id); if (!quiet) toast(`Map “${rec.name}” updated from Tiled.`); }
+    if (changed) { rec.tmx = r.tmx; rec.files = files; rec.v = Date.now(); await build(id); if (!quiet) toast(`“${rec.name}” updated from Tiled`); }
     paneSoon(); return true;
   }
   async function watch(id) { const p = maps()[id]?.path; if (!B || !p || watching.has(p)) return; watching.add(p); try { await B.watch(p); } catch { watching.delete(p); } }
@@ -398,9 +398,9 @@
   function css() {
     if (by('gwTilesCss')) return; const st = document.createElement('style'); st.id = 'gwTilesCss';
     st.textContent = `
-#gwTilesPane.gwt-on{padding:0;align-items:stretch;border:0;background:none;min-height:420px}
-.gwt-wrap{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:10px;width:100%;min-height:420px}
-.gwt-view{position:relative;min-height:380px;border:1px solid var(--gw7-line,#262a45);border-radius:14px;overflow:hidden;background:#0a0c16}
+#gwTilesPane.gwt-on{padding:0;align-items:stretch;border:0;background:none;min-height:0;height:calc(100% - 50px);box-sizing:border-box}
+.gwt-wrap{display:grid;grid-template-columns:minmax(0,1fr) 272px;grid-template-rows:minmax(0,1fr);gap:10px;width:100%;height:100%;min-height:0}
+.gwt-view{position:relative;min-height:0;border:1px solid var(--gw7-line,#262a45);border-radius:14px;overflow:hidden;background:#0a0c16}
 .gwt-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 .gwt-view canvas.drag{cursor:grabbing}
 .gwt-hud{position:absolute;left:10px;bottom:10px;padding:5px 9px;border-radius:8px;background:rgba(10,12,22,.82);color:#cbd5e1;font:600 11px system-ui;pointer-events:none;white-space:nowrap}
@@ -411,14 +411,14 @@
 .gwt-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px}
 .gwt-empty[hidden],.gwt-zoom[hidden]{display:none!important}
 .gwt-empty .gwt-card{max-width:420px}
-.gwt-side{display:flex;flex-direction:column;gap:10px;min-width:0;max-height:100%;overflow:auto}
+.gwt-side{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .gwt-card{padding:12px;border:1px solid #262a45;border-radius:12px;background:#11132a}
 .gwt-card h4{margin:0 0 8px;font:800 12px system-ui;color:#e2e8f0;display:flex;align-items:center;gap:7px}
 .gwt-card h4 small{margin-left:auto;font-weight:600;color:#64748b}
 .gwt-card p{margin:4px 0;color:#94a3b8;font:500 11.5px/1.45 system-ui}
 .gwt-file{display:flex;gap:9px;align-items:flex-start}
 .gwt-file i{color:#86efac;margin-top:2px}.gwt-file b{display:block;color:#f1f5f9;font:800 12.5px system-ui;word-break:break-word}
-.gwt-file small{display:block;color:#64748b;font:500 10.5px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;direction:rtl;text-align:left}
+.gwt-file small{display:block;color:#64748b;font:500 10.5px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
 .gwt-status{display:flex;gap:7px;align-items:flex-start;margin:9px 0 4px;color:#cbd5e1;font:600 11.5px/1.4 system-ui}
 .gwt-status .dot{flex:0 0 8px;height:8px;margin-top:4px;border-radius:50%;background:#64748b}
 .gwt-status.live .dot{background:#4ade80}.gwt-status.copy .dot,.gwt-status.denied .dot{background:#fbbf24}.gwt-status.error .dot{background:#f87171}.gwt-status.reading .dot{background:#a78bfa}
@@ -442,14 +442,18 @@
 .gwt-num{width:64px;height:26px;padding:0 6px;border:1px solid #2f3358;border-radius:7px;background:#0d0f1f;color:#e2e8f0;font:600 11.5px system-ui}
 .gwt-chk{display:flex;align-items:center;gap:7px;margin:6px 0;color:#cbd5e1;font:600 11.5px system-ui;cursor:pointer}
 .gwt-card input[type=checkbox]{accent-color:#8b5cf6;width:14px;height:14px}
-.gwt-note{margin-top:6px;color:#64748b;font:500 10.5px/1.4 system-ui}
+.gwt-note,#gwTilesPane .gwt-note{margin:6px 0 0;color:#64748b;font:500 11px/1.45 system-ui}
+#gwTilesPane .gwt-card p:not(.gwt-note){margin:4px 0;color:#94a3b8;font:500 11.5px/1.45 system-ui}
 .gwt-make{max-width:520px;margin:0 auto;padding:22px;border:1px solid #2b2f55;border-radius:14px;background:#11132a}
 .gwt-make h3{margin:0 0 8px;color:#fff;font:900 16px system-ui;display:flex;gap:9px;align-items:center}.gwt-make h3 i{color:#86efac}
 .gwt-make p{margin:6px 0;color:#cbd5e1;font:500 13px/1.5 system-ui}
 .gwt-make svg{display:block;width:100%;height:auto;margin:14px 0;border-radius:10px}
 .gwt-blocks-h{color:#93c5fd}
 body:not(.gwt-has-tiles) #gwtBlocks{display:none}
-@media (max-width:1100px){.gwt-wrap{grid-template-columns:1fr}.gwt-side{max-height:none}}`;
+#spritesGrid > div.gwt-card{position:relative}
+#spritesGrid > div.gwt-card::after{content:"";position:absolute;top:5px;left:5px;width:13px;height:13px;border-radius:4px;background:#13261c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath d='M.5 3h8M.5 6h8M3 .5v8M6 .5v8' stroke='%2386efac' stroke-width='1'/%3E%3C/svg%3E") center/9px no-repeat;box-shadow:0 0 0 1px #2f6b49}
+.gwt-btn:focus-visible,.gwt-role:focus-visible,.gwt-zoom button:focus-visible,.gwt-card select:focus-visible,.gwt-num:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+@media (max-width:1100px){.gwt-wrap{grid-template-columns:1fr;grid-template-rows:minmax(300px,1fr) auto;overflow:auto}.gwt-side{overflow:visible}}`;
     document.head.appendChild(st);
   }
   function render(tp, s) {
@@ -477,6 +481,7 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
     const cells = []; for (let y = 0; y < 6; y++) for (let x = 0; x < 14; x++) { const wall = y === 0 || y === 5 || x === 0 || x === 13 || (x === 6 && y !== 3); cells.push(`<rect x="${8 + x * 24}" y="${8 + y * 24}" width="22" height="22" rx="3" fill="${wall ? '#4b4f72' : (x + y) % 2 ? '#1f2a3a' : '#22303f'}"/>`); }
     return `<svg viewBox="0 0 360 160" role="img" aria-label="A map made of tiles"><rect width="360" height="160" fill="#0d0f1f"/>${cells.join('')}<rect x="258" y="104" width="94" height="44" rx="8" fill="#151936" stroke="#3a3f6a"/><text x="270" y="122" fill="#e2e8f0" font-size="11" font-weight="700" font-family="system-ui">map.tmx</text><circle cx="274" cy="136" r="3.5" fill="#4ade80"/><text x="282" y="140" fill="#94a3b8" font-size="10" font-family="system-ui">live</text></svg>`;
   }
+  const shortDir = p => { const sep = String(p).includes('\\') ? '\\' : '/', parts = String(p).split(/[\\/]/).filter(Boolean); parts.pop(); return parts.length > 2 ? '…' + sep + parts.slice(-2).join(sep) : parts.join(sep); };
   const viewOf = s => { const T = tileOf(s); T.view = T.view || {}; const v = T.view; if (v.grid === undefined) v.grid = true; if (v.frame === undefined) v.frame = true; if (!v.area) v.area = '1080p'; if (v.ahead === undefined) v.ahead = 2; return v; };
   function statusOf(s) {
     const T = tileOf(s), rec = T?.map && maps()[T.map], rt = rec && RT.get(T.map);
@@ -502,30 +507,30 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
   function side(force) {
     const s = V.s, box = V.root?.querySelector('.gwt-side'); if (!s || !box) return;
     const T = tileOf(s), rec = T.map && maps()[T.map], rt = rec && RT.get(T.map), st = statusOf(s), v = viewOf(s);
-    const sig = [T.map, rec?.v, rt?.v, rt?.link, rt?.err, JSON.stringify(T.layers || {}), JSON.stringify(v), T.anchor, Object.keys(maps()).length].join('~');
+    const sig = [T.map, rec?.v, rt?.v, rt?.link, rt?.err, rt?.missing?.length, JSON.stringify(T.layers || {}), v.area, v.ahead, v.grid, v.frame, T.anchor, T.rc?.x, T.rc?.y, Object.keys(maps()).length].join('~');
     if (!force && sig === V.sig) return; V.sig = sig;
     const m = rt?.model, others = Object.values(maps()).filter(x => x.id !== T.map && x.tmx);
-    const file = rec ? `<div class="gwt-file"><i class="fa-solid fa-map" aria-hidden="true"></i><div><b title="${esc(rec.path || rec.name)}">${esc(rec.name)}</b>${rec.path ? `<small title="${esc(rec.path)}">${esc(String(rec.path).replace(/[\\/][^\\/]*$/, ''))}</small>` : ''}</div></div>
+    const file = rec ? `<div class="gwt-file"><i class="fa-solid fa-map" aria-hidden="true"></i><div><b title="${esc(rec.path || rec.name)}">${esc(rec.name)}</b>${rec.path ? `<small title="${esc(rec.path)}">${esc(shortDir(rec.path))}</small>` : ''}</div></div>
         <div class="gwt-status ${st[0]}" role="status"><span class="dot" aria-hidden="true"></span><span>${esc(st[1])}</span></div>
         ${m ? `<div class="gwt-meta">${m.w} × ${m.h} tiles · ${m.tw} × ${m.th} px · ${m.tilesets.length} tileset${m.tilesets.length === 1 ? '' : 's'}</div>` : ''}
         ${rt?.missing?.length ? `<div class="gwt-miss">${rt.missing.length} file${rt.missing.length === 1 ? ' is' : 's are'} missing: shown as broken power lines.${rt.missing.slice(0, 4).map(k => `<span title="${esc(k)}">${esc(k)}</span>`).join('')}${rt.missing.length > 4 ? `<span>and ${rt.missing.length - 4} more</span>` : ''}</div>` : ''}
         ${rt?.err && m ? `<div class="gwt-miss">The newest save could not be read: ${esc(rt.err)}. Showing the last good one.</div>` : ''}
         ${m?.warn?.length ? `<p class="gwt-note">${m.warn.map(esc).join('<br>')}</p>` : ''}`
-      : `<p>No map yet. Link a map made in Tiled (.tmx).</p>`;
+      : `<p>No map linked yet.</p>`;
     const pickOther = others.length ? `<label class="gwt-set"><span>Or use</span><select data-act="use"><option value="">a map in this project…</option>${others.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>` : '';
     box.innerHTML = `<section class="gwt-card" aria-label="Linked map"><h4><i class="fa-solid fa-link" aria-hidden="true"></i>Map file<small>beta</small></h4>${file}
-        <div class="gwt-btns"><button type="button" class="gwt-btn${rec ? '' : ' primary'}" data-act="link" ${B ? '' : 'disabled title="Needs G-Warp Desktop"'}>${rec ? 'Change map…' : 'Link a .tmx map…'}</button>${rec?.path && B ? '<button type="button" class="gwt-btn" data-act="reload">Read again</button>' : ''}<button type="button" class="gwt-btn" data-act="unmake" title="Show the costume again (the map stays in the project while other sprites use it)">Normal sprite</button></div>${pickOther}</section>
+        <div class="gwt-btns">${rec ? `<button type="button" class="gwt-btn" data-act="link" ${B ? '' : 'disabled title="Needs G-Warp Desktop"'}>Change map…</button>` : ''}${rec?.path && B ? '<button type="button" class="gwt-btn" data-act="reload">Read again</button>' : ''}<button type="button" class="gwt-btn" data-act="unmake" title="Show the costume again (the map stays in the project while other sprites use it)">Normal sprite</button></div>${pickOther}</section>
       ${m ? `<section class="gwt-card" aria-label="Layers"><h4><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Layers<small>${m.tileLayers.length}</small></h4>
         <div class="gwt-layers">${layerRows(s, rt)}</div>
         <p class="gwt-note">Ticked layers are drawn by this sprite. Solid layers count for “touching”.${m.skipped ? ` ${m.skipped} object or picture layer${m.skipped === 1 ? ' is' : 's are'} not read yet.` : ''}</p></section>` : ''}
-      <section class="gwt-card" aria-label="View settings"><h4><i class="fa-solid fa-sliders" aria-hidden="true"></i>View</h4>
+      ${m ? `<section class="gwt-card" aria-label="View settings"><h4><i class="fa-solid fa-sliders" aria-hidden="true"></i>View</h4>
         <label class="gwt-set"><span>Render area</span><select data-act="area">${[['stage', 'Stage (480 × 360)'], ['720p', '720p'], ['1080p', '1080p'], ['1440p', '1440p'], ['4k', '4K']].map(([k, t]) => `<option value="${k}" ${v.area === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="gwt-set"><span>Ready past the edge</span><select data-act="ahead">${[0, 1, 2, 4, 8, 16].map(n => `<option value="${n}" ${Number(v.ahead) === n ? 'selected' : ''}>${n} tile${n === 1 ? '' : 's'}</option>`).join('')}</select></label>
         <label class="gwt-set"><span>Sprite position is</span><select data-act="anchor"><option value="center" ${!T.anchor || T.anchor === 'center' ? 'selected' : ''}>map middle</option><option value="topleft" ${T.anchor === 'topleft' ? 'selected' : ''}>top-left corner</option><option value="custom" ${T.anchor === 'custom' ? 'selected' : ''}>map pixel…</option></select></label>
         ${T.anchor === 'custom' ? `<div class="gwt-set"><span>Map pixel x / y</span><span><input type="number" data-act="rcx" value="${Number(T.rc?.x) || 0}" aria-label="Map pixel x" class="gwt-num"> <input type="number" data-act="rcy" value="${Number(T.rc?.y) || 0}" aria-label="Map pixel y" class="gwt-num"></span></div>` : ''}
         <label class="gwt-chk"><input type="checkbox" data-act="grid" ${v.grid ? 'checked' : ''}>Grid</label>
         <label class="gwt-chk"><input type="checkbox" data-act="frame" ${v.frame ? 'checked' : ''}>Show what the stage sees</label>
-        <p class="gwt-note">Scroll to move, Ctrl + scroll to zoom, drag with the middle button (or left) to pan.</p></section>`;
+        <p class="gwt-note">Scroll to move, Ctrl + scroll to zoom, drag with the middle button (or left) to pan.</p></section>` : ''}`;
   }
   function wireViewer() {
     const root = V.root, cv = V.cv;
@@ -577,8 +582,8 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
     side(false);
     if (!rt) { zb.hidden = true; hud.textContent = ''; empty.hidden = false;
       const rd = T.map && maps()[T.map] && (RT.get(T.map)?.building || RT.get(T.map)?.link === 'reading');
-      empty.innerHTML = rd ? '<div class="gwt-card"><p>Reading the map…</p></div>' : `<div class="gwt-card"><h4><i class="fa-solid fa-map" aria-hidden="true"></i>Link a map from Tiled</h4><p>Choose a .tmx file. Its tilesets (.tsx) and pictures are read with it, and it stays live: save in Tiled and it changes here.</p><div class="gwt-btns"><button type="button" class="gwt-btn primary" data-act="link" ${B ? '' : 'disabled'}>Choose a .tmx map…</button></div>${B ? '' : '<p class="gwt-note">Linking needs G-Warp Desktop.</p>'}</div>`;
-      return; }
+      const html = rd ? '<div class="gwt-card"><p>Reading the map…</p></div>' : `<div class="gwt-card"><h4><i class="fa-solid fa-map" aria-hidden="true"></i>Link a map from Tiled</h4><p>Choose a .tmx file. Its tilesets (.tsx) and pictures are read with it, and it stays live: save in Tiled and it changes here.</p><div class="gwt-btns"><button type="button" class="gwt-btn primary" data-act="link" ${B ? '' : 'disabled'}>Choose a .tmx map…</button></div>${B ? '' : '<p class="gwt-note">Linking needs G-Warp Desktop.</p>'}</div>`;
+      if (empty.dataset.k !== html) { empty.dataset.k = html; empty.innerHTML = html; } return; }
     empty.hidden = true; zb.hidden = false;
     const m = rt.model, v = viewOf(s), L = limits(s, rt);
     if (!(v.z > 0)) { v.z = L.fit; v.cx = m.pxW / 2; v.cy = m.pxH / 2; }
@@ -596,9 +601,10 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
       const M = new DOMMatrix().translate(240, 180).scale(z, z).rotate(90 - (Number(cam.dir) || 90)).translate(-240 - (Number(cam.x) || 0), -180 + (Number(cam.y) || 0)).inverse();
       const pts = [[0, 0], [480, 0], [480, 360], [0, 360]].map(([a, b]) => { const p = M.transformPoint({ x: a, y: b }); return toMap(s, rt, p.x - 240, 180 - p.y); });
       g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.lineWidth = px * 2; g.strokeStyle = 'rgba(74,222,128,.85)'; g.stroke();
-      g.setTransform(1, 0, 0, 1, 0, 0); const q = g.getTransform(); void q;
+      g.setTransform(1, 0, 0, 1, 0, 0);
       const lab = pts.reduce((a, p) => (p.y < a.y || (p.y === a.y && p.x < a.x)) ? p : a, pts[0]); const sx = dpr * (W / 2 + (lab.x - v.cx) * v.z), sy = dpr * (H / 2 + (lab.y - v.cy) * v.z);
-      g.font = `700 ${11 * dpr}px system-ui`; g.fillStyle = 'rgba(74,222,128,.95)'; g.fillText('Stage', sx + 4 * dpr, sy - 5 * dpr);
+      g.font = `700 ${10 * dpr}px system-ui`; const tw = g.measureText('Stage').width, tx = Math.max(2 * dpr, Math.min(cv.width - tw - 12 * dpr, sx)), ty = Math.max(16 * dpr, sy);
+      g.fillStyle = 'rgba(10,12,22,.82)'; g.beginPath(); g.roundRect(tx, ty - 15 * dpr, tw + 10 * dpr, 14 * dpr, 4 * dpr); g.fill(); g.fillStyle = '#86efac'; g.fillText('Stage', tx + 5 * dpr, ty - 4.5 * dpr);
       g.setTransform(dpr * v.z, 0, 0, dpr * v.z, dpr * (W / 2 - v.cx * v.z), dpr * (H / 2 - v.cy * v.z)); }
     let info = '';
     if (V.hover) { const mx = v.cx + (V.hover.x - W / 2) / v.z, my = v.cy + (V.hover.y - H / 2) / v.z, c = Math.floor(mx / m.tw), r = Math.floor(my / m.th);
@@ -612,8 +618,26 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
   }
   let paneT = 0;
   function paneSoon(force) { clearTimeout(paneT); paneT = setTimeout(() => { if (force) V.sig = ''; const tp = by('gwTilesPane'), s = spr(); if (tp && !tp.hidden && s && window.GW_COSTABS?.tab === 'tiles') render(tp, s); }, 30); }
-  function redraw() { try { window.renderStage?.(); } catch {} if (V.s) paint(); }
+  function redraw() { try { window.renderStage?.(); } catch {} if (V.s) paint(); try { decorateCards(); } catch {} }
   setInterval(() => { const s = V.s; if (!s || !V.cv?.isConnected || !viewOf(s).frame) return; const k = [s.x, s.y, s.size, s.direction, G()?.camera?.x, G()?.camera?.y, G()?.camera?.zoom].join(); if (k !== V.pos) { V.pos = k; paint(); } }, 200);
+
+  /* ================= 8b. the sprite list: a tile sprite shows a small picture of its map and a grid badge ================= */
+  const thumbs = new Map();
+  function thumbOf(s) {
+    const T = tileOf(s); if (!T?.map || !maps()[T.map]) return ''; const rt = RT.get(T.map); if (!rt?.model || rt.building) return '';
+    const list = shownLayers(s, rt), key = T.map + '|' + rt.v + '|' + cfgOf(list); if (thumbs.has(key)) return thumbs.get(key);
+    if (!list.length) return '';
+    const m = rt.model, src = mini(rt, list, cfgOf(list)), c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d');
+    const k = Math.min(80 / m.w, 80 / m.h), w = m.w * k, h = m.h * k; g.imageSmoothingEnabled = k < 1; g.drawImage(src, (80 - w) / 2, (80 - h) / 2, w, h);
+    const url = c.toDataURL(); if (thumbs.size > 40) thumbs.clear(); thumbs.set(key, url); return url;
+  }
+  function decorateCards() {
+    const grid = by('spritesGrid'); if (!grid) return; const cards = [...grid.children].filter(x => !x.classList.contains('gwc-folder')), list = (E()?.sprites || []).filter(s => !s.isClone);
+    if (cards.length !== list.length) return;
+    cards.forEach((card, i) => { const s = list[i], T = tileOf(s); card.classList.toggle('gwt-card', !!T); if (!T) return; const url = thumbOf(s), img = card.querySelector('img'); if (url && img && img.getAttribute('src') !== url) img.setAttribute('src', url); });
+  }
+  let cardMo = null;
+  function watchCards() { const grid = by('spritesGrid'); if (!grid || cardMo) return; cardMo = new MutationObserver(decorateCards); cardMo.observe(grid, { childList: true }); decorateCards(); }
 
   /* ================= 9. blocks: touching a layer, tile at a point, show / hide a layer ================= */
   const tileSprites = () => (E()?.sprites || []).filter(s => !s.isClone && tileOf(s));
@@ -678,5 +702,5 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
     sync(); markBody(); try { window.GW_COSTABS?.refresh?.(); } catch {}
   })();
   window.addEventListener('gwarp-project-loaded', () => setTimeout(() => { sync(); markBody(); }, 50));
-  setInterval(() => { sync(); markBody(); if (document.body.classList.contains('gwt-has-tiles')) palette(); }, 1000);
+  setInterval(() => { sync(); markBody(); watchCards(); if (document.body.classList.contains('gwt-has-tiles')) { palette(); decorateCards(); } }, 1000);
 })();

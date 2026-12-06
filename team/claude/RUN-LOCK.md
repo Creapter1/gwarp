@@ -1,3 +1,3 @@
-status: free
-since: 2026-12-05 21:00 US Eastern
-by: lane A (done: PC v15.69.0zb, tile sprites beta + folder look)
+status: taken
+since: 2026-12-05 23:20 US Eastern
+by: lane A (Claude) - polish tile viewer + folders, website folder look

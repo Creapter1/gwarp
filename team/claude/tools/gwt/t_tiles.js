@@ -39,15 +39,16 @@ const results = []; const ok = (name, v, extra = '') => { results.push((v ? 'PAS
   await page.waitForTimeout(600);
   const tabs0 = await ev(() => [...document.querySelectorAll('#gwCosTabs button')].filter(b => b.offsetParent).map(b => b.textContent.trim() + (b.disabled ? '(off)' : '')));
   ok('normal sprite: Tiles tab can be used', tabs0.includes('Tiles'), tabs0.join(','));
-  await ev(() => GW_COSTABS.choose('tiles')); await page.waitForTimeout(400);
-  await page.screenshot({ path: OUT + '/tiles_0_make.png', clip: { x: 0, y: 90, width: 940, height: 600 } });
+  await page.locator('#spritesGrid > div', { hasText: 'map' }).first().click(); await page.waitForTimeout(500);
+  await page.click('#gwCosTab-tiles'); await page.waitForTimeout(500);
+  await page.screenshot({ path: OUT + '/tiles_0_make.png', clip: { x: 0, y: 90, width: 1100, height: 700 } });
   await ev(() => { const s = Engine.sprites[Engine.activeSpriteIndex]; s.costumes[0].rc = { x: 1600, y: 1600 }; GW_COSTABS.makeTile(s); }); await page.waitForTimeout(500);   // like the owner's map chunk costume
   const tabs1 = await ev(() => [...document.querySelectorAll('#gwCosTabs button')].filter(b => b.offsetParent).map(b => b.textContent.trim() + (b.disabled ? '(off)' : '')));
   ok('tile sprite: only Costumes + Tiles shown', tabs1.join(',') === 'Costumes,Tiles', tabs1.join(','));
   const anc = await ev(() => { const T = Engine.sprites[Engine.activeSpriteIndex].gwTileSprite, c = Engine.sprites[Engine.activeSpriteIndex].costumes[0]; const r = { anchor: T.anchor, rc: T.rc, crc: c.rc }; T.anchor = 'center'; return r; });
   ok('new tile sprite lines its map up with the costume centre', anc.anchor === 'custom' && anc.rc && anc.rc.x === 1600 && anc.rc.y === 1600, JSON.stringify(anc));
   ok('tab note says Tile sprite', /Tile sprite/.test(await ev(() => document.getElementById('gwCosTabNote').textContent)));
-  await page.screenshot({ path: OUT + '/tiles_1_nomap.png', clip: { x: 0, y: 90, width: 940, height: 600 } });
+  await page.screenshot({ path: OUT + '/tiles_1_nomap.png', clip: { x: 0, y: 90, width: 1100, height: 700 } });
 
   // link the owner's map
   const t0 = Date.now();
@@ -158,6 +159,9 @@ const results = []; const ok = (name, v, extra = '') => { results.push((v ? 'PAS
   await ev(() => { const s = Engine.sprites.find(x => x.gwTileSprite?.map); Engine.activeSpriteIndex = Engine.sprites.indexOf(s); GW_COSTABS.unTile(s); });
   await page.waitForTimeout(300);
   ok('turned back: saves as .sb3 again', (await ev(() => GW_PROJECT_EXT())) === '.sb3');
+  await ev(() => { const s = Engine.sprites.find(x => x.name === 'map'); if (s) { GW_COSTABS.makeTile(s); } ['maps_UI//floor', 'maps_UI//walls', 'maps_UI//doors'].forEach(n => { const t = createDefaultSprite(n, '#22c55e'); t.gwTileSprite = JSON.parse(JSON.stringify(s.gwTileSprite)); Engine.sprites.push(t); }); localStorage.setItem('gwc-open-folders', '[]'); renderSpritesGrid(); });
+  await page.waitForTimeout(1600);
+  const gb = await page.locator('#spritesGrid').boundingBox(); if (gb) await page.screenshot({ path: OUT + '/tiles_8_list.png', clip: { x: gb.x - 4, y: gb.y - 4, width: gb.width + 8, height: Math.min(gb.height + 8, 200) } });
   ok('no page errors', !errs.length, errs.join(' | '));
   console.log(results.join('\n'));
   await b.close(); process.exit(0);
