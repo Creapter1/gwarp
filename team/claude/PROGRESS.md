@@ -366,3 +366,7 @@ costume -> tile, tile animations, zombie spawning, object layers.
   t_songprobe.js renders genres for measuring; built-in Song maker self-test passes.
 - Sound Sense skill upgraded (package /home/claude/skillwork/sound-sense.skill): deep_listen.py, compare.py, '#' sharp-note
   bug fixed in compose.py, "grown-up, not childish" checklist.
+- PC v15.69.0zd installed 14:33 (app.html = work 78ebbb1 + private Ollama line, label Beta v15.69.0zd; byte-checked;
+  backup G-Warp Desktop\backup\before-v15690zd-app.html; note CLAUDE-CHANGES-v15.69.0zd.md). Tests: A all pass, B 19/19 OK,
+  C (perf) was still running at 14:47. Website NOT updated (animation bug is not on the website: no mark there).
+- Sent the owner: theme v2 mp3, Song maker trap before/after mp3s, sound-sense.skill package.
