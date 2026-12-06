@@ -1,0 +1,19 @@
+# MISSION (owner, 6 Dec 16:23): find the hidden things of Scratch / TurboWarp and add them to G-Warp
+Goal: the code area feels like Scratch in the small details ("same, but different").
+
+## Done means (checks)
+1. While dragging, a gray ghost of the block sits where it will land and the script opens a gap (temporary space),
+   for: under a block, above a script, inside a C block's mouth. Test proves the ghost shows and goes away on drop/cancel,
+   and the drop result is unchanged.
+2. Empty C block (if/repeat/forever) over a script: the ghost shows the 3 choices by position: below a block (nothing
+   wrapped), wrap (the blocks under it shown inside the ghost's mouth), above the script (wraps it). Test proves each.
+3. More hidden details found and added (each with a test), from a written list.
+4. All existing drag/snap tests still pass (t_snap, t_grab, t_undo, t_dragms, t_par, t_par2, t_grabone, t_cwrap).
+5. PC build installed; save point; website only if the owner says.
+
+## Progress log
+- 16:25 started. Lock taken.
+- 17:05 checks 1, 2, 4 done: ghost + gap; empty C = Scratch's mouth rule (below / wrap / wrap all, above = no wrap);
+  spot hold (no flicker). t_ghost 12/12, all drag tests pass. Save point 14.
+- Next (check 3): find more hidden details - reporter-into-slot highlight + popped-out reporter, bump scripts apart,
+  drag a script onto a sprite to copy it, click a reporter to see its value, right-click menus (compare items).

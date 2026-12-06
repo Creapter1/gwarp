@@ -3806,7 +3806,11 @@ IMPORTANT:
            again on EVERY mouse move (every block of every script of the sprite: 2,000 measurements per move on the owner's game). The other
            scripts do not move while you drag, so they are measured once per drag and each move only compares numbers.
            Old way: window.GW_SNAP_CACHE = false */
-        let gwSnapCache = null;
+        let gwSnapCache = null, gwSnapLast = null;
+        /* 6 Dec (Claude, like Scratch's insertion markers): an EMPTY C block wraps with its MOUTH - you put its inside corner
+           on the top of the first block it should take (not its top on that block). Its top only goes at the end of a
+           script, in an empty mouth, or with its bottom on top of a script (then it sits above it, nothing wrapped).
+           A spot that is already shown stays until another one is clearly closer (no flicker), like Scratch. */
         function collectSnapCandidate(e) {
             if (!draggedStack) return null;
             const wsRect = dragWorkspaceCanvas.getBoundingClientRect();
@@ -3818,12 +3822,14 @@ IMPORTANT:
             const dragRect = first.getBoundingClientRect(), stackRect = draggedStack.getBoundingClientRect();
             const gwOnly = [...draggedStack.children].filter(b => b.classList && b.classList.contains('scratch-block')), gwWrapper = gwOnly.length === 1 && gwOnly[0].classList.contains('block-c-shape') && !gwOnly[0].querySelector(':scope > .block-c-body .scratch-block');
             const hatMoving = gwIsHat(first), capMoving = gwIsCap(last) && !gwWrapper; // 6 Dec: an EMPTY C block (even forever) can go anywhere - it wraps the blocks under it, like Scratch
-            const R = 46;
+            const R = 46, RC = 58, PREF = 12; // like Scratch (radius 48, a shown spot holds to 68, a new one must be 20 closer), scaled to our block height
             const Z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1; // v15.9.0: workspace zoom
             const ws = (x, y) => ({ left: (x - wsRect.left) / Z + sl, top: (y - wsRect.top) / Z + st });
             const ep = window.GW && window.GW.__wsEpoch, now = performance.now();
             let C = gwSnapCache;
-            if (!C || C.stack !== draggedStack || C.ep !== ep || C.Z !== Z || C.hat !== hatMoving || C.cap !== capMoving || now - C.at > 2500 || window.GW_SNAP_CACHE === false) {
+            if (!C || C.stack !== draggedStack) gwSnapLast = null; // a new drag
+            if (!C || C.stack !== draggedStack || C.ep !== ep || C.Z !== Z || C.hat !== hatMoving || C.cap !== capMoving || C.w !== gwWrapper || now - C.at > 2500 || window.GW_SNAP_CACHE === false) {
+                gwGhostClear(); // measure the real places, not the ones the ghost's gap moved
                 const pts = [];
                 for (const targetStack of dragWorkspaceCanvas.querySelectorAll(':scope > .block-stack')) {
                     if (targetStack === draggedStack || targetStack.offsetParent === null) continue;
@@ -3833,51 +3839,133 @@ IMPORTANT:
                     for (const c of containers) {
                         const kids = gwBlocksOf(c);
                         const isBody = c !== targetStack;
-                        if (isBody && !hatMoving && !(capMoving && kids.length)) {
-                            const r = c.getBoundingClientRect(), p = ws(r.left, r.top);
-                            pts.push({ x: p.left, y: p.top, cand: { kind: 'insert', container: c, ref: kids[0] || null, targetStack, left: p.left, top: p.top, width: Math.max(120, r.width / Z), direction: 'inside', label: 'insert into C-block' } });
+                        if (isBody && !hatMoving && !(capMoving && kids.length) && !(gwWrapper && kids.length)) {
+                            const r = c.getBoundingClientRect(), p = ws(r.left, r.top), pad = parseFloat(getComputedStyle(c).paddingLeft) || 0; // blocks sit inside the arm
+                            pts.push({ x: p.left + pad, y: p.top, cand: { kind: 'insert', container: c, ref: kids[0] || null, targetStack, left: p.left + pad, top: p.top, width: Math.max(120, r.width / Z), direction: 'inside', label: 'insert into C-block' } });
                         }
                         if (!hatMoving) kids.forEach((b, i) => {
+                            if (gwIsValueBlock(b) || b.dataset.type === 'define_custom') return; // 9 Nov (Claude, owner): a define hat has ONE place for blocks (under it), not two
+                            if (gwWrapper && !gwIsHat(b)) { // the mouth on this block's top: it and the blocks under it go inside
+                                const r = b.getBoundingClientRect(), p = ws(r.left, r.top), whole = !isBody && i === 0;
+                                pts.push({ x: p.left, y: p.top, hot: 'mouth', cand: { kind: 'insert', container: c, ref: b, targetStack, wrap: true, above: whole, left: p.left, top: p.top - 2, width: Math.max(120, r.width / Z), direction: whole ? 'above' : 'inside', label: 'wrap' } });
+                            }
                             if (gwIsCap(b)) return;
-                            if (b.dataset.type === 'define_custom') return; // 9 Nov (Claude, owner): a define hat has ONE place for blocks (under it), not two
-                            if (capMoving && i < kids.length - 1) return;
-                            if (gwIsValueBlock(b)) return;
+                            if ((capMoving || gwWrapper) && i < kids.length - 1) return; // an empty C never splits a script with its top: it wraps instead
                             // dropped below a C-block's bottom arm = outside it, never at the end of its mouth
                             let maxY = Infinity;
-                            if (isBody && i === kids.length - 1) { const o = c.parentElement?.getBoundingClientRect(); if (o) maxY = ws(0, o.bottom).top - 3 / Z; }
+                            if (isBody && i === kids.length - 1 && !gwIsCap(c.parentElement)) { const o = c.parentElement?.getBoundingClientRect(); if (o) maxY = ws(0, o.bottom).top - 3 / Z; } // (a forever has no outside: its mouth's end keeps it)
                             const r = b.getBoundingClientRect(), p = ws(r.left, r.bottom);
                             pts.push({ x: p.left, y: p.top, maxY, cand: { kind: 'insert', container: c, ref: kids[i + 1] || null, targetStack, left: p.left, top: p.top, width: Math.max(120, r.width / Z), direction: 'below', label: 'connect below' } });
                         });
                     }
-                    // above a whole script: never above a start block, never with an end block at the bottom
-                    if (!gwIsHat(top[0]) && !capMoving && !gwIsValueBlock(top[0])) {
+                    // above a whole script (the dragged bottom on its top): never above a start block, never with an end block at the bottom
+                    if (!gwIsHat(top[0]) && !capMoving && !(gwWrapper && gwIsCap(first)) && !gwIsValueBlock(top[0])) {
                         const r = top[0].getBoundingClientRect(), p = ws(r.left, r.top);
                         pts.push({ x: p.left, y: p.top, above: true, cand: { kind: 'insert', container: targetStack, ref: top[0], targetStack, above: true, newLeft: parseFloat(targetStack.style.left || '0'), left: p.left, top: p.top - 2, width: Math.max(120, r.width / Z), direction: 'above', label: 'connect above' } });
                     }
                 }
-                C = gwSnapCache = { stack: draggedStack, ep, Z, hat: hatMoving, cap: capMoving, at: now, pts };
+                C = gwSnapCache = { stack: draggedStack, ep, Z, hat: hatMoving, cap: capMoving, w: gwWrapper, at: now, pts };
             }
-            const d = ws(dragRect.left, dragRect.top), dbY = ws(0, stackRect.bottom).top, lim = R / Z;
-            let best = null, bestD = Infinity;
+            const d = ws(dragRect.left, dragRect.top), dbY = ws(0, stackRect.bottom).top, lim = RC / Z;
+            let mo = null; // where the dragged empty C's mouth (inside corner) is
+            if (gwWrapper) { const fbb = first.querySelector(':scope > .block-c-body'), br = fbb.getBoundingClientRect(); mo = { left: d.left + (br.left - dragRect.left) / Z + (parseFloat(getComputedStyle(fbb).paddingLeft) || 0), top: d.top + (br.top - dragRect.top) / Z }; }
+            const L = gwSnapLast, same = c => !!L && c.container === L.container && c.ref === L.ref && !!c.wrap === !!L.wrap && !!c.above === !!L.above;
+            let best = null, bestD = Infinity, cur = null, curD = Infinity;
             for (const p of C.pts) {
-                const dx = d.left - p.x; if (dx > lim || dx < -lim) continue;
-                const dy = (p.above ? dbY : d.top) - p.y; if (dy > lim || dy < -lim) continue;
+                const h = p.hot === 'mouth' ? mo : d; if (!h) continue;
+                const dx = h.left - p.x; if (dx > lim || dx < -lim) continue;
+                const dy = (p.above ? dbY : h.top) - p.y; if (dy > lim || dy < -lim) continue;
                 if (p.maxY !== undefined && d.top > p.maxY) continue;
                 const dist = Math.hypot(dx, dy) * Z;
                 if (dist <= R && dist < bestD) { bestD = dist; best = p; }
+                if (dist <= RC && same(p.cand)) { cur = p; curD = dist; }
             }
+            if (cur && (!best || bestD > curD - PREF)) { best = cur; bestD = curD; }
+            gwSnapLast = best ? best.cand : null;
             if (!best) return null;
             const out = { ...best.cand, dist: bestD };
-            if (best.above) out.newTop = parseFloat(best.cand.targetStack.style.top || '0') - stackRect.height / Z;
+            const tl = parseFloat(best.cand.targetStack.style.left || '0'), tt = parseFloat(best.cand.targetStack.style.top || '0');
+            if (best.cand.above && best.cand.wrap) { out.newLeft = tl - (mo.left - d.left); out.newTop = tt - (mo.top - d.top); } // the script stays; the C opens around it
+            else if (best.above) out.newTop = tt - stackRect.height / Z;
             return out;
         }
 
+        /* 6 Dec (Claude, owner: "Scratch shows a temporary ghost of the block, or a temporary space, so you see what it grabs"):
+           while you drag, a gray ghost of the first block sits where it will land and the script opens a gap for it. An EMPTY
+           C block shows what it will wrap: the blocks under that spot slide inside the ghost's mouth. So an "if" dragged
+           near a "move" inside a forever shows three choices by where you hold it: under the move, around the move (top of
+           the forever's mouth), or around the whole forever. The ghost lives outside the code area (the code area's watchers
+           never see it) and the gap is only margins on real blocks, put back before the drop. Off: window.GW_DRAG_GHOST = false */
+        const GH = { key: '', undo: [], els: [], layer: null };
+        function gwGhostClear() {
+            for (let i = GH.undo.length - 1; i >= 0; i--) { try { GH.undo[i](); } catch (_) {} }
+            GH.undo = []; GH.els.forEach(el => el.remove()); GH.els = []; GH.key = '';
+        }
+        function gwGhostLayer() {
+            const host = document.getElementById('workspace'), cv = document.getElementById('workspaceCanvas'); if (!host || !cv) return null;
+            let L = document.getElementById('gwGhostLayer');
+            if (!L) { L = document.createElement('div'); L.id = 'gwGhostLayer'; L.setAttribute('aria-hidden', 'true'); host.appendChild(L);
+                host.addEventListener('scroll', () => { if (GH.els.length) gwGhostAlign(); }, { passive: true }); }
+            GH.layer = L; gwGhostAlign(); return L;
+        }
+        function gwGhostAlign() {
+            const L = GH.layer, cv = document.getElementById('workspaceCanvas'); if (!L || !cv) return;
+            L.style.transform = 'none'; L.style.left = '0px'; L.style.top = '0px';
+            const o = L.getBoundingClientRect(), c = cv.getBoundingClientRect(), Z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1;
+            L.style.left = (c.left - o.left) + 'px'; L.style.top = (c.top - o.top) + 'px'; L.style.transform = 'scale(' + Z + ')';
+        }
+        function gwGhostShow(candidate) {
+            if (window.GW_DRAG_GHOST === false || !candidate || !draggedStack) { gwGhostClear(); return false; }
+            const blocks = [...draggedStack.children].filter(b => b.classList && b.classList.contains('scratch-block')), fb = blocks[0]; if (!fb) { gwGhostClear(); return false; }
+            const fbBody = fb.classList.contains('block-c-shape') ? fb.querySelector(':scope > .block-c-body') : null;
+            const wrapper = blocks.length === 1 && !!fbBody && !fbBody.querySelector('.scratch-block');
+            let container = null, ref = null, above = false;
+            if (candidate.kind === 'insert') { container = candidate.container; ref = candidate.ref && candidate.ref.parentElement === container ? candidate.ref : null; above = !!candidate.above; }
+            else if (candidate.kind === 'cbody') container = candidate.body;
+            else if (candidate.kind === 'stack') { container = candidate.targetStack; if (candidate.direction === 'above') { ref = container.querySelector(':scope > .scratch-block'); above = true; } }
+            if (!container) { gwGhostClear(); return false; }
+            const wrap = wrapper && !!candidate.wrap && ref && !ref.classList.contains('gw-hat-block');
+            const id = el => el ? (el.__gwGid || (el.__gwGid = Math.random().toString(36).slice(2))) : '-';
+            const key = [candidate.kind, id(container), id(ref), above, wrap, id(fb)].join('|');
+            if (key === GH.key) return true;
+            gwGhostClear(); const L = gwGhostLayer(); if (!L) return false;
+            const cv = document.getElementById('workspaceCanvas'), c = cv.getBoundingClientRect(), Z = window.GW_WSZOOM ? window.GW_WSZOOM() : 1;
+            const at = r => ({ x: (r.left - c.left) / Z, y: (r.top - c.top) / Z });
+            const put = (el, css, v) => { const oldV = el.style.getPropertyValue(css), oldP = el.style.getPropertyPriority(css); GH.undo.push(() => { if (oldV) el.style.setProperty(css, oldV, oldP); else el.style.removeProperty(css); }); el.style.setProperty(css, v, 'important'); }; // blocks' joints use !important rules
+            const add = (el, prop, px) => put(el, prop.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), ((parseFloat(getComputedStyle(el)[prop]) || 0) + px) + 'px');
+            const kids = [...container.children].filter(b => b.classList && b.classList.contains('scratch-block'));
+            const fr = fb.getBoundingClientRect(), H = fr.height / Z, joint = ref ? (parseFloat(getComputedStyle(ref).marginTop) || 0) : (kids[1] ? parseFloat(getComputedStyle(kids[1]).marginTop) || 0 : 0);
+            const g = fb.cloneNode(true); g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+            g.querySelectorAll('input,select,textarea,button').forEach(e => { e.tabIndex = -1; e.disabled = true; });
+            g.classList.add('gw-ghost-block'); g.classList.remove('gw-grab-hint', 'gw-grab-one'); g.dataset.gwGhost = '1'; g.style.position = 'absolute'; g.style.margin = '0';
+            let x, y;
+            if (wrap) { // the blocks from ref down slide inside the ghost's mouth
+                const br = fbBody.getBoundingClientRect(), top = (br.top - fr.top) / Z, arm = (br.left - fr.left) / Z + (parseFloat(getComputedStyle(fbBody).paddingLeft) || 0), bot = (fr.bottom - br.bottom) / Z;
+                const wrapped = kids.slice(kids.indexOf(ref)).filter(b => !b.classList.contains('gw-hat-block')), rr = ref.getBoundingClientRect(), lr = wrapped[wrapped.length - 1].getBoundingClientRect();
+                ({ x, y } = at(rr)); const inner = (lr.bottom - rr.top) / Z;
+                const gb = g.querySelector(':scope > .block-c-body'); if (gb) { gb.innerHTML = ''; gb.style.setProperty('min-height', inner + 'px', 'important'); gb.style.setProperty('height', inner + 'px', 'important'); }
+                if (above) { x -= arm; y -= top; } // a whole script stays put: the ghost's mouth opens around it
+                else { add(ref, 'marginTop', top); wrapped.forEach(b => add(b, 'marginLeft', arm)); add(wrapped[wrapped.length - 1], 'marginBottom', bot); }
+            } else if (ref) {
+                const rr = ref.getBoundingClientRect(); ({ x, y } = at(rr));
+                if (above) y -= H; else add(ref, 'marginTop', H + joint);
+            } else if (kids.length) {
+                const last = kids[kids.length - 1], lr = last.getBoundingClientRect(); x = at(lr).x; y = (lr.bottom - c.top) / Z + joint;
+                add(last, 'marginBottom', H + joint);
+            } else {
+                const br = container.getBoundingClientRect(); ({ x, y } = at(br)); x += parseFloat(getComputedStyle(container).paddingLeft) || 0;
+                put(container, 'min-height', H + 'px');
+            }
+            g.style.left = x + 'px'; g.style.top = y + 'px'; L.appendChild(g); GH.els.push(g); GH.key = key;
+            return true;
+        }
         function renderSnapPreview(candidate) {
             const snapPreviewLine = dragSnapPreviewLine;
             if (!snapPreviewLine) return;
             snapPreviewLine.style.display = 'none';
             snapPreviewLine.dataset.direction = '';
-            if (!candidate) return;
+            if (!candidate) { gwGhostClear(); return; }
+            if (gwGhostShow(candidate)) return; // the ghost shows it; the old blue line is the fallback
             const wsRect = workspaceCanvas.getBoundingClientRect();
             if (candidate.kind === 'cbody') {
                 const r = candidate.body.getBoundingClientRect();
@@ -4027,8 +4115,8 @@ IMPORTANT:
             const finishDrag = (e) => {
                 if (!draggedStack || (dragPointerId !== null && e.pointerId !== dragPointerId)) return;
                 const stack = draggedStack;
-                window.GW_DRAG_AT = 0; gwSnapCache = null;
-                dragStart = null;
+                window.GW_DRAG_AT = 0; gwSnapCache = null; gwSnapLast = null;
+                dragStart = null; gwGhostClear(); // put the gap back before the blocks really move
                 const paletteRect = paletteContainer.getBoundingClientRect();
                 const isOverPalette = e.clientX >= paletteRect.left && e.clientX <= paletteRect.right && e.clientY >= paletteRect.top && e.clientY <= paletteRect.bottom;
                 const candidate = isOverPalette ? null : (activeSnap || collectSnapCandidate(e));
@@ -4043,7 +4131,7 @@ IMPORTANT:
                     playAudioSynth(200, 'sawtooth', 0.2);
                 } else if (candidate?.kind === 'insert') {
                     const ref = candidate.ref && candidate.ref.parentElement === candidate.container ? candidate.ref : null;
-                    if (gwWrap && ref && !ref.classList.contains('gw-hat-block')) { candidate.container.insertBefore(gwWrap.c, ref); gwWrapRest(); }
+                    if (gwWrap && candidate.wrap && ref && !ref.classList.contains('gw-hat-block')) { candidate.container.insertBefore(gwWrap.c, ref); gwWrapRest(); }
                     else [...stack.children].filter(b => b.classList.contains('scratch-block')).forEach(b => candidate.container.insertBefore(b, ref));
                     if (candidate.above && candidate.targetStack) { candidate.targetStack.style.left = `${candidate.newLeft}px`; candidate.targetStack.style.top = `${Math.max(0, candidate.newTop)}px`; }
                     stack.remove();
@@ -29455,6 +29543,9 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
 #gwGrabTip.on{opacity:1}
 #gwTurboSign{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 9px;border-radius:999px;background:#422006;border:1px solid #b45309;color:#fde68a;font:800 11px system-ui;white-space:nowrap}
 #gwTurboSign[hidden]{display:none}
+#gwGhostLayer{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:4;transform-origin:0 0}
+#gwGhostLayer .gw-ghost-block{opacity:.42;filter:grayscale(1) brightness(1.35);pointer-events:none;transition:none;animation:none}
+#gwGhostLayer .gw-ghost-block *{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){#gwGrabTip{transition:none}}
 </style>
 <script id="gw-grab-hint">

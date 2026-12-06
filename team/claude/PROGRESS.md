@@ -426,3 +426,16 @@ costume -> tile, tile animations, zombie spawning, object layers.
   play OK; feature tests t_grabone 11, t_scratchparity 8, t_cwrap 4, t_animfix 14, t_fxpolish 7, t_melsparse 5,
   t_song8d 9, t_newmel 4, t_songwide 4, t_effects 9 - all pass. raw.githubusercontent main shows v15.70.25.
 - Work app.html version set to 15.70.25 (now identical to the website app.html).
+
+## 6 Dec 17:05 (US Eastern) - MISSION: Scratch hidden details in the code area (owner 16:23), part 1: drag preview
+- While dragging, a gray GHOST of the block sits where it will land and the script opens a gap (like Scratch's
+  insertion marker). The ghost lives outside #workspaceCanvas (watchers/undo never see it); the gap is margins only.
+- Empty C block (if/repeat/forever) = Scratch rules: its MOUTH (inside corner) on the top of a block wraps that block
+  and everything under it (also a whole free script: the script stays put, the C opens around it); its TOP goes only
+  at the end of a script / in an empty mouth; its BOTTOM on top of a script puts it above (nothing wrapped).
+  So "forever { move }" + an if gives 3 choices: under the move, around the move, around the whole forever.
+- A shown spot holds until another is clearly closer (Scratch's connection preference) - no flicker between spots.
+- Fixes found on the way: the mouth-top snap point ignored the C's arm (18 px too far left); the end of a forever's
+  mouth was cut off when the block was held a bit low (forever has no outside spot).
+- Tests: t_ghost 12/12 (new), t_cwrap 4/4 (now drags by the mouth, like Scratch), t_snap 7/7, t_grab OK, t_undo OK,
+  t_dragms OK, t_par 0/53, t_par2 0/28, t_grabone 11/11, t_scratchparity 8/8. Off switch: window.GW_DRAG_GHOST = false.
