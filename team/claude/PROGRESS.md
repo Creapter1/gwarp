@@ -477,3 +477,7 @@ costume -> tile, tile animations, zombie spawning, object layers.
   link now lives on the note box itself (inside the stack). (4) Delete Block / Delete key / drop on the palette delete
   the block's note too (Scratch); Undo brings both back; switching a block keeps its note. (5) after a Duplicate was
   put down, the next right-click within 1.5 s could be swallowed: now only the rest of that same press is swallowed.
+- PC v15.69.0zi installed (byte-checked; backup before-v15690zi-app.html = zh; note CLAUDE-CHANGES-v15.69.0zi.md).
+  PC app.html mtime now 1796599982353. Final checks on this build: t_ghost 12, t_dup 11, t_bump 6, t_switch 9,
+  t_bcomment 12, t_cwrap 4, t_grabone 11, t_scratchparity 8, t_snap 7, t_grab OK, t_par 0/53, t_par2 0/28, undo (PALETTE,
+  mini, probe, gh) OK, t_save gh OK; suites A and B all OK on the build before the last small fixes.

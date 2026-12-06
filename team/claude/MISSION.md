@@ -24,3 +24,6 @@ Goal: the code area feels like Scratch in the small details ("same, but differen
   find bar, go to definition, workspace menu (Undo/Redo/Clean up/Add Comment/Delete N Blocks + search).
 - Check 3 written list: ghost+gap, mouth wrap, spot hold, Duplicate carry, Alt copy, bump, Delete N Blocks, block
   switching, block comments, Shift+click definition, folded note title. Each has a test.
+- 19:55 all 5 checks done. PC v15.69.0zi installed. Save point 16. Website stays v15.70.25 until the owner says.
+MISSION COMPLETE (this round). Later ideas: "Rename variable" inside the block dropdowns (Scratch has it there too),
+searchable dropdowns everywhere (TurboWarp), Ctrl+Space block search at the pointer.
