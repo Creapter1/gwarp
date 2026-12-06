@@ -377,16 +377,19 @@
     if (!R || typeof R.point !== 'function') return false;
     const stamp = () => {
       try {
-        const d = W.GW_PROJECT_DATA && W.GW_PROJECT_DATA();
+        /* Episode 5.3 (Claude, owner's 92 MB game: this fingerprint turned all 1,059 costumes into text and hashed them - 2.5 s frozen,
+           12 s after opening). Costumes now count by name, size and the costume editor's edit counter (GW_ASSET_EDIT_EPOCH, moved by
+           every edit in the costume editor), not by their pictures. */
+        const d = W.GW_PROJECT_DATA && W.GW_PROJECT_DATA({ light: true });
         if (!d || typeof d.then === 'function') return '';
         const light = {
-          title: d.title, variables: d.variables, lists: d.lists,
+          title: d.title, variables: d.variables, lists: W.GW_LIST_SIG ? W.GW_LIST_SIG(d.lists) : d.lists, costumeEdits: W.GW_ASSET_EDIT_EPOCH || 0,
           activeBackdrop: d.activeBackdrop, backdrops: (d.backdrops || []).map((b) => b && b.name),
           sprites: (d.sprites || []).map((s) => ({
             name: s.name, x: s.x, y: s.y, size: s.size, direction: s.direction, visible: s.visible,
-            costumes: (s.costumes || []).map((c) => ({ name: c.name, len: c.data ? String(c.data).length : 0, svg: c.data ? hash(String(c.data)) : '' })),
+            costumes: (s.costumes || []).map((c) => ({ name: c.name, w: c.w, h: c.h, res: c.res, svg: c.svg ? String(c.svg).length : 0, data: c.data ? hash(String(c.data)) : '' })),
             sounds: (s.sounds || []).map((a) => a && a.name),
-            localVars: s.localVars, localLists: s.localLists, effects: s.effects
+            localVars: s.localVars, localLists: W.GW_LIST_SIG ? W.GW_LIST_SIG(s.localLists) : s.localLists, effects: s.effects
           })),
           stacks: (d.stacks || []).map((s) => s && s.html)
         };
@@ -394,8 +397,12 @@
       } catch (e) { return ''; }
     };
     let last = null, busy = false;
+    /* Episode 5.3 (Claude, 2 Dec, owner's games): making this fingerprint turns every costume into text (0.4 s on a small game, seconds on
+       a big one); it ran 12 s after opening and every 3 minutes, even in the middle of a game. While a project runs it waits now
+       (a running game is not an edit). */
+    const running = () => { const E = W.Engine; return !!(E && E.isRunning && !E.isPaused) && W.GW_RESTORE_WHILE_RUNNING !== true; };
     const tick = async (force) => {
-      if (busy || D.hidden) return false;
+      if (busy || D.hidden || (!force && running())) return false;
       const s = stamp();
       if (!s) return false;
       if (force || last === null) { last = s; return false; }
@@ -412,7 +419,8 @@
         return false;
       } finally { busy = false; }
     };
-    setTimeout(() => { last = stamp(); }, 12000);
+    const prime = () => { if (running()) { setTimeout(prime, 5000); return; } last = stamp(); };
+    setTimeout(prime, 12000);
     setInterval(() => { tick(false); }, 180000);
     FIX.restoreTick = (force) => tick(!!force);
     FIX.restorePrime = () => { last = stamp(); return last; };
