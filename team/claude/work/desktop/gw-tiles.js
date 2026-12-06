@@ -269,7 +269,9 @@
       for (let cy = b0; cy <= b1 && made < 1; cy++) for (let cx = a0; cx <= a1 && made < 1; cx++) { if (rt.cache.has(cfg + '|' + k + '|' + cx + '|' + cy)) continue; if (performance.now() - t0 > 3) break; piece(rt, list, cfg, k, cx, cy, 0); made++; } }
     return waiting;
   }
-  const anchorOf = (s, m) => (tileOf(s).anchor === 'topleft' ? { x: 0, y: 0 } : { x: m.pxW / 2, y: m.pxH / 2 });
+  // which map pixel sits on the sprite's position: the costume's centre when it was turned into a tile sprite (so a map that
+  // replaces a picture of the same map lines up), the map's middle, its top-left corner, or numbers typed in
+  const anchorOf = (s, m) => { const T = tileOf(s); if (T.anchor === 'topleft') return { x: 0, y: 0 }; if (T.anchor === 'custom') return { x: Number(T.rc?.x) || 0, y: Number(T.rc?.y) || 0 }; return { x: m.pxW / 2, y: m.pxH / 2 }; };
   function drawOnStage(ctx, s) {
     const T = tileOf(s); if (!T || !T.map || !maps()[T.map]) return false;
     const rt = ready(T.map); if (!rt) return false;   // still reading: the costume shows meanwhile
@@ -316,6 +318,14 @@
       return { left: l, right: r, bottom: b, top: t }; };
     if (tight) g.tightBounds = s => live(s) ? g.spriteBounds(s) : tight(s);
     if (onScreen) g.onScreen = s => live(s) ? true : onScreen(s);
+    // G-Warp's fast "touching" reads costumes directly: with a tile sprite on either side, sample the overlap with the two
+    // questions above instead (costume pixel and drawn tile pixel)
+    const both = (a, b) => { if (!a || !b || a === b || !a.visible || !b.visible) return false; const A2 = g.spriteBounds(a), B2 = g.spriteBounds(b);
+      const l = Math.max(A2.left, B2.left), r = Math.min(A2.right, B2.right), bo = Math.max(A2.bottom, B2.bottom), t = Math.min(A2.top, B2.top); if (l > r || bo > t) return false;
+      const [p, q] = live(a) && !live(b) ? [b, a] : [a, b], step = Math.max(1, Math.sqrt(((r - l) * (t - bo)) / 900));
+      for (let y = bo + step / 2; y <= t; y += step) for (let x = l + step / 2; x <= r; x += step) if (g.spriteHasPoint(p, x, y) && g.spriteHasPoint(q, x, y)) return true;
+      return false; };
+    for (const k of ['spritesTouch', 'hitTest']) { const base = g[k]; if (typeof base === 'function') g[k] = (a, b) => (live(a) || live(b)) ? both(a, b) : base(a, b); }
     g.drawTileSprite = drawOnStage;
     return true;
   }
@@ -367,7 +377,9 @@
   function make(s, quiet) {
     if (!s) return null;
     if (!s.gwTileSprite) s.gwTileSprite = { on: true, made: new Date().toISOString() };
-    const T = s.gwTileSprite; T.on = true; T.layers = T.layers || {}; T.view = T.view || {}; T.anchor = T.anchor || 'center';
+    const T = s.gwTileSprite; T.on = true; T.layers = T.layers || {}; T.view = T.view || {};
+    if (!T.anchor) { const c = s.costumes?.[s.activeCostume]; let blank = true; try { blank = window.GW_COSTABS?.isBlankCostume ? GW_COSTABS.isBlankCostume(c) : !c; } catch {}
+      if (!blank && c?.rc) { T.anchor = 'custom'; T.rc = { x: Math.round(Number(c.rc.x) || 0), y: Math.round(Number(c.rc.y) || 0) }; } else T.anchor = 'center'; }
     if (!quiet) { afterChange(s); toast(`“${s.name}” is now a tile sprite. Link a map from Tiled in the Tiles tab.`); }
     return T;
   }
@@ -397,6 +409,7 @@
 .gwt-zoom button{height:26px;min-width:26px;padding:0 8px;border:1px solid #2b2f55;border-radius:7px;background:#14162a;color:#e2e8f0;font:700 12px system-ui;cursor:pointer}
 .gwt-zoom button:hover{background:#1d2040}.gwt-zoom b{min-width:46px;text-align:center;color:#cbd5e1;font:700 11px system-ui}
 .gwt-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px}
+.gwt-empty[hidden],.gwt-zoom[hidden]{display:none!important}
 .gwt-empty .gwt-card{max-width:420px}
 .gwt-side{display:flex;flex-direction:column;gap:10px;min-width:0;max-height:100%;overflow:auto}
 .gwt-card{padding:12px;border:1px solid #262a45;border-radius:12px;background:#11132a}
@@ -426,6 +439,7 @@
 .gwt-role.on{border-color:#3f6f55;background:#15291f;color:#86efac}
 .gwt-set{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;color:#cbd5e1;font:600 11.5px system-ui}
 .gwt-set select{max-width:150px;height:28px;padding:0 6px;border:1px solid #2f3358;border-radius:7px;background:#0d0f1f;color:#e2e8f0;font:600 11.5px system-ui}
+.gwt-num{width:64px;height:26px;padding:0 6px;border:1px solid #2f3358;border-radius:7px;background:#0d0f1f;color:#e2e8f0;font:600 11.5px system-ui}
 .gwt-chk{display:flex;align-items:center;gap:7px;margin:6px 0;color:#cbd5e1;font:600 11.5px system-ui;cursor:pointer}
 .gwt-card input[type=checkbox]{accent-color:#8b5cf6;width:14px;height:14px}
 .gwt-note{margin-top:6px;color:#64748b;font:500 10.5px/1.4 system-ui}
@@ -507,7 +521,8 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
       <section class="gwt-card" aria-label="View settings"><h4><i class="fa-solid fa-sliders" aria-hidden="true"></i>View</h4>
         <label class="gwt-set"><span>Render area</span><select data-act="area">${[['stage', 'Stage (480 × 360)'], ['720p', '720p'], ['1080p', '1080p'], ['1440p', '1440p'], ['4k', '4K']].map(([k, t]) => `<option value="${k}" ${v.area === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="gwt-set"><span>Ready past the edge</span><select data-act="ahead">${[0, 1, 2, 4, 8, 16].map(n => `<option value="${n}" ${Number(v.ahead) === n ? 'selected' : ''}>${n} tile${n === 1 ? '' : 's'}</option>`).join('')}</select></label>
-        <label class="gwt-set"><span>Sprite position is</span><select data-act="anchor"><option value="center" ${T.anchor !== 'topleft' ? 'selected' : ''}>map middle</option><option value="topleft" ${T.anchor === 'topleft' ? 'selected' : ''}>top-left corner</option></select></label>
+        <label class="gwt-set"><span>Sprite position is</span><select data-act="anchor"><option value="center" ${!T.anchor || T.anchor === 'center' ? 'selected' : ''}>map middle</option><option value="topleft" ${T.anchor === 'topleft' ? 'selected' : ''}>top-left corner</option><option value="custom" ${T.anchor === 'custom' ? 'selected' : ''}>map pixel…</option></select></label>
+        ${T.anchor === 'custom' ? `<div class="gwt-set"><span>Map pixel x / y</span><span><input type="number" data-act="rcx" value="${Number(T.rc?.x) || 0}" aria-label="Map pixel x" class="gwt-num"> <input type="number" data-act="rcy" value="${Number(T.rc?.y) || 0}" aria-label="Map pixel y" class="gwt-num"></span></div>` : ''}
         <label class="gwt-chk"><input type="checkbox" data-act="grid" ${v.grid ? 'checked' : ''}>Grid</label>
         <label class="gwt-chk"><input type="checkbox" data-act="frame" ${v.frame ? 'checked' : ''}>Show what the stage sees</label>
         <p class="gwt-note">Scroll to move, Ctrl + scroll to zoom, drag with the middle button (or left) to pan.</p></section>`;
@@ -540,7 +555,8 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
       if (Object.keys(cur).length) T.layers[k] = cur; else delete T.layers[k]; afterChange(s); }
     else if (a === 'area') { v.area = el.value; side(true); }
     else if (a === 'ahead') { v.ahead = Number(el.value) || 0; side(true); }
-    else if (a === 'anchor') { T.anchor = el.value === 'topleft' ? 'topleft' : 'center'; afterChange(s); }
+    else if (a === 'anchor') { T.anchor = ['topleft', 'custom'].includes(el.value) ? el.value : 'center'; if (T.anchor === 'custom' && !T.rc) { const m = live(s)?.model; T.rc = { x: m ? m.pxW / 2 : 0, y: m ? m.pxH / 2 : 0 }; } afterChange(s); }
+    else if (a === 'rcx' || a === 'rcy') { T.rc = T.rc || { x: 0, y: 0 }; T.rc[a === 'rcx' ? 'x' : 'y'] = Number(el.value) || 0; afterChange(s); }
     else if (a === 'grid' || a === 'frame') { v[a] = el.checked; paint(); side(true); }
     else if (a === 'zin' || a === 'zout') { const r = V.cv.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, v.z * (a === 'zin' ? 1.5 : 1 / 1.5)); }
     else if (a === 'fit') { v.z = 0; paint(); }
