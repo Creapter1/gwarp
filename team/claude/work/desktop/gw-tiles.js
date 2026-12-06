@@ -29,7 +29,8 @@
   const dirOf = p => { const i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); };
   const samePath = (a, b) => !!a && !!b && String(a).replace(/\\/g, '/').toLowerCase() === String(b).replace(/\\/g, '/').toLowerCase();
   const toDataUrl = (bytes, mime) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(new Blob([bytes], { type: mime })); });
-  const maps = () => { const e = E(); if (!e) return {}; if (!e.tileMaps || typeof e.tileMaps !== 'object') e.tileMaps = {}; return e.tileMaps; };
+  let lastSet = null, quietLan = false;   // the Engine.tileMaps object last seen by sync() (a new one = another project)
+  const maps = () => { const e = E(); if (!e) return {}; if (!e.tileMaps || typeof e.tileMaps !== 'object') { e.tileMaps = {}; if (!lastSet) lastSet = e.tileMaps; } return e.tileMaps; };
   const tileOf = s => (s && s.gwTileSprite) || null;
   const spr = () => { const e = E(); return e?.sprites?.[e.activeSpriteIndex] || null; };
 
@@ -363,7 +364,6 @@
     await linkFile(s, r.path);
   }
   // project opened / restored / joined: draw the saved copy at once, then read the files again (live)
-  let lastSet = null, quietLan = false;
   function sync() {
     const e = E(); if (!e) return; const M = e.tileMaps || null;
     if (M !== lastSet) { lastSet = M;

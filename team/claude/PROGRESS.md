@@ -312,3 +312,13 @@ LAN live API liveSig/liveData/liveApply).
 NEXT: (1) desktop/gw-tiles-main.js (main process: pick, load bundle, watch dirs) + preload.js bridge + main.js require and .gb3
 save dialog + lan-live.js 'tilemaps' key (PC files, back up first). (2) headless test with a fake bridge over the owner's map
 folder (staged at /mnt/user-data/uploads/The worst day/system data/maps), screenshots. (3) tests A/B/C, private_guard, PC zb.
+
+## 5 Dec 21:00 (US Eastern) - SAVE POINT 3: PC v15.69.0zb installed (lane A, Claude)
+Tile sprites (beta) + folder look installed on the PC: app.html (label Beta v15.69.0zb), gw-tiles.js + gw-tiles-main.js (new),
+preload.js (window.gwTiles + loads gw-tiles.js), main.js (tiles IPC, .gb3 save dialog), lan-live.js ('tilemaps' part).
+Backups: G-Warp Desktop\backup\before-v15690zb-{app.html,preload.js,main.js,lan-live.js}; note CLAUDE-CHANGES-v15.69.0zb.md.
+Checks: tools/gwt/t_tiles.js 25/25 (owner's 400x400 map: read 0.5 s, viewer zoom/pan/scroll, stage drawing, touching through tiles
++ Solid/Picture, live update from disk, missing picture -> broken power line and back, .gb3 save + reopen, LAN data); suites A, B
+pass; C diffs same as za (par/par3/par4 known); private_guard clean.
+Later: owner's map sprites (maps_UI//*) -> tile sprites (anchor = old chunk costume centre 1600,1600 at size 80), editor mode,
+costume -> tile, tile animations, zombie spawning, object layers.
