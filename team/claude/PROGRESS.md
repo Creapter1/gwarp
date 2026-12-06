@@ -387,3 +387,16 @@ costume -> tile, tile animations, zombie spawning, object layers.
 - PC v15.69.0ze installed 15:06 (byte-checked; backup G-Warp Desktop\backup\before-v15690ze-app.html; note
   CLAUDE-CHANGES-v15.69.0ze.md). Tests on this build: t_songwide 4/4, t_song8d 9/9, t_newmel 4/4, t_effects 9/9,
   t_animfix 14/14, Song maker self-test pass.
+
+## 6 Dec 15:22 (US Eastern) - Sparse tunes + Effect maker polish, PC v15.69.0zf (lane A, Claude)
+- Song maker modern tunes: sparseLine() after melodyLine (SPARSE notes per part by genre, 5-7 + energy; keeps bar
+  starts / beats / chord tones / long notes; legato to the next note, capped, never overlapping). Measured 1.01 -> 0.70
+  notes a beat, median length 2.8 -> 3.8 sixteenths. Playful unchanged. t_melsparse.js 5/5, t_meldensity.js (numbers).
+- Effect maker: unstable Chamberlin SVF replaced by a zero-delay (TPT) SVF (Jump/Gunshot/Alarm made NaN samples), polyBLEP
+  square/saw, 1.5 ms soft start, DC blocker, Polish sliders Room (Schroeder) / Body (sine an octave below) / Snap (noise
+  click), polish defaults on every kind, 9 new kinds (gem, magic, punch, land, click, error, swing, heal, bubble; 23).
+  [hidden] Update pill fixed. t_fxpolish.js 7/7 (575 renders clean), t_effects.js 9/9, t_fxprobe.js (numbers).
+- PC v15.69.0zf installed 15:21 (byte-checked; backup G-Warp Desktop\backup\before-v15690zf-app.html; note
+  CLAUDE-CHANGES-v15.69.0zf.md). Website not updated.
+- Next (owner, 15:16): code editor vs Scratch / TurboWarp, every tiny detail (drag one block vs the rest of the stack,
+  hover highlight of what will be grabbed, hidden tricks). "Same, but different" - the goal is a likable app.

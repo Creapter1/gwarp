@@ -9203,7 +9203,7 @@ nodes.push(el);cur=b.next;}return nodes;};
      Retro sound effects made from one wave, written from scratch for G-Warp: pick a kind (coin, jump, laser, zombie...),
      press it again for a new one, shape it with the sliders, then save it to the sprite. The recipe stays on the sound
      (gwSfx), so the sound can be opened here again and changed. Sound is made sample by sample (44.1 kHz, mono). */
-  const FX_DEF = { wave: 'square', freq: 440, slide: 0, dslide: 0, arp: 0, arpTime: 0.5, vibDepth: 0, vibSpeed: 6, attack: 0, sustain: 0.1, punch: 0, decay: 0.2, repeat: 0, duty: 0.5, dutySweep: 0, lp: 1, lpSweep: 0, res: 0, hp: 0, crunch: 0, vol: 0.6 };
+  const FX_DEF = { wave: 'square', freq: 440, slide: 0, dslide: 0, arp: 0, arpTime: 0.5, vibDepth: 0, vibSpeed: 6, attack: 0, sustain: 0.1, punch: 0, decay: 0.2, repeat: 0, duty: 0.5, dutySweep: 0, lp: 1, lpSweep: 0, res: 0, hp: 0, crunch: 0, vol: 0.6, room: 0, body: 0, snap: 0 };
   const FX_WAVES = [['square', 'Square'], ['saw', 'Saw'], ['sine', 'Sine'], ['triangle', 'Triangle'], ['noise', 'Noise']];
   const sec = v => v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(2) + ' s', pc = v => Math.round(v * 100) + '%', sg = (v, d, u) => (v > 0 ? '+' : '') + v.toFixed(d) + u;
   const lpHz = v => Math.round(60 * Math.pow(2, v * 8.4)), hpHz = v => Math.round(20 * Math.pow(2, v * 8.6));
@@ -9227,56 +9227,89 @@ nodes.push(el);cur=b.next;}return nodes;};
     ['res', 'Ring (resonance)', 0, 0.95, 0.01, 'Tone', pc],
     ['hp', 'Thin (high-pass)', 0, 1, 0.005, 'Tone', v => v <= 0 ? 'off' : hpHz(v) + ' Hz'],
     ['crunch', 'Crunch (8-bit)', 0, 1, 0.01, 'Tone', v => v ? pc(v) : 'off'],
-    ['vol', 'Volume', 0, 1, 0.01, 'Tone', pc]
+    ['vol', 'Volume', 0, 1, 0.01, 'Tone', pc],
+    ['room', 'Room (reverb)', 0, 1, 0.01, 'Polish', v => v ? pc(v) : 'off'],
+    ['body', 'Body (low tone)', 0, 1, 0.01, 'Polish', v => v ? pc(v) : 'off'],
+    ['snap', 'Snap (click)', 0, 1, 0.01, 'Polish', v => v ? pc(v) : 'off']
   ];
   const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const FX_KINDS = [
-    ['coin', 'fa-coins', 'Coin', () => ({ wave: pick(['square', 'square', 'saw']), freq: R(700, 1300), arp: pick([5, 7, 12]), arpTime: R(0.15, 0.4), sustain: R(0.04, 0.1), punch: R(0.3, 0.6), decay: R(0.12, 0.3), duty: R(0.3, 0.5) })],
-    ['jump', 'fa-arrow-up', 'Jump', () => ({ wave: 'square', duty: R(0.15, 0.5), freq: R(220, 420), slide: R(1.5, 3.2), sustain: R(0.05, 0.14), decay: R(0.08, 0.22), lp: R(0.6, 1) })],
-    ['laser', 'fa-bolt', 'Laser', () => ({ wave: pick(['square', 'saw', 'sine']), freq: R(900, 2200), slide: R(-7, -3), dslide: R(-4, 2), sustain: R(0.03, 0.12), decay: R(0.05, 0.2), duty: R(0.15, 0.5), dutySweep: R(-0.5, 0.5), hp: R(0, 0.2) })],
-    ['shot', 'fa-gun', 'Gunshot', () => ({ wave: 'noise', freq: R(350, 900), slide: R(-3, -1), punch: R(0.6, 1), sustain: R(0.02, 0.06), decay: R(0.18, 0.45), lp: R(0.5, 0.9), lpSweep: R(-4, -1.5), hp: R(0.02, 0.12), vol: 0.7 })],
-    ['boom', 'fa-burst', 'Explosion', () => ({ wave: 'noise', freq: R(60, 220), slide: R(-0.8, 0.3), punch: R(0.3, 0.8), sustain: R(0.15, 0.4), decay: R(0.5, 1.4), lp: R(0.35, 0.8), lpSweep: R(-2, 0), repeat: Math.random() < 0.3 ? R(0.18, 0.35) : 0, crunch: R(0, 0.3), vol: 0.75 })],
-    ['hit', 'fa-heart-crack', 'Hit', () => ({ wave: pick(['saw', 'square', 'noise']), freq: R(140, 420), slide: R(-3.5, -1), sustain: R(0.02, 0.07), decay: R(0.08, 0.2), hp: R(0, 0.15), crunch: R(0, 0.4) })],
-    ['power', 'fa-star', 'Power up', () => Math.random() < 0.5
+    ['coin', 'fa-coins', 'Coin', () => ({ wave: pick(['square', 'square', 'saw']), freq: R(700, 1300), arp: pick([5, 7, 12]), arpTime: R(0.15, 0.4), sustain: R(0.04, 0.1), punch: R(0.3, 0.6), decay: R(0.12, 0.3), duty: R(0.3, 0.5) , room: R(0.1, 0.25), snap: R(0, 0.15) })],
+    ['jump', 'fa-arrow-up', 'Jump', () => ({ wave: 'square', duty: R(0.15, 0.5), freq: R(220, 420), slide: R(1.5, 3.2), sustain: R(0.05, 0.14), decay: R(0.08, 0.22), lp: R(0.6, 1) , room: R(0, 0.12), body: R(0, 0.3) })],
+    ['laser', 'fa-bolt', 'Laser', () => ({ wave: pick(['square', 'saw', 'sine']), freq: R(900, 2200), slide: R(-7, -3), dslide: R(-4, 2), sustain: R(0.03, 0.12), decay: R(0.05, 0.2), duty: R(0.15, 0.5), dutySweep: R(-0.5, 0.5), hp: R(0, 0.2) , room: R(0.1, 0.3) })],
+    ['shot', 'fa-gun', 'Gunshot', () => ({ wave: 'noise', freq: R(350, 900), slide: R(-3, -1), punch: R(0.6, 1), sustain: R(0.02, 0.06), decay: R(0.18, 0.45), lp: R(0.5, 0.9), lpSweep: R(-4, -1.5), hp: R(0.02, 0.12), vol: 0.7 , body: R(0.2, 0.5), snap: R(0.4, 0.8), room: R(0.15, 0.35) })],
+    ['boom', 'fa-burst', 'Explosion', () => ({ body: R(0.4, 0.8), snap: R(0.3, 0.6), room: R(0.2, 0.45), wave: 'noise', freq: R(60, 220), slide: R(-0.8, 0.3), punch: R(0.3, 0.8), sustain: R(0.15, 0.4), decay: R(0.5, 1.4), lp: R(0.35, 0.8), lpSweep: R(-2, 0), repeat: Math.random() < 0.3 ? R(0.18, 0.35) : 0, crunch: R(0, 0.3), vol: 0.75 })],
+    ['hit', 'fa-heart-crack', 'Hit', () => ({ wave: pick(['saw', 'square', 'noise']), freq: R(140, 420), slide: R(-3.5, -1), sustain: R(0.02, 0.07), decay: R(0.08, 0.2), hp: R(0, 0.15), crunch: R(0, 0.4) , body: R(0.3, 0.6), snap: R(0.3, 0.7), room: R(0.05, 0.2) })],
+    ['power', 'fa-star', 'Power up', () => ({ room: R(0.15, 0.35), ...(Math.random() < 0.5
       ? { wave: pick(['square', 'sine']), freq: R(220, 420), slide: R(0.8, 2.2), vibDepth: R(0, 0.4), vibSpeed: R(8, 14), repeat: R(0.07, 0.14), sustain: R(0.25, 0.45), decay: R(0.2, 0.4) }
-      : { wave: pick(['square', 'triangle']), freq: R(300, 500), arp: pick([4, 5, 7]), arpTime: R(0.2, 0.4), slide: R(0.2, 0.8), sustain: R(0.2, 0.35), decay: R(0.2, 0.35) }],
-    ['blip', 'fa-hand-pointer', 'Blip', () => ({ wave: pick(['square', 'sine', 'triangle']), freq: R(500, 1200), sustain: R(0.02, 0.06), decay: R(0.03, 0.1), duty: R(0.25, 0.5), hp: R(0.05, 0.2) })],
-    ['zombie', 'fa-ghost', 'Zombie', () => ({ wave: pick(['saw', 'saw', 'square']), duty: R(0.1, 0.3), freq: R(65, 115), slide: R(-0.35, 0.05), vibDepth: R(0.6, 1.6), vibSpeed: R(2.5, 6), attack: R(0.08, 0.3), sustain: R(0.4, 0.9), decay: R(0.3, 0.7), lp: R(0.12, 0.28), res: R(0.4, 0.75), crunch: R(0.1, 0.35), vol: 0.8 })],
-    ['step', 'fa-shoe-prints', 'Footstep', () => ({ wave: 'noise', freq: R(300, 800), sustain: R(0.005, 0.02), decay: R(0.05, 0.12), lp: R(0.3, 0.5), hp: R(0.03, 0.1), punch: R(0.3, 0.6), vol: 0.85 })],
-    ['door', 'fa-door-open', 'Door creak', () => ({ wave: 'saw', freq: R(70, 130), slide: R(0.1, 0.6), repeat: R(0.018, 0.04), sustain: R(0.4, 0.9), decay: R(0.15, 0.3), lp: R(0.25, 0.45), res: R(0.5, 0.8), vibDepth: R(0.3, 1), vibSpeed: R(1, 3) })],
-    ['alarm', 'fa-bell', 'Alarm', () => ({ wave: pick(['square', 'saw']), freq: R(550, 900), vibDepth: R(2, 6), vibSpeed: R(3, 8), sustain: R(0.8, 1.4), decay: R(0.05, 0.2), duty: R(0.3, 0.5), lp: R(0.6, 0.9) })],
-    ['whoosh', 'fa-wind', 'Whoosh', () => ({ wave: 'noise', freq: R(900, 2000), attack: R(0.12, 0.3), sustain: R(0.05, 0.15), decay: R(0.25, 0.5), lp: R(0.38, 0.55), lpSweep: R(0.8, 2), res: R(0.2, 0.45), hp: R(0.1, 0.2), vol: 0.9 })],
-    ['random', 'fa-shuffle', 'Surprise me', () => ({ wave: pick(FX_WAVES)[0], freq: Math.pow(2, R(6, 11)), slide: Math.random() < 0.6 ? R(-4, 4) : 0, dslide: Math.random() < 0.3 ? R(-6, 6) : 0, arp: Math.random() < 0.35 ? pick([-12, -5, 3, 4, 5, 7, 12]) : 0, arpTime: R(0.1, 0.7), vibDepth: Math.random() < 0.3 ? R(0.1, 2) : 0, vibSpeed: R(2, 15), attack: Math.random() < 0.3 ? R(0, 0.2) : 0, sustain: R(0.03, 0.4), punch: R(0, 0.6), decay: R(0.05, 0.8), repeat: Math.random() < 0.2 ? R(0.05, 0.3) : 0, duty: R(0.1, 0.5), dutySweep: Math.random() < 0.3 ? R(-0.5, 0.5) : 0, lp: Math.random() < 0.4 ? R(0.3, 0.95) : 1, lpSweep: Math.random() < 0.3 ? R(-2, 2) : 0, res: R(0, 0.5), hp: Math.random() < 0.3 ? R(0, 0.25) : 0, crunch: Math.random() < 0.25 ? R(0, 0.5) : 0 })]
+      : { wave: pick(['square', 'triangle']), freq: R(300, 500), arp: pick([4, 5, 7]), arpTime: R(0.2, 0.4), slide: R(0.2, 0.8), sustain: R(0.2, 0.35), decay: R(0.2, 0.35) }) })],
+    ['blip', 'fa-hand-pointer', 'Blip', () => ({ wave: pick(['square', 'sine', 'triangle']), freq: R(500, 1200), sustain: R(0.02, 0.06), decay: R(0.03, 0.1), duty: R(0.25, 0.5), hp: R(0.05, 0.2) , room: R(0, 0.15) })],
+    ['zombie', 'fa-ghost', 'Zombie', () => ({ room: R(0.2, 0.4), body: R(0.2, 0.4), wave: pick(['saw', 'saw', 'square']), duty: R(0.1, 0.3), freq: R(65, 115), slide: R(-0.35, 0.05), vibDepth: R(0.6, 1.6), vibSpeed: R(2.5, 6), attack: R(0.08, 0.3), sustain: R(0.4, 0.9), decay: R(0.3, 0.7), lp: R(0.12, 0.28), res: R(0.4, 0.75), crunch: R(0.1, 0.35), vol: 0.8 })],
+    ['step', 'fa-shoe-prints', 'Footstep', () => ({ wave: 'noise', freq: R(300, 800), sustain: R(0.005, 0.02), decay: R(0.05, 0.12), lp: R(0.3, 0.5), hp: R(0.03, 0.1), punch: R(0.3, 0.6), vol: 0.85 , body: R(0.2, 0.5), snap: R(0.2, 0.5), room: R(0.05, 0.15) })],
+    ['door', 'fa-door-open', 'Door creak', () => ({ wave: 'saw', freq: R(70, 130), slide: R(0.1, 0.6), repeat: R(0.018, 0.04), sustain: R(0.4, 0.9), decay: R(0.15, 0.3), lp: R(0.25, 0.45), res: R(0.5, 0.8), vibDepth: R(0.3, 1), vibSpeed: R(1, 3) , room: R(0.2, 0.4) })],
+    ['alarm', 'fa-bell', 'Alarm', () => ({ wave: pick(['square', 'saw']), freq: R(550, 900), vibDepth: R(2, 6), vibSpeed: R(3, 8), sustain: R(0.8, 1.4), decay: R(0.05, 0.2), duty: R(0.3, 0.5), lp: R(0.6, 0.9) , room: R(0.1, 0.25) })],
+    ['whoosh', 'fa-wind', 'Whoosh', () => ({ wave: 'noise', freq: R(900, 2000), attack: R(0.12, 0.3), sustain: R(0.05, 0.15), decay: R(0.25, 0.5), lp: R(0.38, 0.55), lpSweep: R(0.8, 2), res: R(0.2, 0.45), hp: R(0.1, 0.2), vol: 0.9 , room: R(0.15, 0.35) })],
+    /* 6 Dec (Claude): refined kinds, made with the polish layers (room, body, snap) */
+    ['gem', 'fa-gem', 'Gem pickup', () => ({ wave: pick(['sine', 'triangle']), freq: R(880, 1320), arp: pick([7, 12]), arpTime: R(0.25, 0.35), punch: R(0.1, 0.3), sustain: R(0.06, 0.1), decay: R(0.25, 0.4), room: R(0.25, 0.4), snap: R(0.05, 0.15), vol: 0.55 })],
+    ['magic', 'fa-wand-magic-sparkles', 'Magic', () => ({ wave: 'triangle', freq: R(1000, 1800), arp: 12, arpTime: R(0.4, 0.6), vibDepth: R(0.2, 0.4), vibSpeed: R(10, 16), repeat: R(0.06, 0.09), sustain: R(0.35, 0.6), decay: R(0.3, 0.6), lp: R(0.8, 0.9), room: R(0.4, 0.6), vol: 0.5 })],
+    ['punch', 'fa-hand-fist', 'Punch', () => ({ wave: 'sine', freq: R(120, 180), slide: R(-4, -2.5), punch: R(0.6, 0.9), sustain: R(0.02, 0.04), decay: R(0.12, 0.2), body: R(0.5, 0.8), snap: R(0.6, 0.9), room: R(0.05, 0.15), vol: 0.8 })],
+    ['land', 'fa-person-falling', 'Land / thud', () => ({ wave: 'sine', freq: R(70, 110), slide: R(-2, -1), sustain: R(0.01, 0.03), decay: R(0.12, 0.25), lp: R(0.45, 0.6), body: R(0.3, 0.6), snap: R(0.3, 0.5), vol: 0.85 })],
+    ['click', 'fa-computer-mouse', 'Menu click', () => ({ wave: 'sine', freq: R(1500, 2600), sustain: R(0.004, 0.01), decay: R(0.02, 0.05), hp: R(0.08, 0.15), snap: R(0.3, 0.5), room: R(0.05, 0.12), vol: 0.5 })],
+    ['error', 'fa-circle-xmark', 'Wrong / denied', () => ({ wave: 'square', duty: R(0.25, 0.5), freq: R(160, 240), arp: pick([-5, -7]), arpTime: R(0.4, 0.5), sustain: R(0.12, 0.2), decay: R(0.08, 0.15), lp: R(0.55, 0.7), room: R(0.1, 0.2), vol: 0.55 })],
+    ['swing', 'fa-khanda', 'Sword swing', () => ({ wave: 'noise', freq: R(1500, 3000), attack: R(0.03, 0.06), sustain: R(0.02, 0.05), decay: R(0.12, 0.22), lp: R(0.5, 0.6), lpSweep: R(1.5, 3), res: R(0.4, 0.6), hp: R(0.2, 0.3), room: R(0.1, 0.2), vol: 0.9 })],
+    ['heal', 'fa-heart-pulse', 'Heal / level up', () => ({ wave: pick(['sine', 'triangle']), freq: R(440, 660), arp: pick([4, 5, 7]), arpTime: R(0.2, 0.3), slide: R(0.2, 0.6), repeat: R(0.1, 0.16), vibDepth: R(0, 0.15), sustain: R(0.35, 0.5), decay: R(0.3, 0.5), room: R(0.35, 0.5), vol: 0.5 })],
+    ['bubble', 'fa-droplet', 'Bubble pop', () => ({ wave: 'sine', freq: R(300, 600), slide: R(3, 6), sustain: R(0.01, 0.03), decay: R(0.04, 0.08), snap: R(0.05, 0.15), room: R(0.08, 0.15), vol: 0.6 })],
+    ['random', 'fa-shuffle', 'Surprise me', () => ({ room: Math.random() < 0.5 ? R(0, 0.3) : 0, body: Math.random() < 0.3 ? R(0, 0.4) : 0, snap: Math.random() < 0.3 ? R(0, 0.4) : 0, wave: pick(FX_WAVES)[0], freq: Math.pow(2, R(6, 11)), slide: Math.random() < 0.6 ? R(-4, 4) : 0, dslide: Math.random() < 0.3 ? R(-6, 6) : 0, arp: Math.random() < 0.35 ? pick([-12, -5, 3, 4, 5, 7, 12]) : 0, arpTime: R(0.1, 0.7), vibDepth: Math.random() < 0.3 ? R(0.1, 2) : 0, vibSpeed: R(2, 15), attack: Math.random() < 0.3 ? R(0, 0.2) : 0, sustain: R(0.03, 0.4), punch: R(0, 0.6), decay: R(0.05, 0.8), repeat: Math.random() < 0.2 ? R(0.05, 0.3) : 0, duty: R(0.1, 0.5), dutySweep: Math.random() < 0.3 ? R(-0.5, 0.5) : 0, lp: Math.random() < 0.4 ? R(0.3, 0.95) : 1, lpSweep: Math.random() < 0.3 ? R(-2, 2) : 0, res: R(0, 0.5), hp: Math.random() < 0.3 ? R(0, 0.25) : 0, crunch: Math.random() < 0.25 ? R(0, 0.5) : 0 })]
   ];
   const FXS = { p: { ...FX_DEF }, kind: '', live: true, buf: null, t: 0, edit: null, name: '' };
   const fxClamp = p => { const o = { ...FX_DEF, ...p }; for (const [k, , mn, mx] of FX_SL) o[k] = Math.max(mn, Math.min(mx, Number(o[k]) || 0)); if (!FX_WAVES.some(w => w[0] === o.wave)) o.wave = 'square'; return o; };
-  // the sound itself: one oscillator, pitch moves, a volume shape, two filters and an optional 8-bit crunch
+  /* 6 Dec (Claude, owner: "some sounds are good but we need more refined ones"). Measured every kind 12 times: Jump, Gunshot
+     and Alarm sometimes made broken samples (the old muffle filter went unstable when set high), most kinds clicked at the
+     start, square sounds carried DC (a thump), and square / saw aliased (a hiss on top). Now: a filter that cannot blow up,
+     clean (band-limited) square and saw, a soft start, DC removed, and three polish layers - Room (a small reverb),
+     Body (a soft tone an octave below that follows the pitch) and Snap (a short click of noise for impact). */
+  const blep = (t, dt) => { if (dt <= 0) return 0; if (t < dt) { const x = t / dt; return x + x - x * x - 1; } if (t > 1 - dt) { const x = (t - 1) / dt; return x * x + x + x + 1; } return 0; };
+  function fxRoom(x, amt, SR) { // small Schroeder room: 4 combs, 2 all-passes
+    if (amt <= 0) return x; const n = x.length, out = new Float32Array(n), fb = 0.62 + amt * 0.2, damp = 0.35;
+    const combs = [0.0297, 0.0371, 0.0411, 0.0437].map(d => ({ b: new Float32Array(Math.round(d * SR)), i: 0, f: 0 })), aps = [0.005, 0.0017].map(d => ({ b: new Float32Array(Math.round(d * SR)), i: 0 }));
+    for (let i = 0; i < n; i++) { let w = 0;
+      for (const c of combs) { const y = c.b[c.i]; c.f = y * (1 - damp) + c.f * damp; c.b[c.i] = x[i] + c.f * fb; c.i = (c.i + 1) % c.b.length; w += y; }
+      w *= 0.25; for (const a of aps) { const y = a.b[a.i]; const v = -0.7 * w + y; a.b[a.i] = w + 0.7 * y; a.i = (a.i + 1) % a.b.length; w = v; }
+      out[i] = x[i] + w * amt * 0.55; }
+    return out;
+  }
+  // the sound itself: one oscillator, pitch moves, a volume shape, two filters, an optional 8-bit crunch, then the polish
   function fxRender(p0, SR = 44100) {
-    const p = fxClamp(p0), total = Math.min(8, p.attack + p.sustain + p.decay), n = Math.max(32, Math.ceil(total * SR)), out = new Float32Array(n);
-    let ph = 0, f = p.freq, slide = p.slide, duty = p.duty, rep = 0, arpDone = false, noise = new Float32Array(32), lpLow = 0, lpBand = 0, hpY = 0, hpX = 0, hold = 0, holdN = 0;
+    const p = fxClamp(p0), total = Math.min(8, p.attack + p.sustain + p.decay), tail = p.room > 0 ? 0.15 + p.room * 0.7 : 0, n0 = Math.max(32, Math.ceil(total * SR)), n = n0 + Math.ceil(tail * SR), out = new Float32Array(n);
+    let ph = 0, phB = 0, f = p.freq, slide = p.slide, duty = p.duty, rep = 0, arpDone = false, noise = new Float32Array(32), ic1 = 0, ic2 = 0, hpY = 0, hpX = 0, hold = 0, holdN = 0, sn = 0;
     const fillNoise = () => { for (let k = 0; k < 32; k++) noise[k] = Math.random() * 2 - 1; }; fillNoise();
-    let lpc = p.lp >= 1 ? 0 : lpHz(p.lp); const hpc = p.hp <= 0 ? 0 : hpHz(p.hp), hpA = hpc ? 1 / (1 + 2 * Math.PI * hpc / SR) : 0, q = 1 - p.res * 0.97;
-    const crushStep = p.crunch > 0 ? 1 + Math.round(p.crunch * 14) : 1, levels = p.crunch > 0 ? Math.round(256 / Math.pow(2, p.crunch * 5)) : 0;
-    for (let i = 0; i < n; i++) {
+    let lpc = p.lp >= 1 ? 0 : lpHz(p.lp); const hpc = p.hp <= 0 ? 0 : hpHz(p.hp), hpA = hpc ? 1 / (1 + 2 * Math.PI * hpc / SR) : 0, kd = Math.max(0.03, 1 - p.res * 0.97);
+    const crushStep = p.crunch > 0 ? 1 + Math.round(p.crunch * 14) : 1, levels = p.crunch > 0 ? Math.round(256 / Math.pow(2, p.crunch * 5)) : 0, snapT = 0.003 + p.snap * 0.012;
+    for (let i = 0; i < n0; i++) {
       const t = i / SR;
       if (p.repeat > 0 && t - rep >= p.repeat) { rep = t; f = p.freq; slide = p.slide; arpDone = false; duty = p.duty; }
       if (p.arp && !arpDone && t - rep >= p.arpTime * total) { arpDone = true; f *= Math.pow(2, p.arp / 12); }
       f *= Math.pow(2, slide / SR); slide += p.dslide / SR; f = Math.max(20, Math.min(12000, f));
-      const fv = p.vibDepth ? f * Math.pow(2, p.vibDepth * Math.sin(2 * Math.PI * p.vibSpeed * t) / 12) : f;
-      ph += fv / SR; if (ph >= 1) { ph -= Math.floor(ph); if (p.wave === 'noise') fillNoise(); }
+      const fv = p.vibDepth ? f * Math.pow(2, p.vibDepth * Math.sin(2 * Math.PI * p.vibSpeed * t) / 12) : f, dt = fv / SR;
+      ph += dt; if (ph >= 1) { ph -= Math.floor(ph); if (p.wave === 'noise') fillNoise(); }
       duty = Math.max(0.02, Math.min(0.98, duty + p.dutySweep / SR));
-      let v = p.wave === 'square' ? (ph < duty ? 0.8 : -0.8) : p.wave === 'saw' ? 1.6 * ph - 0.8 : p.wave === 'sine' ? Math.sin(2 * Math.PI * ph) : p.wave === 'triangle' ? 3.2 * Math.abs(ph - 0.5) - 0.8 : noise[Math.min(31, Math.floor(ph * 32))];
-      if (lpc) { lpc = Math.max(40, Math.min(18000, lpc * Math.pow(2, p.lpSweep / SR))); const g = Math.min(1.4, 2 * Math.sin(Math.PI * Math.min(0.24, lpc / SR))); lpLow += g * lpBand; const hi = v - lpLow - q * lpBand; lpBand += g * hi; v = lpLow; }
+      let v = p.wave === 'square' ? 0.8 * ((ph < duty ? 1 : -1) + blep(ph, dt) - blep((ph - duty + 1) % 1, dt)) : p.wave === 'saw' ? 0.8 * (2 * ph - 1 - blep(ph, dt)) : p.wave === 'sine' ? Math.sin(2 * Math.PI * ph) : p.wave === 'triangle' ? 3.2 * Math.abs(ph - 0.5) - 0.8 : noise[Math.min(31, Math.floor(ph * 32))];
+      if (lpc) { lpc = Math.max(40, Math.min(18000, lpc * Math.pow(2, p.lpSweep / SR))); const g = Math.tan(Math.PI * Math.min(0.45, lpc / SR)), a1 = 1 / (1 + g * (g + kd)), a2 = g * a1, a3 = g * a2, v3 = v - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; v = v2; } // stable (zero-delay) filter
       if (hpA) { const y = hpA * (hpY + v - hpX); hpX = v; hpY = y; v = y; }
+      if (p.body > 0) { phB += dt / 2; if (phB >= 1) phB -= 1; v += Math.sin(2 * Math.PI * phB) * p.body * 0.75; }
       let env; if (t < p.attack) env = t / p.attack; else if (t < p.attack + p.sustain) env = 1 + p.punch * (1 - (t - p.attack) / Math.max(1e-4, p.sustain)); else env = Math.max(0, 1 - (t - p.attack - p.sustain) / p.decay);
       v *= env * p.vol;
+      if (p.snap > 0 && t < snapT * 4) { const w = Math.random() * 2 - 1; sn = w - sn * 0.6; v += sn * p.snap * 0.6 * Math.exp(-t / snapT) * p.vol; } // a short bright click on top
       if (crushStep > 1) { if (holdN-- <= 0) { holdN = crushStep - 1; hold = levels ? Math.round(v * levels) / levels : v; } v = hold; }
-      out[i] = v;
+      out[i] = Number.isFinite(v) ? v : 0;
     }
-    let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
-    const k = peak > 0.95 ? 0.95 / peak : 1, fade = Math.min(n, Math.round(SR * 0.004));
-    for (let i = 0; i < n; i++) out[i] *= k * (i >= n - fade ? (n - i) / fade : 1);
-    return out;
+    let x = out; { let px = 0, py = 0; for (let i = 0; i < n; i++) { const y = x[i] - px + 0.995 * py; px = x[i]; py = y; x[i] = y; } } // DC out
+    x = fxRoom(x, p.room, SR);
+    const rise = Math.round(SR * 0.0015); for (let i = 0; i < Math.min(rise, n); i++) x[i] *= i / rise; // soft start: no click
+    let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(x[i]));
+    const k = peak > 0.95 ? 0.95 / peak : 1, fade = Math.min(n, Math.round(SR * 0.006));
+    for (let i = 0; i < n; i++) x[i] *= k * (i >= n - fade ? (n - i) / fade : 1);
+    return x;
   }
   function fxBuffer(p) { const d = fxRender(p), b = ac().createBuffer(1, d.length, 44100); b.copyToChannel(d, 0); return b; }
   function fxPlay() {
@@ -9338,7 +9371,8 @@ nodes.push(el);cur=b.next;}return nodes;};
 #gwfx .gwfx-save{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #gwfx .gwfx-save input[type=text]{flex:1;min-width:140px;height:34px;padding:0 10px;border:1px solid var(--gw7-line);border-radius:10px;background:#0b0d1a;color:var(--gw7-text);font:600 12.5px system-ui}
 #gwfx .gwfx-live{display:flex;gap:6px;align-items:center;color:#cbd5e1;font:600 11.5px system-ui;margin-left:auto}
-#gwfx button:focus-visible,#gwfx input:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}` }));
+#gwfx button:focus-visible,#gwfx input:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+#gwfx [hidden]{display:none!important}` }));
     const wrap = h('div', { id: 'gwfx' });
     wrap.appendChild(h('div', { class: 'gw7-pane-intro' }, h('h3', { class: 'gw7-title', text: 'Effect maker' }), h('p', { class: 'gw7-sub', text: 'Pick a kind of sound. Press it again for a new one, or shape it with the sliders. Then save it to your sprite.' })));
     wrap.appendChild(h('div', { class: 'gwfx-kinds', role: 'group', 'aria-label': 'Kinds of sound' }, FX_KINDS.map(([id, ic, label]) => h('button', { type: 'button', class: 'gwfx-kind', 'data-kind': id, 'aria-pressed': 'false', title: label + ': press again for another one', onclick: () => fxKind(id) }, h('i', { class: 'fa-solid ' + ic, 'aria-hidden': 'true' }), label))));
@@ -9352,7 +9386,7 @@ nodes.push(el);cur=b.next;}return nodes;};
         h('button', { type: 'button', class: 'gw7-btn', title: 'Back to a plain beep', onclick: () => { FXS.p = { ...FX_DEF }; FXS.kind = ''; fxSync(); fxPlay(); }, html: '<i class="fa-solid fa-rotate-left"></i> Plain beep' }),
         h('label', { class: 'gwfx-live' }, h('input', { type: 'checkbox', checked: '', onchange: e => { FXS.live = e.target.checked; } }), 'Play while I change it'))));
     const groups = h('div', { class: 'gwfx-groups' });
-    for (const gname of ['Pitch', 'Shape', 'Tone']) {
+    for (const gname of ['Pitch', 'Shape', 'Tone', 'Polish']) {
       const card = h('div', { class: 'gwfx-card' }, h('h4', { text: gname }));
       for (const [k, label, mn, mx, step, grp] of FX_SL) {
         if (grp !== gname) continue;
@@ -10907,9 +10941,10 @@ nodes.push(el);cur=b.next;}return nodes;};
     const motif = (tune === 'fresh' && fr ? (tw ? [mo.nC, mo.nC, mo.nD, mo.nC] : [mo.nA, mo.nA, mo.nB, mo.nA]) : tune === 'mix' && fr ? (tw ? [mo.nC, mo.C, mo.nD, mo.nC] : [mo.A, mo.A, mo.nA, mo.B]) : (tw && mo.C ? [mo.C, mo.C, mo.D, mo.C] : [mo.A, mo.A, mo.B, mo.A]))[p % 4], inScale = new Set(SCALES[S.mode].map(v => (S.root + v) % 12));
     const sc = S.modeOverride ? SCALES[S.mode] : moodTune()[0], hiM = modern() ? 77 : 84, loM = modern() ? 57 : 62; let prev = (modern() ? 64 : 72) + chords[0].pc; // modern: an octave lower, less like a nursery tune
     const vr = modern() && p >= 2 ? rng(((S.seed >>> 0) ^ Math.imul(p + 1, 2654435761)) >>> 0) : null; // same tune, a little different every part (rhythm and main notes stay)
-    const out = []; let keep = 0;
+    const out = [], strong = []; let keep = 0;
     motif.forEach(ev => {
       if (lv === 1 && !ev.chord && (ev.deg == null || (keep++ % 2))) return; // mid: a simpler tune (classic: no passing notes; fresh: every other one)
+      strong.push(!!ev.chord);
       const c = chords[ev.step >= 16 ? 1 : 0];
       let midi;
       if (ev.chord) { const ci = ((ev.idx % 4) + 4) % 4; midi = 60 + (ci === 3 ? c.pc + 12 : c.tones[ci]); while (midi < prev - 6) midi += 12; while (midi > prev + 6) midi -= 12; }
@@ -10920,7 +10955,24 @@ nodes.push(el);cur=b.next;}return nodes;};
       while (midi > hiM) midi -= 12; while (midi < loM) midi += 12; prev = midi;
       out.push([ev.step, ev.len * 0.92 * (ev.chord ? 1 : (ev.gate || 1)), midi]);
     });
-    return out;
+    return modern() ? sparseLine(out, strong, lv) : out; // Playful keeps its bouncy tunes
+  }
+  /* 6 Dec (Claude, owner: "make the Song maker's own melodies sparser, the best ever"): measured, our modern tunes played
+     1.0 notes a beat, mostly short (under a beat) and often off the beat (house: never on it). SOUNDRAW's trap melodies
+     (measured by numbers only): 0.3-0.9 a beat, on the beat, a beat or longer. So in the modern sound a tune keeps its
+     strongest notes (bar starts, beats, chord tones, long ones), and each one rings on until the next. How many it keeps
+     depends on the genre: laid-back styles fewer, dance styles a few more, busy parts one more. */
+  const SPARSE = { trap: 5, drill: 5, phonk: 5, sexydrill: 5, rnb: 5, lofi: 5, boombap: 5, westcoast: 5, reggae: 5, dancehall: 6, reggaeton: 6,
+    worldhh: 6, afrobeats: 6, electronica: 5, dnb: 5, techno: 6, orchestra: 6, jazz: 7, electro: 7, house: 7, techhouse: 7, garage: 7, jersey: 7,
+    tropical: 7, citypop: 7, funk: 7, rock: 7, country: 7 };
+  function sparseLine(out, strong, lv) {
+    if (out.length < 3) return out;
+    const max = Math.max(3, (SPARSE[S.genre] || 6) + (lv >= 4 ? 1 : 0) - (lv <= 1 ? 1 : 0)), cap = (SPARSE[S.genre] || 6) <= 5 ? 8 : 6;
+    const score = (n, i) => (n[0] % 16 === 0 ? 4 : 0) + (n[0] % 8 === 0 ? 1.5 : 0) + (n[0] % 4 === 0 ? 3 : 0) + (n[0] % 2 ? -2 : 0) + (strong[i] ? 2 : 0) + Math.min(2, n[1] / 4) - i * 0.01;
+    let keep = out.map((n, i) => [score(n, i), i]).sort((x, y) => y[0] - x[0]).slice(0, max).map(x => x[1]);
+    if (!keep.includes(0)) keep[keep.length - 1] = 0; // the tune still starts where it starts
+    keep = [...new Set(keep)].sort((x, y) => x - y);
+    return keep.map((i, k) => { const n = out[i], room = (k + 1 < keep.length ? out[keep[k + 1]][0] : 32) - n[0]; return [n[0], Math.min(room * 0.98, Math.max(n[1], Math.min(cap, room) * 0.94)), n[2]]; }); // never into the next note
   }
   /* v15.54.0 (Claude, owner's TODO 2026-10-21 "Create Melody"): a melody the user drew in Instruments -> Create Melody.
      notes: [{ step 0-31, len in steps, deg 0-7 }] (deg = do re mi ... do). It follows the song's key and the mood's scale.
