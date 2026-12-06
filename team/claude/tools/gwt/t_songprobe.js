@@ -12,10 +12,10 @@ const LIST = (process.argv[4] || 'trap:dark,phonk:dark,electro:hype,orchestra:ep
   await page.evaluate(() => window.switchMainTabV15?.('sounds')); await page.waitForTimeout(800);
   for (const item of LIST) {
     const [genre, mood] = item.split(':');
-    const url = await page.evaluate(async ([genre, mood]) => {
-      const A = window.GW_SONG_ARRANGER, S = A.state; A.setStyle({ genre, mood }); S.parts = 4; S.seed = 12345; A.generate(false);
+    const url = await page.evaluate(async ([genre, mood, SOUND, SPACE, PARTS]) => {
+      const A = window.GW_SONG_ARRANGER, S = A.state; S.sound = SOUND; S.space = SPACE; A.setStyle({ genre, mood }); S.parts = PARTS; S.seed = 12345; S.bpm = (A.genres || []).find?.(g => g.id === genre)?.bpm || S.bpm; A.generate(false);
       const buf = await A.renderOffline(44100, 2); return { url: window.GW_V1570_STUDIO.wavUrl(buf), sec: buf.duration, bpm: S.bpm, inst: JSON.stringify(S.inst), sound: S.sound };
-    }, [genre, mood]);
+    }, [genre, mood, process.env.SOUND || 'modern', process.env.SPACE || 'stereo', +(process.env.PARTS || 4)]);
     fs.writeFileSync(`/home/claude/vr3/song/${TAG}_${genre}_${mood}.wav`, Buffer.from(url.url.split(',')[1], 'base64'));
     console.log(TAG, genre, mood, url.sec.toFixed(1) + 's', url.bpm + 'bpm', 'sound=' + url.sound, url.inst.slice(0, 160));
   }

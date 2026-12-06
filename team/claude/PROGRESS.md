@@ -370,3 +370,20 @@ costume -> tile, tile animations, zombie spawning, object layers.
   backup G-Warp Desktop\backup\before-v15690zd-app.html; note CLAUDE-CHANGES-v15.69.0zd.md). Tests: A all pass, B 19/19 OK,
   C (perf) was still running at 14:47. Website NOT updated (animation bug is not on the website: no mark there).
 - Sent the owner: theme v2 mp3, Song maker trap before/after mp3s, sound-sense.skill package.
+
+## 6 Dec 15:07 (US Eastern) - Song maker: Playful refined, 3D / 8D Space, 10 sparse melodies, PC v15.69.0ze (lane A, Claude)
+- Owner: "Playful keeps the old sound - yes, but refine them with what you learned"; "focus on surround / 3D / 8D, brain-
+  melting music"; website NOT yet (improve more first); Jet Lancer not now.
+- Playful (classic): same buses as modern now (Haas pads/fills 14 ms, melody dotted-8th echo, more room), melody high-shelf
+  -6 dB at 6.5 kHz (music box / square sting), hats lp 11.5 kHz + panned. Width 0.02 -> 0.14-0.44, top 3-5 dB softer.
+- Space (S.space 'stereo'|'3d'|'8d', select #gwArrSpace, saved in loadRecipe + song meta): space3d() in buses(). HRTF
+  PannerNodes; 8D = oscillator-driven circles (PeriodicWave start phase from song time, so parts never jump; live play
+  stops the oscillators in stop()), riding StereoPanner for clear motion, darker behind; bass/kick/snare center.
+  t_song8d.js 9/9 (melody L/R follows the 4-bar circle: correlation 0.89).
+- Owner opened SOUNDRAW (soundraw.io editor, Trap) in the side browser: in-page analysis (numbers only, nothing copied or
+  downloaded) of 22 melody + 11 other stems: melodies 0.3-0.9 notes/beat, on-beat, >= 1-beat notes, mid register, wide
+  instruments; pads quiet and wide; 808 long notes; drums carry the rhythm. Their files are layered loops per stem and
+  energy (h1/h2/h3). Our library was 1.5 notes/beat -> 10 new sparse melodies (84 total). t_newmel.js 4/4.
+- PC v15.69.0ze installed 15:06 (byte-checked; backup G-Warp Desktop\backup\before-v15690ze-app.html; note
+  CLAUDE-CHANGES-v15.69.0ze.md). Tests on this build: t_songwide 4/4, t_song8d 9/9, t_newmel 4/4, t_effects 9/9,
+  t_animfix 14/14, Song maker self-test pass.

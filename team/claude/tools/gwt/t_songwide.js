@@ -17,7 +17,7 @@ const res = []; const ok = (n, v, x = '') => res.push((v ? 'PASS ' : 'FAIL ') + 
   }, sound);
   const mo = await stat('modern'), cl = await stat('classic');
   ok('modern sound is stereo (width > 0.15)', mo.width > 0.15, JSON.stringify(mo));
-  ok('playful (classic) sound stays as before (mono, width < 0.06)', cl.width < 0.06, JSON.stringify(cl));
+  ok('playful (classic) sound is stereo too now (width > 0.15)', cl.width > 0.15, JSON.stringify(cl));
   ok('clean audio: no broken samples, no clipping, not silent', !mo.nan && !cl.nan && mo.peak <= 1 && mo.peak > 0.1 && cl.peak > 0.1, JSON.stringify([mo.peak, cl.peak]));
   // live playback builds the same buses on the real AudioContext
   const live = await page.evaluate(async () => { const A = window.GW_SONG_ARRANGER, S = A.state; S.sound = 'modern'; const p = document.getElementById('gwArrPlay'); if (!p) return 'no play button';
