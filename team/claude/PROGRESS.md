@@ -416,3 +416,13 @@ costume -> tile, tile animations, zombie spawning, object layers.
 - Next parity ideas: gray "ghost" insertion marker while dragging (Scratch shows a gray copy where blocks will land;
   we show a line), outline on the input a reporter will drop into, bump overlapping scripts apart after a drop,
   auto-scroll at the edges while dragging (check), double-click monitor to switch its mode (check).
+
+## 6 Dec 16:14 (US Eastern) - WEBSITE v15.70.25 released (owner: "add to web"; chose: all PC updates, no tiles)
+- main = 3a9613a (was cd158de; backup branch backup-main-v15.70.24 pushed first). Files: app.html (= work app.html,
+  version 15.70.25), gw-fast.js, gw-perf.js, desktop/Update-G-Warp.ps1, lib/scratch-fonts.js, lib/fonts-LICENSES.txt,
+  brand/TRADEMARK.md. Tile sprites stay PC-only (gw-tiles*.js are desktop files, not on the website).
+- private_guard: clean. Full test list on the website build (rel = site): A all pass (t_par 0/53, t_par2 0/28, thin 14/14,
+  drag 7/7, book 10/10, saves OK), B 19/19 OK, C diffs = the known ones (par 58/60, par3 157/159, par4 n03/tick/my/tg),
+  play OK; feature tests t_grabone 11, t_scratchparity 8, t_cwrap 4, t_animfix 14, t_fxpolish 7, t_melsparse 5,
+  t_song8d 9, t_newmel 4, t_songwide 4, t_effects 9 - all pass. raw.githubusercontent main shows v15.70.25.
+- Work app.html version set to 15.70.25 (now identical to the website app.html).
