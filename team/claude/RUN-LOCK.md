@@ -1,3 +1,3 @@
-status: free
-since: 2026-12-06 19:55 US Eastern
-last: lane A (Claude): mission round done - ghost, Duplicate carry, Alt copy, bump, block switching, block comments (save point 16, PC zi)
+status: taken
+since: 2026-12-06 19:50 US Eastern
+by: lane A (Claude): editor first-open size bugs, project .exe export, G-Warp full exe, SVG icons to code
