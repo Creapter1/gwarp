@@ -100,3 +100,22 @@ bottom) · `MERGE-QUEUE.txt` (one path note) · `team/ai-team/README.md`, `CHATG
 | chatgpt/clone-limit-warning, chatgpt/clone-limit-warning-v2 | notes appended to team/chatgpt/CHATGPT-NOTES.md; 8 proposal modules → team/chatgpt/*.js (clone-limit, frame-budget, crash-recovery-offer, stop-clone-cleanup, stuck-script-choice, open-scratch-link, text-list-limits). Their old copies of app.html/index.html/README were NOT taken (outdated). | merged into ai-team (keep-ours merge) |
 | chatgpt/l8-art-art-001 | ART-001 hero kid options A/B/C + preview → team/ai-team/shared/2026-10-26-chatgpt-ART-001/, lane log → team/chatgpt/lanes/L8-ART/ | merged into ai-team (keep-ours merge) |
 | ollama-work | bug report → team/bugs/BUG-20261027-1349-background-music-does-not-play.md | merged into ai-team (keep-ours merge) |
+
+## Pass 4 (7 Dec 2026, Claude) – old developer tools deleted from app.html (owner's request)
+Owner, 7 Dec: delete (not hide) "Gemini Review", "AI report", "Preview" and "contract" from the Developer area; keep "Extensions";
+"list them [...] what we removed, how it used to be". Done with `bigcheck/remove_dev.py` on build v15.69.0zk: **73,764 bytes less**
+in `team/claude/work/app.html`. Everything removed is still in git history (any commit before 7 Dec 2026, e.g. `902f85e`).
+
+| Removed | What it was / how it used to work | Where it was in app.html |
+|---|---|---|
+| Gemini Review (`gwV7ReviewBtn`) | A Developer button that opened a "review" box: you pasted an AI review (from Gemini) and it listed the findings next to the project. Nothing used it any more. | script v7 ("Gemini review UI"), the dev-buttons lists |
+| AI Report window (`gwAiReport`, `gw8OpenReportBtn`, "Add to the report") | A big window that showed the AI Report text (project health, errors, notes) to copy into an AI chat, plus an "Add to the report" card. | "AI Report (replaces AI Handoff + Gemini Review)" styles + script, `gw8OpenReportBtn` |
+| Preview / Canvas inspector (`gwV7PreviewBtn`) | A Developer window that showed a live picture of the stage canvas with its size and layers, for checking drawing bugs. | script v7 ("Preview / Canvas inspector") |
+| Contract (`gwAccountabilityBtn`, `GW8.contract`) | The "non-regression contract": a window listing rules (keep old code, test, open Preview) and a console line about it on every start. | script v8 (`GW8.contract`, `GW8.openAccountability`) |
+| AI Handoff panel (Ctrl+Alt+G, `GW.aiScan`, self tests) | The oldest AI helper: a panel that scanned the page and built a "handoff" text for another AI. Replaced long ago by the AI Report, then unused. | core script ("AI HANDOFF + DIAGNOSTICS") |
+| 19 handoff "manifests" (`gw-ai-handoff`, `gw-v12-handoff`, `gw-v15*-manifest`, …) | JSON notes inside the page for the AI team (what each version changed). Only the handoff panel read them. | `<script type="application/json">` blocks |
+| v7 / v9 diagnostics wrappers | Code that checked the page after loading and logged a "reconciliation" report for the panels above. | scripts v7, v9 |
+
+**Kept on purpose:** Extensions (owner: keep), AST, Load Extension URL, the hidden Debug Panel, and the report *text* engine
+(`GW_AI_REPORT.text` / `.data`) that "Report a problem" and the bug kit still use. Tests after the removal: page scripts 241/241
+parse, suite A FAIL 0/53 and 0/28, suite B 19/19 OK, the Developer menu shows only AST, Extensions, Load Extension URL.

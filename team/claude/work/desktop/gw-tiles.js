@@ -482,7 +482,8 @@ body:not(.gwt-has-tiles) #gwtBlocks{display:none}
     return `<svg viewBox="0 0 360 160" role="img" aria-label="A map made of tiles"><rect width="360" height="160" fill="#0d0f1f"/>${cells.join('')}<rect x="258" y="104" width="94" height="44" rx="8" fill="#151936" stroke="#3a3f6a"/><text x="270" y="122" fill="#e2e8f0" font-size="11" font-weight="700" font-family="system-ui">map.tmx</text><circle cx="274" cy="136" r="3.5" fill="#4ade80"/><text x="282" y="140" fill="#94a3b8" font-size="10" font-family="system-ui">live</text></svg>`;
   }
   const shortDir = p => { const sep = String(p).includes('\\') ? '\\' : '/', parts = String(p).split(/[\\/]/).filter(Boolean); parts.pop(); return parts.length > 2 ? '…' + sep + parts.slice(-2).join(sep) : parts.join(sep); };
-  const viewOf = s => { const T = tileOf(s); T.view = T.view || {}; const v = T.view; if (v.grid === undefined) v.grid = true; if (v.frame === undefined) v.frame = true; if (!v.area) v.area = '1080p'; if (v.ahead === undefined) v.ahead = 2; return v; };
+  /* 7 Dec (owner's error report 01:02: "Show the costume again" left the viewer on a sprite that is no longer a tile sprite, and this threw 5 times a second) */
+  const viewOf = s => { const T = tileOf(s); if (!T) return { grid: false, frame: false, area: '1080p', ahead: 2, z: 1, x: 0, y: 0 }; T.view = T.view || {}; const v = T.view; if (v.grid === undefined) v.grid = true; if (v.frame === undefined) v.frame = true; if (!v.area) v.area = '1080p'; if (v.ahead === undefined) v.ahead = 2; return v; };
   function statusOf(s) {
     const T = tileOf(s), rec = T?.map && maps()[T.map], rt = rec && RT.get(T.map);
     if (!rec) return null;

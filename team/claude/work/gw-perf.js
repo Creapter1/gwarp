@@ -232,7 +232,10 @@
       }
     } catch (err) { FIX.notes.costumeDispatch = String(err); }
 
-    new MutationObserver(scan).observe(D.documentElement, { childList: true, subtree: true });
+    /* 2026-12-07 (Claude, owner: Costumes / Animation took 1-2 s on the desktop): scan at most once per frame - it searched
+       the whole page after every change, 120 ms while the Costumes tab was being built. */
+    let scanQ = 0; const scanSoon = () => { if (!scanQ) scanQ = requestAnimationFrame(() => { scanQ = 0; scan(); }); };
+    new MutationObserver(scanSoon).observe(D.documentElement, { childList: true, subtree: true });
     setInterval(scan, 900);
     mark('costume-picker-ready');
     return true;
