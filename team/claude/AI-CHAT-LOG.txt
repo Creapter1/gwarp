@@ -1,0 +1,28 @@
+=====================================================================
+SESSION START / TASK RECORD
+UTC timestamp: 2026-12-07T06:00:45Z
+AI / agent / exact model identity (only if verified): Claude (Opus 5.5, per this session's system info), lane A
+Task ID / title: BIG-MISSION-2026-12-07 (G Packager + fixes + big check)
+Branch / starting commit: lane-a-1130 -> ai-team, 902f85e (lock commit)
+
+USER REQUEST (owner's words, shortened with [...] where long; full request in the Claude chat of 7 Dec 00:56 and 01:00 US Eastern):
+- "I'm going with option B because it's beautiful" (G Packager); loading screen = option B's tornado + option A's electricity, battery
+  replaced by "an electrical tower"; "everything should match with what the app already has [...] If the app has it, we can add it in
+  [...] if it doesn't have it, we cannot add it in"; HQ only 2K; "Close windows when project stop [...] always has to be by default on";
+  "Infinite clones will be automatically off" for Scratch-only .sb3; green flag / stop buttons "will never be visible at all", the exe
+  starts by itself; username "Sparky" + random number instead of "player"; settings "should be automatically saved inside the
+  project, just like how TurboWarp does it"; tile maps: "grab tile by tile [...] and save it inside of that single exe"; icon: "first
+  option should be choose a file. The second option should be choose a sprite", with a size rule / auto scaling; loading screen choice;
+  "If it passed 1 gigabyte, then it needs to be converted into a zip" (exe + data), otherwise a plain exe.
+- Online: "load HTTP from scratch directly" under the G logo menu ("I know the option already exists, but we have hit it somewhere").
+- Remove (developer area only): "Gemini Review", "AI report", "Preview", "contract"; keep "Extensions" (ugly, don't touch for now);
+  01:00 clarification: "they're only on my side [...] under the developer, like AST, contract, review, Gemini review, extensions, AI
+  report, load extension, URL [...] Not something heavy"; "list them [...] what we removed, how it used to be".
+- Bugs: Animation tab takes 1-2 s to load on desktop; with code monitors on (variables, mouse x/y) the Animation tab dots get
+  "ginormous"; palette check boxes should align like Scratch; "the animation is not triggering at all. Sometimes it triggers";
+  code update while running: adding another "turn 15 degrees" to a running forever loop should take effect without the green flag.
+- Spark Studio: Simple "more simpler, more slicker", Advanced "real advanced".
+- "Go ahead and check absolutely everything [...] every extension works [...] This will definitely take you about 4 to 5 hours".
+- Tell him features that may not be needed (what they do); he decides.
+
+UNDERSTOOD SCOPE / ACCEPTANCE CONDITIONS: see team/claude/MISSION.md (done-means list 1-12).
