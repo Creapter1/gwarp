@@ -119,3 +119,25 @@ in `team/claude/work/app.html`. Everything removed is still in git history (any 
 **Kept on purpose:** Extensions (owner: keep), AST, Load Extension URL, the hidden Debug Panel, and the report *text* engine
 (`GW_AI_REPORT.text` / `.data`) that "Report a problem" and the bug kit still use. Tests after the removal: page scripts 241/241
 parse, suite A FAIL 0/53 and 0/28, suite B 19/19 OK, the Developer menu shows only AST, Extensions, Load Extension URL.
+
+## Pass 5 (7 Dec 2026, Claude) – AST, Debug Panel and the More menu copies deleted; Load Extension URL moved (owner's request)
+Owner, 7 Dec 04:13 + 04:17: "AST [...] Load Extension URL [...] Debug Panel [...] I don't need these ones"; then: Load Extension URL
+should be "an extension inside of extensions, just like TurboWarp [...] not to delete it, mostly like to move it"; Undo, Redo and
+Turbo in the More menu are copies of Ctrl+Z, Ctrl+Y and the Turbo switch in Settings. Done with `bigcheck/zl_edit.py` on build
+v15.69.0zl. Everything removed is still in git history (any commit before this pass).
+
+| Removed | What it was / how it used to work | Where it was |
+|---|---|---|
+| AST mirror (`GW9.captureAST`, `window.GW_AST`, `GW9.refreshAST`, `GW9.downloadAST`, the "AST" Developer button `gwAstExportBtn`) | A copy of the scripts as a JSON tree ("Abstract Syntax Tree": type, inputs, inner scripts) for AI tools; the button downloaded it as G-Warp-project.ast.json. It was rebuilt after clicks and was already left out of saves (10.7 MB in a 5 MB game). Nothing read it. | app.html "Versioned AST mirror" (v9 block), the v9 .gwarp.json and v12 saves (`ast:` fields), projectData (`noAst`), the GWZ save (`out.ast`), dev-button lists; gw-book.js `ast()` |
+| Debug Panel (`debugBtn`, `GW8.debugPanel`, `gwDebugOverlay`) | An old hidden window with Pause / Resume / Step and a list of running scripts. | More menu HTML, v8 core ("Basic debugger / breakpoints") |
+| Double-click breakpoints (`GW8.toggleBreakpoint`, `data-breakpoint`, `.gw-breakpoint`, `pausedByBreakpoint`, `GW8.__bpAny`) | Double-clicking a block gave it an orange "breakpoint": the project paused there ("Breakpoint hit"). Without the hidden panel there was no Resume button, so a double-click could stop a game for good. | v8 core, the engine's step loop (2 places), gw-fast.js (one check), the block copy code |
+| Undo / Redo / Turbo Mode items in the More menu (`undoBtn`, `redoBtn`, `extra-tools-turbo`, the "Edit & play" heading) | Copies: Ctrl+Z / Ctrl+Y (and the code area's right-click Undo / Redo) and Settings → Turbo mode (and Shift+click on the green flag) do the same. The hidden `turboBtn` switch stays: Settings and Shift+flag use it. | More menu HTML, the v15.18 More-menu module, the 2 Nov "more clean" CSS |
+| "Load Extension URL" window (`gw154LoadExtensionUrlBtn`, `gw154ExtModal`) | A Developer-menu window to load an extension script from a web address. **Moved**, not lost: see below. | v15.4 module (`extensionButton`, `extensionModal`, `loadExtensionUrl`, `renderExtensionList`, its CSS and self test) |
+
+**Moved:** Extensions → G-Warp tab → the last tile, **Custom Extension** (plus sign), like TurboWarp: load your own extension from a
+web address, a .js file or pasted code (URL / File / Text). It uses the same extension loader as the galleries (dangerous-extension
+check, "did not start" message) and the project remembers it (a file or pasted code is kept inside the project, like TurboWarp).
+
+**Also changed in this build (not removals):** Bug Hunter trophies count only real bugs (lag, stutter, freezes, G-Warp crashes and
+errors, blocks G-Warp can't do yet, failed saves; once per version); Clean Up puts the scripts one under the other like Scratch;
+speed work for big projects (see team/claude/PROGRESS.md, 7 Dec v15.69.0zl).

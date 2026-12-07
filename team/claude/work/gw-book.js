@@ -237,7 +237,7 @@
                file's `stacks`), with its own small table of block forms. A box that is not a plain script (comment, empty box) is null:
                the file's page text is used for it, as before.
      unpack()  build script i of a saved pack into an empty script box. Every block form goes through the app's safety filter first.
-     ast()     the AST mirror (type, breakpoint, slots, body, elseBody) made from a pack, without a page copy of every block. */
+     (ast() was removed 7 Dec 2026 with the AST mirror: nothing used it.) */
   function pack(root) {
     const ws = root || document.getElementById('workspaceCanvas'), kinds = [], map = new Map(), scripts = [];
     const re = x => { let k = map.get(x.k); if (k === undefined) { k = kinds.length; kinds.push(K.list[x.k]); map.set(x.k, k); } const y = { k }; if (x.f) y.f = x.f; if (x.s) y.s = x.s; if (x.m) y.m = x.m.map(r => r.map(re)); return y; };
@@ -261,21 +261,12 @@
     try { const box = document.createDocumentFragment(); for (const x of row) box.appendChild(build(x)); stack.appendChild(box); window.GW_SAFE.clean(stack); return true; }
     catch (e) { stack.textContent = ''; console.warn('[Project Book] a saved script could not be built from the Book, its page text is used', e); return false; }
   }
-  const kindInfo = new Map();
-  const infoOf = text => { let i = kindInfo.get(text); if (!i) { const t = document.createElement('template'); t.innerHTML = text; const b = t.content.firstElementChild, slots = [], mouths = [], no = () => {}; walkOwn(b, { field: no, slot: el => slots.push([Number(el.dataset.slotIndex), el.dataset.slotKind]), mouth: el => mouths.push(el.classList.contains('block-c-else')) }); i = { t: b.dataset.type || '', bp: b.dataset.breakpoint === 'true', slots, mouths }; kindInfo.set(text, i); } return i; };
-  function ast(pk, i) {
-    const row = pk && pk.scripts[i]; if (!row) return null;
-    const one = x => { const inf = infoOf(pk.kinds[x.k]), o = { type: inf.t, breakpoint: inf.bp, slots: inf.slots.map((s, j) => ({ index: s[0], kind: s[1], expr: x.s && x.s[j] ? JSON.parse(JSON.stringify(x.s[j])) : null })), body: [], elseBody: [] }; let body = 0;
-      if (x.m) x.m.forEach((r, j) => { const kids = (r || []).map(one); if (inf.mouths[j]) o.elseBody = o.elseBody.concat(kids); else if (!body++) o.body = kids; else (o.more || (o.more = [])).push(kids); });
-      return o; };
-    return row.map(one);
-  }
   const saveOn = () => { try { return window.GW_SAVE_BOOK !== false && localStorage.getItem('gwarp-save-book') !== 'off'; } catch (e) { return window.GW_SAVE_BOOK !== false; } };
   /* how many blocks the project has, without counting page pieces again and again (the counter under the stage asks every 0.6 s while running) */
   let cnt = -1, cntEp = -2;
   const count = () => { const ep = window.GW && window.GW.__wsEpoch; if (ep === undefined) return document.querySelectorAll('#workspaceCanvas .scratch-block').length; if (cnt < 0 || ep !== cntEp) { const ws = document.getElementById('workspaceCanvas'); cnt = ws ? ws.getElementsByClassName('scratch-block').length : 0; cntEp = ep; } return cnt; };
 
-  window.GW_BOOK = { version: 3, pack, unpack, ast, saveOn, count, lastLoad: null, read, write, check, get, plain, idOf, same, last: null, touch: () => { dirty = true; }, snap, unsnap, stepHtml, sameStep, stepChars, itemOf, kindText: k => K.list[k] };
+  window.GW_BOOK = { version: 3, pack, unpack, saveOn, count, lastLoad: null, read, write, check, get, plain, idOf, same, last: null, touch: () => { dirty = true; }, snap, unsnap, stepHtml, sameStep, stepChars, itemOf, kindText: k => K.list[k] };
 
   /* Developer mode only: a quiet check a few seconds after a project is opened or the code changed a lot, in the browser's free time.
      The result is kept in GW_BOOK.last. Only a failure is shown (console + one small message), so step 1a can be watched on real projects. */

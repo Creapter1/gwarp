@@ -120,3 +120,24 @@ UNDERSTOOD SCOPE / ACCEPTANCE CONDITIONS:
   still need (projects that bring their own extensions must still load them). Write down what was removed and how it worked.
 - The other listed features stay (the owner did not pick them). No change for the one-time animation case.
 - Full tests, PC install as v15.69.0zl (backup, byte check), logs, push, read back.
+
+LATER MESSAGES IN THIS SESSION (owner, 7 Dec, verbatim parts):
+- 04:17: "Undo, Redo and Turbo in the More menu [...] I don't need them to have duplicated." / Load Extension URL: "supposed to be
+  as an extension inside of extension, just like TurboWrap [...] with a plus sign saying your custom extension [...] So not to
+  delete it, mostly like to move it to a different location." / Bug Hunter trophies: "We are not removing it. We are only improving
+  it. So we can actually catch real bugs [...] a laggy project, running not smooth [...] if there's a new bug, it will give you the
+  trophy".
+- 04:20: pasted the old to-do list ("Continue with these ones") - all of it was already done and installed as v15.69.0zk (told him).
+- 04:29: Clean up "makes a ginormous space [...] TurboWrap [...] puts one on the bottom of each other with a nice little space";
+  the code area "is very laggy [...] I can barely move the code area".
+- 04:39: video of the RTX game, TurboWarp vs G-Warp: "Our app is actually slower [...] not smooth at all [...] Smooth like butter."
+
+CLOSEOUT (Claude, lane A, DEV-TOOLS-DELETE-2026-12-07 + ZL-SPEED-2026-12-07):
+- Deleted AST, Debug Panel (+ double-click breakpoints), Undo/Redo/Turbo More-menu items; Load Extension URL moved to the
+  Extensions library as the last tile "Custom Extension" (URL/File/Text). team/CLEANUP-REPORT.md Pass 5.
+- Bug Hunter: 7 kinds of real bugs, once per version. Clean Up: one column like Scratch. Speed work on the owner's RTX game
+  (video measured frame by frame: TurboWarp 28.7 pictures/s, G-Warp full screen 14.3; his own lag reports showed 1.7 s of 4 s in
+  note following). team/claude/PROGRESS.md 7 Dec v15.69.0zl.
+- Checks: 242/242 scripts parse; zl smoke 24/24 (website build + full lib copy); desktop Electron 33 test 8/8 (zk build: 5 FAIL
+  as expected, 30 code-area moves 17.6 s vs 5.5 s); t_bcomment 12, t_bump 6, t_ghost 12, t_dup 11, t_switch 9, t_cwrap 4,
+  t_grabone 11, t_scratchparity 8; suites A + B (see the DONE line); private_guard clean.

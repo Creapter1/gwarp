@@ -22,7 +22,9 @@
   /* v15.70.13 (Claude, from the owner's video: a big script froze when picked up and stuttered while dragged): while a script is in the
      hand (app.html sets window.GW_DRAG_AT on press and on every move) the editor helpers wait, and the page-change watchers get everything
      in one go right after the drop. A drag that stands still for 1.2 s lets them through. Turn off: window.GW_DRAG_THROTTLE = false */
-  const dragging = () => window.GW_DRAG_THROTTLE !== false && window.GW_DRAG_AT > 0 && performance.now() - window.GW_DRAG_AT < 1200;
+  /* 7 Dec 2026 (Claude, owner: "I can barely move the code area"): moving around the code area (dragging empty space, the wheel,
+     the scroll bars; app.html sets window.GW_PAN_AT) counts too: the helpers wait until it has been still for 0.4 s. */
+  const dragging = () => window.GW_DRAG_THROTTLE !== false && ((window.GW_DRAG_AT > 0 && performance.now() - window.GW_DRAG_AT < 1200) || performance.now() - (window.GW_PAN_AT || -1e9) < 400);
   const si = window.setInterval.bind(window);
   /* v15.70.10 (Claude, steady 30 FPS, measured on the owner's own project): while a project runs every helper waited the same 5 s, so
      they all woke in the same moment: a 180 ms freeze every 5 seconds. Now the helpers share a small allowance (BUDGET ms of work per

@@ -700,7 +700,6 @@
   /* ---------- start and run ---------- */
   function start(th) {
     if (!on()) return false; R = R || GW.__runner; if (!R) return false;
-    if (window.GW8 && window.GW8.__bpAny) return false;                 // a breakpoint in the code: the old way (it can stop on a block)
     const bl = Array.from(th.blocks || []); if (!bl.length) return false;
     const c = bl[0].parentElement; if (!c || !bl.every(b => b.parentElement === c)) { stats.fellBack++; return false; }
     if (premakeDue) { premakeDue = false; try { premake(); } catch (e) {} }

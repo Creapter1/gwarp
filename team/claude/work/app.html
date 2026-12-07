@@ -429,8 +429,6 @@ window.GW_FONTS = (() => {
 .gw-input-slot{display:inline-flex;align-items:center;min-width:34px;min-height:20px;padding:0 5px;border:1px dashed rgba(255,255,255,.65);border-radius:10px;background:rgba(0,0,0,.22);cursor:pointer;vertical-align:middle}
 .gw-input-slot.has-report{border-style:solid;border-color:#a78bfa;background:rgba(124,58,237,.22)}
 .gw-nested-reporter{display:inline-flex;align-items:center;gap:3px;padding:1px 5px;border-radius:999px;background:#0f172a;border:1px solid #64748b;color:#e2e8f0;font-size:10px;font-weight:800;cursor:pointer}
-.gw-breakpoint{outline:2px solid #f59e0b!important;outline-offset:2px;position:relative}
-.gw-breakpoint:before{content:'●';position:absolute;left:-12px;top:50%;transform:translateY(-50%);color:#f59e0b;font-size:12px}
 #gwExprMenu{position:fixed;z-index:100000;display:none;min-width:240px;max-width:320px;background:#0f172a;border:1px solid #475569;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.7);padding:8px}
 #gwExprMenu.open{display:block}
 #gwExprMenu button{display:block;width:100%;text-align:left;padding:6px 8px;border-radius:6px;color:#e2e8f0;font-size:11px;font-weight:700}
@@ -682,20 +680,9 @@ body{overflow-x:hidden!important;}
 .gw154-backdrop-chip{height:26px;display:flex;align-items:center;gap:7px;padding:0 7px;border:1px solid #303047;border-radius:6px;background:#1b1b27;color:#c7cad7;font-size:9px;font-weight:900;cursor:pointer}
 .gw154-backdrop-chip.active{border-color:#8b5cf6;color:#fff;background:#2a2341}
 .gw154-backdrop-chip span{width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.12);flex:0 0 14px}
-.gw154-ext-modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1600!important}
-.gw154-ext-modal.open{display:flex}
-.gw154-ext-window{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;background:#12121a;border:1px solid #44445d;border-radius:14px;box-shadow:0 28px 90px rgba(0,0,0,.65);overflow:hidden;isolation:isolate}
-.gw154-ext-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#1b1b29;border-bottom:1px solid #303047}
-.gw154-ext-body{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
-.gw154-ext-input{height:38px;width:100%;padding:0 10px;border:1px solid #3a3a52;border-radius:8px;background:#0f0f17;color:#fff;font:700 11px ui-monospace;outline:none}
-.gw154-ext-input:focus{border-color:#8b5cf6;box-shadow:0 0 0 2px rgba(139,92,246,.13)}
-.gw154-ext-status{min-height:34px;padding:8px;border-radius:8px;background:#0d0d14;border:1px dashed #34344a;color:#8f93aa;font-size:10px;line-height:1.5}
-.gw154-ext-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.gw154-ext-item{padding:8px 10px;border:1px solid #303047;border-radius:8px;background:#171721}
-.gw154-ext-item b{font-size:10px;color:#e9e9f2}.gw154-ext-item small{display:block;margin-top:3px;color:#73778f;font-size:8px}
 .gw154-compact{font-size:9px!important}
 @media(max-width:1180px){.gw154-project-pill{min-width:160px;max-width:220px}.gw154-sprite-info-grid{grid-template-columns:1fr 1fr 1fr}.gw154-sprite-info-grid .gw154-field-wide{grid-column:1/-1}}
-@media(max-width:900px){.gw154-project-pill{display:none}.gw154-ext-list{grid-template-columns:1fr}#gw154StageFrame{width:320px;height:240px}.g-wrapper-header{height:44px!important;flex-basis:44px!important}.workflow-controls .ctrl-btn span{display:none}.workflow-controls{gap:4px!important}}
+@media(max-width:900px){.gw154-project-pill{display:none}#gw154StageFrame{width:320px;height:240px}.g-wrapper-header{height:44px!important;flex-basis:44px!important}.workflow-controls .ctrl-btn span{display:none}.workflow-controls{gap:4px!important}}
 /* The v15.3 policy says menu/toast HUD is below modals; keep toast within that band. */
 #toast{z-index:850!important}
 </style>
@@ -1843,7 +1830,9 @@ label.gw9-adv-row{justify-content:flex-start;cursor:pointer}
 .gw9-zoom-btn{min-width:32px;height:32px;padding:0 8px;border-radius:999px;border:0;background:transparent;color:#eef0fa;font-size:12px;font-weight:800;cursor:pointer}
 .gw9-zoom-btn:hover{background:#232a47}
 .gw9-zoom-btn:focus-visible{outline:2px solid #c4b5fd;outline-offset:1px}
-#workspace.gw9-panning,#workspace.gw9-panning *{cursor:grabbing !important;user-select:none}
+#workspace.gw9-panning{cursor:grabbing !important;user-select:none}
+/* 7 Dec 2026: while you move around the code area a see-through cover with the grabbing hand lies over the page ("#workspace.gw9-panning *" re-styled all 190,000 page items at the start and end of every move: over a second each time on a big project) */
+#gw9PanShield{position:fixed;inset:0;z-index:2147483000;cursor:grabbing;display:none;touch-action:none}#gw9PanShield.on{display:block}
 #gwCostumeCanvasWrapV15.gw9-cos-zoomed{display:block !important;overflow:auto !important;text-align:center}
 .gw9-cos-dock{right:12px;bottom:12px}
 
@@ -1880,6 +1869,14 @@ label.gw9-adv-row{justify-content:flex-start;cursor:pointer}
 .gw10-lib-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .gw10-lib-src{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#a78bfa}
 .gw10-lib-empty{color:#94a3b8}
+/* 7 Dec 2026: the Custom Extension tile (last in the G-Warp tab) and its window */
+#gw10CustomExtCard{border-style:dashed;border-color:#5b21b6}
+#gw10CustomExtCard .gw10-lib-plus{background:#0f172a;box-shadow:inset 0 0 0 2px #7c3aed}
+#gw10CustomExtCard .gw10-lib-plus i{color:#c4b5fd;font-size:34px}
+.gw10-custom [hidden]{display:none!important}
+.gw10-custom textarea{width:100%;box-sizing:border-box;min-height:150px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#e2e8f0;font:12px/1.4 ui-monospace,Consolas,monospace;resize:vertical}
+.gw10-custom input[type=file]{display:block;color:#cbd5e1;font-size:12px;margin:4px 0 8px}
+.gw10-custom-row{display:flex;gap:8px;align-items:center;margin-top:8px}
 /* web + restore */
 .gw10-web-input{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;border:1px solid #475569;background:#020617;color:#f1f5f9;font-size:13px}
 .gw10-web-small{font-size:10.5px;color:#94a3b8;margin:8px 0 0}
@@ -2340,6 +2337,7 @@ body.gw30-stage #gw30NoMotion{display:block}
 .gw31-row small{display:block;font-size:12px;line-height:1.35}
 .gw31-row.got{border-style:solid;border-color:#7c3aed;background:#1e1b33;color:#cbd5e1}
 .gw31-row.got b{color:#fde68a}
+.gw31-row.old{border-style:solid;border-color:#475569}
 .gw31-ic{font-size:22px;line-height:1}
 .gw31-small{font-size:12px;color:#94a3b8}
 </style>
@@ -2684,14 +2682,10 @@ window.GW_LOADER=(function(){
 <div class="extra-menu-slot" id="projectTitleMenuSlot"></div>
 <div class="extra-menu-slot" id="projectPerfMenuSlot"></div>
 <div class="extra-menu-section">Tools</div>
-<button class="extra-menu-action" data-action-target="turboBtn" id="extra-tools-turbo"><i class="fa-solid fa-gauge-high"></i><span>Turbo Mode</span></button>
 <button class="extra-menu-action" data-action-target="cleanWorkspaceBtn" id="extra-tools-clear"><i class="fa-solid fa-broom"></i><span>Clear Workspace</span></button>
 <div class="extra-menu-targets" id="extra-menu-tool-targets">
-<button class="extra-menu-action" id="undoBtn" type="button" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i><span>Undo</span></button>
-<button class="extra-menu-action" id="redoBtn" type="button" title="Redo (Ctrl+Y)"><i class="fa-solid fa-rotate-right"></i><span>Redo</span></button>
 <button class="extra-menu-action" id="turboBtn" type="button" title="Toggle Turbo Mode" style="display:none"><span>Turbo</span></button>
 <button class="extra-menu-action" id="cleanWorkspaceBtn" type="button" title="Clear all scripts" style="display:none"><span>Clear</span></button>
-<button class="extra-menu-action" id="debugBtn" type="button" title="Debug panel"><i class="fa-solid fa-bug"></i><span>Debug Panel</span></button>
 <button class="extra-menu-action" id="sb3ExportBtn" type="button" title="Export .sb3 (experimental)"><i class="fa-solid fa-file-export"></i><span>Export SB3</span></button>
 <button class="extra-menu-action" id="sb3ImportBtn" type="button" title="Import .sb3 (experimental)"><i class="fa-solid fa-file-import"></i><span>Import SB3</span></button>
 <input id="sb3ImportFile" type="file" accept=".sb3,.gb3,.zip" style="display:none">
@@ -4066,7 +4060,6 @@ IMPORTANT:
                 const ob = old.querySelector(':scope > .block-c-body'), nb = neu.querySelector(':scope > .block-c-body'), oe = old.querySelector(':scope > .block-c-else'), ne = neu.querySelector(':scope > .block-c-else');
                 if (ob && nb) [...ob.children].filter(x => x.classList.contains('scratch-block')).forEach(x => nb.appendChild(x));
                 if (oe && ne) [...oe.children].filter(x => x.classList.contains('scratch-block')).forEach(x => ne.appendChild(x));
-                if (old.dataset.breakpoint) neu.dataset.breakpoint = old.dataset.breakpoint;
                 if (old.dataset.gwCid) neu.dataset.gwCid = old.dataset.gwCid; // its comment stays on it
                 old.replaceWith(neu);
                 const ns = gwSlots(neu); nodes.forEach((n, k) => { if (n && ns[k]) { try { window.GW9.setSlotNode(ns[k], n); } catch (_) {} } });
@@ -5298,7 +5291,7 @@ IMPORTANT:
 <script id="gw-v8-enhancements">
 (()=>{
   'use strict';
-  const GW8=window.GW8={version:'8.0.0',history:[],future:[],historyMute:false,historyTimer:0,debugPausedThread:null};
+  const GW8=window.GW8={version:'8.0.0',history:[],future:[],historyMute:false,historyTimer:0};
   function toast(m){(GW?.toast||console.log)(m);}
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function currentSprites(){return Engine?.sprites||[];}
@@ -5467,8 +5460,7 @@ IMPORTANT:
   ScriptThread.prototype.step=function(){
     if(this.finished||!Engine.isRunning||Engine.isPaused)return;
     // custom procedure frame
-    if(this.callStack.length){const top=this.callStack[this.callStack.length-1];if(top.type==='custom'){if(top.pc<top.blocks.length){const b=top.blocks[top.pc++];if(b?.dataset.breakpoint==='true'){this.pausedByBreakpoint=true;Engine.isPaused=true;GW8.debugPausedThread=this;toast('Breakpoint hit');return;}this.executeBlock(b);return;}this.callStack.pop();return;}}
-    const next=this.blocks?.[this.pc]; if(next?.dataset?.breakpoint==='true'){next.classList.add('gw-breakpoint');this.pausedByBreakpoint=true;Engine.isPaused=true;GW8.debugPausedThread=this;toast('Breakpoint hit');return;}
+    if(this.callStack.length){const top=this.callStack[this.callStack.length-1];if(top.type==='custom'){if(top.pc<top.blocks.length){const b=top.blocks[top.pc++];this.executeBlock(b);return;}this.callStack.pop();return;}}
     return oldStepV8.call(this);
   };
   // Ensure custom procedure calls rebuild after editing.
@@ -5511,14 +5503,6 @@ IMPORTANT:
   GW8.undo=async()=>{if(GW8.history.length<=1)return;const cur=GW8.history.pop();GW8.future.push(cur);const prev=GW8.history[GW8.history.length-1];if(prev)await GW8.restore(prev.state);toast('Undo');};
   GW8.redo=async()=>{const next=GW8.future.pop();if(!next)return;GW8.history.push(next);await GW8.restore(next.state);toast('Redo');};
 
-  // ------------------------- Basic debugger / breakpoints -------------------------
-  GW8.toggleBreakpoint=function(block){if(!block||!block.closest('#workspaceCanvas'))return;GW8.__bpAny=1;block.dataset.breakpoint=block.dataset.breakpoint==='true'?'false':'true';block.classList.toggle('gw-breakpoint',block.dataset.breakpoint==='true');GW8.scheduleHistory('toggle breakpoint');};
-  GW8.debugPanel=function(){
-    let ov=document.getElementById('gwDebugOverlay');
-    if(!ov){ov=document.createElement('div');ov.id='gwDebugOverlay';ov.className='gw-ai-overlay';ov.innerHTML='<div class="gw-ai-window"><div class="gw-ai-window-head"><div><b class="text-amber-300">G-Warp Debugger</b><div class="text-[10px] text-slate-400">Breakpoints, threads and one-step execution</div></div><button id="gwDbgClose" class="px-2 py-1 bg-slate-700 rounded">Close</button></div><div class="gw-ai-window-body"><div class="flex gap-2"><button id="gwDbgPause" class="px-3 py-2 bg-amber-700 rounded text-xs font-bold">Pause</button><button id="gwDbgResume" class="px-3 py-2 bg-emerald-700 rounded text-xs font-bold">Resume</button><button id="gwDbgStep" class="px-3 py-2 bg-cyan-700 rounded text-xs font-bold">Step</button></div><pre id="gwDbgInfo" class="gw-ai-card whitespace-pre-wrap"></pre><div class="text-[10px] text-slate-500">Double-click a workspace block to toggle a breakpoint.</div></div></div>';document.body.appendChild(ov);ov.querySelector('#gwDbgClose').onclick=()=>ov.classList.remove('open');ov.querySelector('#gwDbgPause').onclick=()=>{Engine.isPaused=true;};ov.querySelector('#gwDbgResume').onclick=()=>{Engine.isPaused=false;Engine.threads.forEach(t=>t.pausedByBreakpoint=false);};ov.querySelector('#gwDbgStep').onclick=()=>{const t=GW8.debugPausedThread||Engine.threads[0];if(t){const was=Engine.isPaused;Engine.isPaused=false;t.step();Engine.isPaused=true;if(!was)Engine.isPaused=false;}};}
-    const info=Engine.threads.map((t,i)=>({i,sprite:t.sprite?.name,pc:t.pc,callStack:t.callStack.map(x=>x.type),finished:t.finished,breakpoint:!!t.pausedByBreakpoint}));ov.querySelector('#gwDbgInfo').textContent=JSON.stringify(info,null,2);ov.classList.add('open');
-  };
-
   // ------------------------- Experimental SB3 core interchange -------------------------
   GW8.sb3={};
   GW8.scratchOpcode={
@@ -5544,14 +5528,17 @@ IMPORTANT:
   function bootV8(){
     const make=()=>{GW8.decorate();GW8.indexCustomProcedures();if(!GW8.history.length)GW8.pushHistory('initial project');};
     setTimeout(make,250);
-    document.addEventListener('dblclick',e=>{const b=e.target.closest('#workspaceCanvas .scratch-block');if(b&&!e.target.closest('input,select,.gw-input-slot')){GW8.toggleBreakpoint(b);}},true);
     // Lag fix: the zoom slider is view-only, so it must not snapshot the whole project on every move.
     document.addEventListener('input',e=>{if(e.target?.id!=='gwWorkspaceZoomV15')GW8.scheduleHistory('input change');},true);
     document.addEventListener('change',e=>{if(e.target?.id!=='gwWorkspaceZoomV15')GW8.scheduleHistory('control change');},true);
     const wc=document.getElementById('workspaceCanvas');if(wc){const mo=new MutationObserver(()=>{GW8.decorate();GW8.indexCustomProcedures();GW8.scheduleHistory('workspace mutation');});mo.observe(wc,{subtree:true,childList:true,characterData:true});}
     // Lag fix: re-scanning every block only matters when the pointer ends inside the code area; a click on a toolbar button must not scan the whole project.
-    document.addEventListener('pointerup',e=>{if(e.target?.closest?.('#workspace')){GW8.decorate();GW8.indexCustomProcedures();}GW8.scheduleHistory('drag/drop');},true);
-    safeOnClick('undoBtn',GW8.undo);safeOnClick('redoBtn',GW8.redo);safeOnClick('debugBtn',GW8.debugPanel);safeOnClick('sb3ExportBtn',GW8.exportSB3);safeOnClick('sb3ImportBtn',()=>document.getElementById('sb3ImportFile')?.click());safeOnClick('sb3ImportFile',()=>{});
+    /* 7 Dec 2026 (Claude, owner's RTX game): dragging the empty code area (moving around), its scroll bars, or clicking the stage while
+       a game runs changes nothing in the project, so it no longer re-checks every block and takes an undo copy of the whole project
+       (170-450 ms on a big project, after every move). */
+    window.GW_MOVE_PRESS=false;document.addEventListener('pointerdown',e=>{const t=e.target;window.GW_MOVE_PRESS=!!t&&(t.id==='workspace'||t.id==='workspaceCanvas'||t.id==='snapPreviewLine'||!!(window.GW_EMPTY_PRESS&&window.GW_EMPTY_PRESS(e))||!!(Engine.isRunning&&t.closest?.('#stageCanvas')));},true); // read by the "not saved" check too
+    document.addEventListener('pointerup',e=>{if(window.GW_MOVE_PRESS)return;if(e.target?.closest?.('#workspace')){GW8.decorate();GW8.indexCustomProcedures();}GW8.scheduleHistory('drag/drop');},true);
+    safeOnClick('sb3ExportBtn',GW8.exportSB3);safeOnClick('sb3ImportBtn',()=>document.getElementById('sb3ImportFile')?.click());safeOnClick('sb3ImportFile',()=>{});
     document.getElementById('sb3ImportFile')?.addEventListener('change',e=>{if(e.target.files?.[0])GW8.importSB3(e.target.files[0]).catch(err=>toast('Could not import this file: '+(err&&err.message||'not a valid .sb3 project')));});
     window.addEventListener('keydown',e=>{if(window.GW_V1570_STUDIO?.ownsUndoKeys?.(e))return;if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();GW8.undo();}else if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){e.preventDefault();GW8.redo();}},true);
     // Expression menu container.
@@ -5735,21 +5722,10 @@ IMPORTANT:
   GW9.addScopedVariableReporter=()=>{};
 
   // ---------------------------------------------------------------------------
-  // 3) Versioned AST mirror + stronger undo snapshots.
+  // 3) Stronger undo snapshots (the AST mirror was removed 7 Dec 2026: nothing used it).
   // ---------------------------------------------------------------------------
-  function nodeFromSlot(slot){const n=GW9.slotNode(slot);return n?JSON.parse(JSON.stringify(n)):null;}
-  /* v15.70.16 (plan step 1b b): the AST mirror is made from the Project Book and no longer keeps a page copy of every block, nested (it was 18 MB of a saved file on a big project, and nothing reads it). Old way: window.GW_SAVE_BOOK = false */
-  function captureBlock(block){const old=!(window.GW_BOOK&&GW_BOOK.saveOn&&GW_BOOK.saveOn());return {type:block.dataset.type||'',...(old?{html:block.outerHTML}:{}),breakpoint:block.dataset.breakpoint==='true',slots:[...block.querySelectorAll(':scope > .gw-input-slot')].map(s=>({index:Number(s.dataset.slotIndex),kind:s.dataset.slotKind,expr:nodeFromSlot(s)})),body:[...block.querySelector(':scope > .block-c-body')?.children||[]].filter(x=>x.classList.contains('scratch-block')).map(captureBlock),elseBody:[...block.querySelector(':scope > .block-c-else')?.children||[]].filter(x=>x.classList.contains('scratch-block')).map(captureBlock)};}
-  GW9.captureAST=function(pk){const B=window.GW_BOOK,useBook=!!(B&&B.pack&&B.saveOn());if(useBook&&!pk){try{pk=B.pack();}catch(e){pk=null;}}if(!useBook)pk=null;return {schema:'gwarp-ast/v1',project:document.getElementById('projectTitle')?.value||'',sprites:Engine.sprites.filter(s=>!s.isClone).map((s,i)=>({index:i,name:s.name,x:s.x,y:s.y,size:s.size,direction:s.direction,visible:s.visible,activeCostume:s.activeCostume})),stacks:[...document.querySelectorAll('#workspaceCanvas > .block-stack')].map((s,i)=>({left:s.style.left||'0px',top:s.style.top||'0px',owner:s.dataset.owner||'0',blocks:(pk&&pk.scripts[i]&&B.ast(pk,i))||[...s.children].filter(x=>x.classList.contains('scratch-block')).map(captureBlock)})),variables:JSON.parse(JSON.stringify(Engine.variables||{})),lists:JSON.parse(JSON.stringify(Engine.lists||{})),backdrops:JSON.parse(JSON.stringify(Engine.backdrops||[])),activeBackdrop:Engine.activeBackdrop||0};};
-  /* v15.70.12 (Claude, EMERGENCY 25 Nov: the web version ate all the RAM on a big project and killed Chrome).
-     The whole-project tree (44 MB for the owner's 5,500-block game) was rebuilt on every mouse click and a copy was stored inside
-     EVERY undo step, although nothing ever reads those copies. Now the tree is built only when somebody asks for window.GW_AST,
-     and undo steps no longer carry it. */
-  { let astCache=null; try{Object.defineProperty(window,'GW_AST',{configurable:true,get(){return astCache||(astCache=GW9.captureAST());},set(v){astCache=v;}});}catch(e){window.GW_AST=null;}
-    GW9.refreshAST=()=>{astCache=null;}; }
-  GW9.downloadAST=()=>{const blob=new Blob([JSON.stringify(GW9.captureAST(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='G-Warp-project.ast.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);(window.GW?.toast||console.log)('AST snapshot exported');}; /* Dec 7: "toast is not a function" (owner's error report) */
   const oldSnap=GW8.snapshot;GW8.snapshot=function(){const s=oldSnap();s.spriteState=Engine.sprites.filter(x=>!x.isClone).map(x=>({name:x.name,x:x.x,y:x.y,size:x.size,direction:x.direction,visible:x.visible,activeCostume:x.activeCostume,volume:x.volume}));/* v15.70.12: no s.ast (nothing reads it; it was 44 MB per undo step on a big project) */return s;};
-  const oldRestore=GW8.restore;GW8.restore=async function(snap){await oldRestore(snap);if(Array.isArray(snap.spriteState)){snap.spriteState.forEach(st=>{const sp=Engine.sprites.find(s=>s.name===st.name);if(sp){Object.assign(sp,st);}});if(typeof renderStage==='function')renderStage();if(typeof renderSpritesGrid==='function')renderSpritesGrid();if(typeof updatePropertyInputs==='function')updatePropertyInputs();}GW9.refreshAST();};
+  const oldRestore=GW8.restore;GW8.restore=async function(snap){await oldRestore(snap);if(Array.isArray(snap.spriteState)){snap.spriteState.forEach(st=>{const sp=Engine.sprites.find(s=>s.name===st.name);if(sp){Object.assign(sp,st);}});if(typeof renderStage==='function')renderStage();if(typeof renderSpritesGrid==='function')renderSpritesGrid();if(typeof updatePropertyInputs==='function')updatePropertyInputs();}};
 
   // ---------------------------------------------------------------------------
   // 4) Better SB3 import: clone actual palette templates and restore inputs/branches.
@@ -5823,23 +5799,18 @@ nodes.push(el);cur=b.next;}return nodes;};
         const byId=target.blocks||{};const used=new Set();Object.entries(byId).forEach(([id,b])=>{if(b.parent===null&&b.topLevel){const st=document.createElement('div');st.className='block-stack';st.style.left='60px';st.style.top=(50+(document.querySelectorAll('#workspaceCanvas > .block-stack').length)*90)+'px';st.dataset.owner=String(spriteIndex);GW9.importChain(id,pj,byId,used,spriteIndex).forEach(el=>st.appendChild(el));wc.appendChild(st);}});
         spriteIndex++;
       }
-      Engine.activeSpriteIndex=0;renderSpritesGrid();updatePropertyInputs();GW9.decorate();GW.refreshBlockMenus?.();GW8.indexCustomProcedures();GW9.refreshAST();toast('SB3 imported with palette-mapped blocks and C-block branches');
+      Engine.activeSpriteIndex=0;renderSpritesGrid();updatePropertyInputs();GW9.decorate();GW.refreshBlockMenus?.();GW8.indexCustomProcedures();toast('SB3 imported with palette-mapped blocks and C-block branches');
     }finally{GW8.historyMute=false;GW8.pushHistory('import SB3 v9');}
   };
 
-  // Save wrapper: preserve the existing .gwarp.json format while adding a versioned AST mirror.
+  // Save wrapper: preserve the existing .gwarp.json format.
   const priorSaveV9=GW.saveProject;
   GW.saveProject=function(){
-    const data={version:9,format:'gwarp-json-v9',title:document.getElementById('projectTitle')?.value||'Untitled G-Warp Game',variables:Engine.variables,variableVisible:Engine.variableVisible,lists:Engine.lists,listVisible:Engine.listVisible,backdrops:Engine.backdrops,activeBackdrop:Engine.activeBackdrop,sprites:Engine.sprites.filter(s=>!s.isClone).map(s=>({name:s.name,x:s.x,y:s.y,size:s.size,direction:s.direction,visible:s.visible,activeCostume:s.activeCostume,volume:s.volume,collisionGroup:s.collisionGroup||'Actors',costumes:s.costumes.map(c=>({name:c.name,data:c.canvas.toDataURL()}))})),stacks:Array.from(document.querySelectorAll('#workspaceCanvas > .block-stack')).map(st=>({left:st.style.left,top:st.style.top,owner:GW.stackOwner(st),html:st.innerHTML})),ast:GW9.captureAST(),metadata:{createdBy:'ChatGPT (OpenAI) + Gemini',updated:'2026-10-06',engine:'G-Warp v9'}};
+    const data={version:9,format:'gwarp-json-v9',title:document.getElementById('projectTitle')?.value||'Untitled G-Warp Game',variables:Engine.variables,variableVisible:Engine.variableVisible,lists:Engine.lists,listVisible:Engine.listVisible,backdrops:Engine.backdrops,activeBackdrop:Engine.activeBackdrop,sprites:Engine.sprites.filter(s=>!s.isClone).map(s=>({name:s.name,x:s.x,y:s.y,size:s.size,direction:s.direction,visible:s.visible,activeCostume:s.activeCostume,volume:s.volume,collisionGroup:s.collisionGroup||'Actors',costumes:s.costumes.map(c=>({name:c.name,data:c.canvas.toDataURL()}))})),stacks:Array.from(document.querySelectorAll('#workspaceCanvas > .block-stack')).map(st=>({left:st.style.left,top:st.style.top,owner:GW.stackOwner(st),html:st.innerHTML})),metadata:{createdBy:'ChatGPT (OpenAI) + Gemini',updated:'2026-10-06',engine:'G-Warp v9'}};
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`${data.title.replace(/[^a-z0-9_-]+/gi,'_')||'gwarp-project'}.gwarp.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('v9 project saved with AST mirror');
   };
 
-  GW9.refreshAST();
 
-  // Add AST export + review controls without deleting prior buttons.
-  function addV9Buttons(){const hc=document.getElementById('extra-menu-dev-targets')||document.querySelector('header > div:first-child');if(!hc)return; if(!document.getElementById('gwAstExportBtn')){const b=document.createElement('button');b.id='gwAstExportBtn';b.className='px-2.5 py-1.5 bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-700 rounded-lg text-xs font-bold text-emerald-200';b.innerHTML='<i class="fa-solid fa-sitemap"></i> AST';b.title='Export typed project AST snapshot';b.onclick=GW9.downloadAST;hc.appendChild(b);} }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addV9Buttons);else addV9Buttons(); setTimeout(addV9Buttons,500);
-  document.addEventListener('pointerup',e=>{/* v15.70.10 (Claude): a click ON THE STAGE is the player playing, not an edit. Rebuilding the whole project tree on every such click froze the owner's project 0.3 s per click */if(e&&e.target&&e.target.closest&&e.target.closest('#gw154StageFrame, #stageCanvas'))return;setTimeout(()=>{GW9.refreshAST();},0);},true);
 })();
 </script>
 <script id="gw-v10-ui">
@@ -5849,14 +5820,14 @@ nodes.push(el);cur=b.next;}return nodes;};
     if(document.getElementById('extra-apps-dropdown')) return;
     const headerControls=document.querySelector('header > div:first-child');
     if(!headerControls || document.getElementById('gwDeveloperMenu')) return;
-    ['openAiExtModalBtn','gwV7ExtBtn','gwAstExportBtn'].forEach(hideDevButton);
+    ['openAiExtModalBtn','gwV7ExtBtn'].forEach(hideDevButton);
     const wrap=document.createElement('div');wrap.className='gw-dev-menu';wrap.id='gwDeveloperWrap';
     const btn=document.createElement('button');btn.id='gwDeveloperBtn';btn.textContent='Developer';
     wrap.appendChild(btn);headerControls.appendChild(wrap);
   }
   function compactHeader(){
     buildDeveloperMenu();
-    ['openAiExtModalBtn','gwV7ExtBtn','gwAstExportBtn'].forEach(hideDevButton);
+    ['openAiExtModalBtn','gwV7ExtBtn'].forEach(hideDevButton);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',compactHeader);else compactHeader();
   setTimeout(compactHeader,350);setTimeout(compactHeader,900);
@@ -6618,7 +6589,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       variables:Engine.variables,variableVisible:Engine.variableVisible,lists:Engine.lists,listVisible:Engine.listVisible,backdrops:Engine.backdrops,activeBackdrop:Engine.activeBackdrop,
       sprites:Engine.sprites.filter(s=>!s.isClone).map(s=>({name:s.name,x:s.x,y:s.y,size:s.size,direction:s.direction,visible:s.visible,activeCostume:s.activeCostume,volume:s.volume,collisionGroup:s.collisionGroup||'Actors',costumes:(s.costumes||[]).map(c=>({name:c.name,data:c.canvas?.toDataURL?.()||null})),sounds:(s.sounds||[]).map(a=>({...a})),behaviors:(s.behaviors||[]).map(a=>({behaviorId:a.behaviorId,attributes:{...(a.attributes||{})}}))})),
       stacks:[...document.querySelectorAll('#workspaceCanvas > .block-stack')].map(st=>({left:st.style.left,top:st.style.top,owner:st.dataset.owner||GW.stackOwner?.(st)||'0',html:st.innerHTML})),
-      ast:GW9?.captureAST?.(),soundLab:window.GW_SOUND_LAB?.state||null,
+      soundLab:window.GW_SOUND_LAB?.state||null,
       tilemap:JSON.parse(JSON.stringify(ensureTilemap())),behaviorSystem:{definitions:ensureBehaviorSystem().definitions,sceneAttachments:ensureBehaviorSystem().sceneAttachments},
       metadata:{createdBy:'ChatGPT (OpenAI) + Gemini',updated:'2026-10-06',engine:'G-Warp v12',features:['Sound Lab','Tilemap Workspace','Behavior Designer']}};
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.download=`${title.replace(/[^a-z0-9_-]+/gi,'_')||'gwarp-project'}.gwarp.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('v12 project saved with tilemap + behaviors');
@@ -6744,7 +6715,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   }
   async function applySpritesCore(list){if(!Array.isArray(list))return;for(let i=0;i<list.length;i++){const d=list[i];let s=Engine.sprites[i];if(!s){if(typeof createDefaultSprite==='function')s=createDefaultSprite(d.name||`Sprite ${i+1}`,'#8A2BE2');else continue;Engine.sprites.push(s);}Object.assign(s,{name:d.name,x:Number(d.x)||0,y:Number(d.y)||0,size:Number(d.size)||100,direction:Number(d.direction)||90,visible:d.visible!==false,activeCostume:Number(d.activeCostume)||0,volume:d.volume??100,collisionGroup:d.collisionGroup||'Actors',behaviors:d.behaviors||[]});}if(Engine.sprites.length>list.length)Engine.sprites.length=list.length;try{window.renderSpritesGrid?.();window.updatePropertyInputs?.();}catch{}}
   async function applySpritesAssets(list){if(!Array.isArray(list))return;for(let i=0;i<list.length;i++){const s=Engine.sprites[i];if(!s)continue;const d=list[i];if(Array.isArray(d.costumes)&&d.costumes.length){const cs=[];for(const c of d.costumes){const cv=document.createElement('canvas');cv.width=80;cv.height=80;if(c.data){await new Promise(res=>{const img=new Image();img.onload=()=>{cv.getContext('2d').drawImage(img,0,0,80,80);res();};img.onerror=()=>res();img.src=c.data;});}cs.push({name:c.name||'costume',canvas:cv});}s.costumes=cs;}s.sounds=d.sounds||[];}try{window.renderSpritesGrid?.();window.updatePropertyInputs?.();}catch{}}
-  function applyStacks(stacks){const wc=e('workspaceCanvas');if(!wc)return;L.applyingRemote=true;try{ensureStackIds();const existing=new Map([...wc.querySelectorAll(':scope > .block-stack')].map(st=>[st.dataset.gwStackId,st]));for(const [id,v] of Object.entries(stacks||{})){let st=existing.get(id);if(!st){st=document.createElement('div');st.className='block-stack';st.dataset.gwStackId=id;wc.appendChild(st);}st.style.left=v.left||'0px';st.style.top=v.top||'0px';if(v.owner!==undefined&&v.owner!==null)st.dataset.owner=v.owner;st.innerHTML=window.GW_SAFE?GW_SAFE.html(v.html||''):'';}for(const [id,st] of existing)if(!(id in (stacks||{})))st.remove();}finally{L.applyingRemote=false;}try{window.GW9?.refreshAST?.();window.GW8?.decorate?.();window.GW?.refreshBlockMenus?.();}catch{}}
+  function applyStacks(stacks){const wc=e('workspaceCanvas');if(!wc)return;L.applyingRemote=true;try{ensureStackIds();const existing=new Map([...wc.querySelectorAll(':scope > .block-stack')].map(st=>[st.dataset.gwStackId,st]));for(const [id,v] of Object.entries(stacks||{})){let st=existing.get(id);if(!st){st=document.createElement('div');st.className='block-stack';st.dataset.gwStackId=id;wc.appendChild(st);}st.style.left=v.left||'0px';st.style.top=v.top||'0px';if(v.owner!==undefined&&v.owner!==null)st.dataset.owner=v.owner;st.innerHTML=window.GW_SAFE?GW_SAFE.html(v.html||''):'';}for(const [id,st] of existing)if(!(id in (stacks||{})))st.remove();}finally{L.applyingRemote=false;}try{window.GW8?.decorate?.();window.GW?.refreshBlockMenus?.();}catch{}}
   async function applySlices(slices){if(!slices)return;L.applyingRemote=true;try{if(e('projectTitle')&&slices.title!==undefined)e('projectTitle').value=slices.title;Engine.variables=slices.variables||{};Engine.variableVisible=slices.variableVisible||{};Engine.lists=slices.lists||{};Engine.listVisible=slices.listVisible||{};Engine.backdrops=slices.backdrops||Engine.backdrops||[];Engine.activeBackdrop=slices.activeBackdrop||0;await applySpritesCore(slices.spritesCore||[]);await applySpritesAssets(slices.spritesAssets||[]);if(slices.tilemap!==undefined)Engine.tilemap=slices.tilemap;if(slices.behaviorSystem!==undefined)Engine.behaviorSystem=Object.assign({definitions:{},sceneAttachments:[],runId:0},slices.behaviorSystem,{active:new Map(),collisionPairs:new Set()});try{window.GW12?.ensureTilemap?.();window.GW12?.rebuildTileImageCache?.();window.GW12?.renderTilemapStage?.();window.GW12?.renderBehaviorDesigner?.();window.renderStage?.();window.renderSpritesGrid?.();window.updatePropertyInputs?.();window.GW?.refreshVariableMonitors?.();window.GW?.refreshListMonitors?.();}catch{}}finally{L.applyingRemote=false;}}
   async function applyRemoteSnapshot(s){L.applyingRemote=true;try{await applySlices(s?.slices||{});applyStacks(s?.stacks||{});refreshBaseline();}finally{L.applyingRemote=false;}}
   async function applyRemoteOp(path,value){L.applyingRemote=true;try{if(path.startsWith('stack:')){ensureStackIds();const stacks=serializeStacks();const sid=path.slice(6);if(value==null){delete stacks[sid];delete L.lastStacks[sid];}else{stacks[sid]=value;L.lastStacks[sid]=hash(JSON.stringify(value));}applyStacks(stacks);}else{const one={[path]:value};await applySlices(one);const s=localSnapshot();L.lastSlices[path]=hash(JSON.stringify(s.slices[path]));}}finally{L.applyingRemote=false;}}
@@ -6775,8 +6746,8 @@ nodes.push(el);cur=b.next;}return nodes;};
   function moveExistingTools(){
     const toolTarget=by('extra-menu-tool-targets'),devTarget=by('extra-menu-dev-targets'),lanTarget=by('extra-menu-lan-targets');
     if(!toolTarget||!devTarget||!lanTarget)return;
-    ['turboBtn','cleanWorkspaceBtn','undoBtn','redoBtn','debugBtn','sb3ExportBtn','sb3ImportBtn','saveProjectBtn','loadProjectBtn'].forEach(id=>{const el=by(id);if(el&&!toolTarget.contains(el)){const wrap=document.createElement('div');wrap.className='extra-menu-targets';wrap.appendChild(el);toolTarget.appendChild(wrap);}});
-    ['openAiExtModalBtn','gwV7ExtBtn','gwAstExportBtn'].forEach(id=>{const el=by(id);if(el&&!devTarget.contains(el)){const wrap=document.createElement('div');wrap.className='extra-menu-targets';wrap.appendChild(el);devTarget.appendChild(wrap);}});
+    ['turboBtn','cleanWorkspaceBtn','sb3ExportBtn','sb3ImportBtn','saveProjectBtn','loadProjectBtn'].forEach(id=>{const el=by(id);if(el&&!toolTarget.contains(el)){const wrap=document.createElement('div');wrap.className='extra-menu-targets';wrap.appendChild(el);toolTarget.appendChild(wrap);}});
+    ['openAiExtModalBtn','gwV7ExtBtn'].forEach(id=>{const el=by(id);if(el&&!devTarget.contains(el)){const wrap=document.createElement('div');wrap.className='extra-menu-targets';wrap.appendChild(el);devTarget.appendChild(wrap);}});
     ['gwLanButton','gwLanBadge'].forEach(id=>{const el=by(id);if(el&&!lanTarget.contains(el)){const wrap=document.createElement('div');wrap.className='extra-menu-targets';wrap.appendChild(el);lanTarget.appendChild(wrap);}});
   }
   function updateStatus(value){const s=by('current-action-select');if(s)s.value=value;}
@@ -7172,7 +7143,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   const $=s=>document.querySelector(s), by=id=>document.getElementById(id);
   const qAll=s=>[...document.querySelectorAll(s)];
   const toast=msg=>{try{window.GW?.toast?.(msg);}catch{} };
-  const V=window.GW_V154={version:'15.4',stage:{view:'regular'},extensions:{}};
+  const V=window.GW_V154={version:'15.4',stage:{view:'regular'}};
 
   function moveProjectTitle(){
     const title=by('projectTitle'),slot=by('gw154ProjectTitleSlot');
@@ -7276,42 +7247,6 @@ nodes.push(el);cur=b.next;}return nodes;};
     if(!backs.length)wrap.innerHTML='<div class="text-[9px] text-slate-600">No backdrops</div>';
   }
 
-  function extensionButton(){
-    const dev=by('extra-menu-dev-targets');if(!dev||by('gw154LoadExtensionUrlBtn'))return;
-    const wrap=document.createElement('div');wrap.className='extra-menu-targets';
-    const b=document.createElement('button');b.id='gw154LoadExtensionUrlBtn';b.className='extra-menu-action';b.innerHTML='<i class="fa-solid fa-link"></i><span>Load Extension URL</span>';b.onclick=openExtensionModal;wrap.appendChild(b);dev.appendChild(wrap);
-  }
-
-  function extensionModal(){
-    let modal=by('gw154ExtModal');if(modal)return modal;
-    modal=document.createElement('div');modal.id='gw154ExtModal';modal.className='gw154-ext-modal';
-    modal.innerHTML=`<div class="gw154-ext-window"><div class="gw154-ext-head"><div><div class="font-black text-violet-300 text-sm">Load Scratch Extension URL</div><div class="text-[9px] text-slate-500 mt-1">Developer feature • external JavaScript runs with the same privileges as this page.</div></div><button id="gw154ExtClose" class="gw154-stage-btn">Close</button></div><div class="gw154-ext-body"><div class="text-[10px] text-slate-300 leading-5">Paste an <b>https://</b> extension URL. The script may call <code>Scratch.extensions.register(...)</code> and its blocks will be routed into G-Warp's ScriptThread executor.</div><input id="gw154ExtUrl" class="gw154-ext-input" placeholder="https://example.com/my-extension.js" spellcheck="false"><div class="flex flex-wrap gap-2"><button id="gw154ExtLoad" class="gw154-stage-btn active">Load & Register</button><button id="gw154ExtClear" class="gw154-stage-btn">Clear</button></div><div id="gw154ExtStatus" class="gw154-ext-status">Ready. No external extension loaded.</div><div><div class="gw154-section-label mb-2">Registered extensions</div><div id="gw154ExtList" class="gw154-ext-list"></div></div></div></div>`;
-    document.body.appendChild(modal);
-    by('gw154ExtClose').onclick=()=>modal.classList.remove('open');
-    modal.addEventListener('pointerdown',e=>{if(e.target===modal)modal.classList.remove('open');});
-    by('gw154ExtClear').onclick=()=>{by('gw154ExtUrl').value='';by('gw154ExtStatus').textContent='Ready. No external extension loaded.';};
-    by('gw154ExtLoad').onclick=loadExtensionUrl;
-    renderExtensionList();
-    return modal;
-  }
-  function openExtensionModal(){extensionModal().classList.add('open');renderExtensionList();}
-  function loadExtensionUrl(){
-    const input=by('gw154ExtUrl'),status=by('gw154ExtStatus');const raw=input?.value?.trim();if(!raw)return;
-    let u;try{u=new URL(raw);}catch{status.textContent='Invalid URL.';return;}
-    if(!/^https?:$/.test(u.protocol)){status.textContent='Only http:// and https:// extension URLs are allowed.';return;}
-    const dz=window.GW_EXT_DANGER?.match?.(u.href);if(dz&&!loadExtensionUrl.__ok){window.GW_EXT_DANGER.confirm(dz,u.href).then(ok=>{if(ok){loadExtensionUrl.__ok=true;try{loadExtensionUrl();}finally{loadExtensionUrl.__ok=false;}}else status.textContent='Not loaded: this is a dangerous extension.';});return;}status.innerHTML='Loading <b>'+u.href.replace(/[<>]/g,'')+'</b> …';
-    const before=Object.keys(window.Engine?.extensions||{});
-    const script=document.createElement('script');script.async=true;script.src=u.href;script.dataset.gwarpExternalExtension='1';
-    script.onload=()=>{const after=Object.keys(window.Engine?.extensions||{});const added=after.filter(id=>!before.includes(id));status.textContent=added.length?`Loaded and registered: ${added.join(', ')}`:'Script loaded. It did not register a new extension.';added.forEach(id=>V.extensions[id]={url:u.href,loadedAt:Date.now()});renderExtensionList();toast(added.length?`Extension loaded: ${added.join(', ')}`:'Extension script loaded');};
-    script.onerror=()=>{status.textContent='Could not load the script. Check the URL, CORS/server policy, or browser network access.';};
-    document.head.appendChild(script);
-  }
-  function renderExtensionList(){
-    const wrap=by('gw154ExtList');if(!wrap)return;const exts=window.Engine?.extensions||{};wrap.innerHTML='';const ids=Object.keys(exts);
-    if(!ids.length){wrap.innerHTML='<div class="text-[9px] text-slate-600">No registered extensions</div>';return;}
-    ids.forEach(id=>{const e=exts[id];const item=document.createElement('div');item.className='gw154-ext-item';const color=e.info?.color||'#8b5cf6';item.innerHTML=`<b style="color:${color}">${String(e.info?.name||id).replace(/[<>]/g,'')}</b><small>${id}${V.extensions[id]?.url?' • external URL':''}</small>`;wrap.appendChild(item);});
-  }
-
   function installScratchExtensionCompat(){
     const S=window.Scratch=window.Scratch||{};
     S.BlockType=Object.assign({COMMAND:'command',REPORTER:'reporter',BOOLEAN:'boolean',HAT:'hat',CONDITIONAL:'conditional'},S.BlockType||{});
@@ -7381,7 +7316,6 @@ nodes.push(el);cur=b.next;}return nodes;};
       ['Direction control',!!by('propDirection')],
       ['Visibility control',!!by('propVisible')],
       ['Backdrop strip',!!by('gw154BackdropList')],
-      ['Extension URL loader',!!by('gw154LoadExtensionUrlBtn')],
       ['Extension register API',typeof window.Scratch?.extensions?.register==='function'],
       ['Scratch extension argument compatibility',!!window.Scratch?.ArgumentType && !!window.Scratch?.Cast],
       ['Palette search',!!by('gw154PaletteSearchInput')],
@@ -7401,8 +7335,8 @@ nodes.push(el);cur=b.next;}return nodes;};
     patchVersionLabels();
     installScratchExtensionCompat();
     moveProjectTitle();
-    wrapStage();buildStageToolbar();buildSpriteInfo();buildSpriteActions();buildBackdropStrip();extensionButton();buildPaletteSearch();tightenTabs();patchStageCoordinateNote();extensionModal();wireGeneratedSoundActions();generatedSoundRows();
-    setTimeout(()=>{moveProjectTitle();extensionButton();generatedSoundRows();runStructuralTests();},450);
+    wrapStage();buildStageToolbar();buildSpriteInfo();buildSpriteActions();buildBackdropStrip();buildPaletteSearch();tightenTabs();patchStageCoordinateNote();wireGeneratedSoundActions();generatedSoundRows();
+    setTimeout(()=>{moveProjectTitle();generatedSoundRows();runStructuralTests();},450);
     setTimeout(()=>generatedSoundRows(),1600);
     const observer=new MutationObserver(()=>{moveProjectTitle();generatedSoundRows();buildPaletteSearch();});
     observer.observe(document.body,{subtree:true,childList:true});
@@ -8055,7 +7989,6 @@ nodes.push(el);cur=b.next;}return nodes;};
       btn.addEventListener('click', () => {
         const t = by(btn.dataset.actionTarget);
         if (t && t !== btn) t.click();
-        if (btn.id === 'extra-tools-turbo') btn.classList.toggle('active', !!window.Engine?.isTurbo);
       });
     });
   }
@@ -8086,7 +8019,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       versionLabel: document.querySelector('#gWrapperHeader .app-version')?.textContent || null,
       titleOk: document.title === (window.GW_BUILD?.title || document.title),
       projectTitlePresent: !!by('projectTitle'),
-      controlsPresent: ['undoBtn','redoBtn','turboBtn','cleanWorkspaceBtn','debugBtn','sb3ExportBtn','sb3ImportBtn','sb3ImportFile'].every(i => !!by(i)),
+      controlsPresent: ['turboBtn','cleanWorkspaceBtn','sb3ExportBtn','sb3ImportBtn','sb3ImportFile'].every(i => !!by(i)),
       tipPresent: !!tip && tip.parentElement === frame,
       tipZ: tip ? cs(tip).zIndex : null,
       speechHiddenWhenIdle: !say || speaking() || cs(say).display === 'none',
@@ -12045,7 +11978,6 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (this.behaviorRuntime) this.behaviorAttachment = this.behaviorAttachment || { attributes: {} };
     if (!this.__live) { this.__live = true; if (!(window.GW_FAST && window.GW_FAST.start(this))) initFrames(this); }
     guardStart(this);
-    if (GW8.__bpEp !== GW.__wsEpoch) { GW8.__bpEp = GW.__wsEpoch; GW8.__bpAny = document.querySelector('#workspaceCanvas [data-breakpoint="true"]') ? 1 : 0; } // v15.70.5 (speed): breakpoints are only looked for when the code has one
     const start = now;
     if (this.__gen) return window.GW_FAST.drive(this, start);
     return this.__gwLoop(start, now, -1);
@@ -12076,8 +12008,6 @@ nodes.push(el);cur=b.next;}return nodes;};
       }
       const [b, idx] = nx;
       if (f.list) f.i = idx + 1; else { f.cur = b; f.i = idx; }
-      if (GW8.__bpAny !== 0 && b.dataset.breakpoint === 'true' && this.__bp !== b) { this.__bp = b; if (f.list) f.i = idx; else { f.cur = idx > 0 ? kids(f.c)[idx - 1] : null; f.i = Math.max(0, idx - 1); } b.classList.add('gw-breakpoint'); this.pausedByBreakpoint = true; Engine.isPaused = true; GW8.debugPausedThread = this; toast('Breakpoint hit'); return; }
-      this.__bp = null;
       try { runOne(this, b); } catch (e) {
         if (e && e === RETRY()) { if (f.list) f.i = idx; else { f.cur = idx > 0 ? kids(f.c)[idx - 1] : null; f.i = Math.max(0, idx - 1); } return; } // v15.10.0: run this block again when its answer is ready
         console.warn('[G-Warp runner]', b.dataset.type, e); try { window.GW_HEALTH?.blockError?.(this, b, e); } catch {}
@@ -13308,7 +13238,6 @@ nodes.push(el);cur=b.next;}return nodes;};
   ['pointerup', 'keyup', 'change'].forEach(t => document.addEventListener(t, e => { if (e.target?.closest?.('#gwCostumeViewport, #gwCostumeCanvasWrapV15, .gw-costume-editor, [id^="gwCos"], [id^="gwPaint"]')) window.GW_DATAURL_RESET(); }, true));
   function projectData(opts) {
     const light = !!(opts && opts.light); // Episode 5.3: { light: true } = no costume pictures (for quick fingerprints)
-    const noAst = !!(opts && opts.noAst);  // 2 Dec (Episode 6): saving does not write the AST mirror (nothing opens it; 10.7 MB in the owner's 5 MB zombie game)
     const title = by('projectTitle')?.value || 'Untitled G-Warp Game';
     const tm = (() => { try { return JSON.parse(JSON.stringify(window.GW12?.ensureTilemap?.() || Engine.tilemap || null)); } catch { return null; } })();
     const bs = Engine.behaviorSystem ? { definitions: Engine.behaviorSystem.definitions || {}, sceneAttachments: Engine.behaviorSystem.sceneAttachments || [] } : null;
@@ -13325,7 +13254,7 @@ nodes.push(el);cur=b.next;}return nodes;};
         gwAnimations: s.gwAnimations?.length ? JSON.parse(JSON.stringify(s.gwAnimations)) : undefined, gwTileSprite: s.gwTileSprite ? { ...s.gwTileSprite } : undefined // v15.49.0 Tiles tab; v15.16.2: Animation (preview)
       })),
       stacks: [...document.querySelectorAll('#workspaceCanvas > .block-stack')].map(st => ({ left: st.style.left, top: st.style.top, owner: st.dataset.owner || '0', html: st.innerHTML })),
-      book: BK, ast: noAst ? null : (() => { try { return window.GW9?.captureAST?.(BK); } catch { return null; } })(), soundLab: window.GW_SOUND_LAB?.state || null, // v15.70.16: `book` = the scripts as Project Book data (load prefers it); `stacks[].html` stays one release so an older G-Warp can open the file
+      book: BK, soundLab: window.GW_SOUND_LAB?.state || null, // v15.70.16: `book` = the scripts as Project Book data (load prefers it); `stacks[].html` stays one release so an older G-Warp can open the file
       tilemap: tm, behaviorSystem: bs, extensionsAgreed: [...agreed],
       tileMaps: (() => { const M = Engine.tileMaps; if (!M) return undefined; const used = new Set(Engine.sprites.map(s => s.gwTileSprite?.map).filter(Boolean)), out = {};   // Claude 5 Dec: Tiled maps of tile sprites (.gb3)
         for (const k of Object.keys(M)) if (used.has(k)) out[k] = light ? { id: k, v: M[k].v || 0 } : M[k]; return Object.keys(out).length ? out : undefined; })(),
@@ -13526,7 +13455,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const menu = by('extra-apps-dropdown'); if (!menu || by('gw8MenuApp')) return !!menu;
     const devHead = [...menu.querySelectorAll('.extra-menu-section')].find(x => /Developer/i.test(x.textContent)); if (devHead) { devHead.id = 'gw8DevSectionHead'; devHead.classList.add('gw8-dev-only'); }
     by('extra-menu-dev-targets')?.classList.add('gw8-dev-only');
-    by('debugBtn')?.classList.add('gw8-dev-only');
     const act = (id, icon, label, fn, extra) => h('button', { class: 'extra-menu-action', id, type: 'button', role: 'menuitem', onclick: () => { by('extra-apps-dropdown')?.classList.add('hidden'); fn(); }, ...(extra || {}) }, h('i', { class: 'fa-solid ' + icon, 'aria-hidden': 'true' }), h('span', { text: label }));
     const dev = h('button', { class: 'extra-menu-action gw8-dev-toggle', id: 'gw8DevToggle', type: 'button', role: 'menuitemcheckbox', 'aria-checked': 'false', onclick: () => window.GW_DEV_MODE.set(!isDev()) }, h('i', { class: 'fa-solid fa-code', 'aria-hidden': 'true' }), h('span', { text: 'Developer mode' }), h('span', { class: 'gw8-state', text: 'Off' }));
     const guardOn = () => window.GW_WARP_GUARD ? window.GW_WARP_GUARD.isOn() : true;
@@ -14929,7 +14857,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const coalesce = fn => { let queued = false; return function () { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; try { fn.call(GW); } catch (e) { console.warn(e); } }); }; };
   // monitor elements are looked up once a second (searching a page with thousands of blocks every frame was slow)
   let monCache = null, monT = 0;
-  const monitors = () => { const now = performance.now(); if (!monCache || now - monT > 1000) { monCache = { v: [...document.querySelectorAll('[data-var-monitor]')], l: [...document.querySelectorAll('[data-list-monitor]')] }; monT = now; } return monCache; };
+  const monitors = () => { const now = performance.now(); if (!monCache || now - monT > 1000) { const box = document.getElementById('stageCanvas')?.parentElement || document; monCache = { v: [...box.querySelectorAll('[data-var-monitor]')], l: [...box.querySelectorAll('[data-list-monitor]')] }; monT = now; } return monCache; }; // 7 Dec 2026: the stage's boxes only
   if (GW.ensureMonitor) { const baseEnsure = GW.ensureMonitor; GW.ensureMonitor = function () { const r = baseEnsure.apply(this, arguments); monCache = null; return r; }; }
   GW.refreshVariableMonitors = coalesce(function () {
     monitors().v.forEach(el => {
@@ -15590,8 +15518,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (e.button !== 0 || (e.target !== box && e.target !== cv && e.target.id !== 'snapPreviewLine' && !(window.GW_EMPTY_PRESS && window.GW_EMPTY_PRESS(e)))) return; // v15.70.13: the empty inside of a C block and the invisible box around a script move the area too
       pan = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop, id: e.pointerId, moved: false };
     });
-    addEventListener('pointermove', e => { if (!pan || e.pointerId !== pan.id) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!pan.moved && Math.hypot(dx, dy) < 4) return; if (!pan.moved) { pan.moved = true; box.classList.add('gw9-panning'); } box.scrollLeft = pan.l - dx; box.scrollTop = pan.t - dy; });
-    addEventListener('pointerup', () => { if (pan) { box.classList.remove('gw9-panning'); pan = null; } });
+    const shield = on => { let s = by('gw9PanShield'); if (!s && on) { s = h('div', { id: 'gw9PanShield', 'aria-hidden': 'true' }); document.body.appendChild(s); } if (s) s.classList.toggle('on', on); };
+    addEventListener('pointermove', e => { if (!pan || e.pointerId !== pan.id) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!pan.moved && Math.hypot(dx, dy) < 4) return; if (!pan.moved) { pan.moved = true; box.classList.add('gw9-panning'); shield(true); } window.GW_PAN_AT = performance.now(); box.scrollLeft = pan.l - dx; box.scrollTop = pan.t - dy; });
+    const endPan = () => { if (pan) { box.classList.remove('gw9-panning'); shield(false); pan = null; } };
+    addEventListener('pointercancel', endPan); addEventListener('blur', endPan);
+    // 7 Dec 2026 (owner: "I can barely move the code area"): while you move around it (drag or wheel), the editor helpers wait (gw-run-throttle.js)
+    box.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) window.GW_PAN_AT = performance.now(); }, { passive: true });
+    box.addEventListener('scroll', () => { window.GW_PAN_AT = performance.now(); }, { passive: true });
+    addEventListener('pointerup', endPan);
     return true;
   }
   setInterval(() => { const l = by('gw9ZoomPct'); if (l) { const t = Math.round(window.GW_WSZOOM() * 100) + '%'; if (l.textContent !== t) l.textContent = t; } }, 600);
@@ -16893,9 +16827,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        as the stroke (pixel middle within half the pen size of the line), only without the soft edge. On after a frame with 600+ such
        lines, off after a frame with fewer than 150. Off: window.GW_PEN_PIXELS = false */
     pxl: null, pxN: 0, pxZ: 0, pxOn: false,
-    pxLayer(c) { let P = this.pxl; if (P && P.w === c.width && P.h === c.height) return P; const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height; const ctx = cv.getContext('2d'); const img = ctx.createImageData(c.width, c.height); P = this.pxl = { cv, ctx, img, u32: new Uint32Array(img.data.buffer), w: c.width, h: c.height, dirty: false, x0: 1e9, y0: 1e9, x1: -1, y1: -1 }; return P; },
+    /* 7 Dec 2026 (Claude, owner's video: Glitch Hunt RTX ran about 15 pictures a second in full screen, TurboWarp 30): the row-by-row
+       picture is painted at the stage's own 480 x 360 and the browser stretches it onto a sharp (full screen / HQ) pen layer, like
+       TurboWarp's normal pen. Painting it at 2-3x the size was 4-9x the work every frame (measured: full screen 16.8 FPS, with HQ 13.9). */
+    pxLayer(c) { let P = this.pxl; if (P) return P; const cv = document.createElement('canvas'); cv.width = 480; cv.height = 360; const ctx = cv.getContext('2d'); const img = ctx.createImageData(480, 360); P = this.pxl = { cv, ctx, img, u32: new Uint32Array(img.data.buffer), w: 480, h: 360, dirty: false, x0: 1e9, y0: 1e9, x1: -1, y1: -1 }; return P; },
     pxLine(g, col, size, x0, y0, x1) { /* stage coordinates, a level line from x0 to x1 at y0 (x0 = x1: a dot) */
-      if (this.pend) this.flush(); const c = this.canvas(), P = this.pxLayer(c), kx = c.width / 480, ky = c.height / 360;
+      if (this.pend) this.flush(); const c = this.canvas(), P = this.pxLayer(c), kx = 1, ky = 1; // painted at 480 x 360 (see pxLayer)
       if (size === 1 || size === 3) { x0 += 0.5; x1 += 0.5; y0 += 0.5; }
       let xa = (240 + x0) * kx, xb = (240 + x1) * kx; const Y = (180 - y0) * ky, r = Math.max(1, size) * kx / 2, W = P.w, H = P.h, u = P.u32;
       if (xa > xb) { const t = xa; xa = xb; xb = t; }
@@ -16905,7 +16842,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         const b = j * W; if (i1 - i0 < 24) { for (let i = b + i0, e = b + i1; i <= e; i++) u[i] = col; } else u.fill(col, b + i0, b + i1 + 1); if (i0 < lo) lo = i0; if (i1 > hi) hi = i1; }
       if (hi < 0) return; P.dirty = true; if (lo < P.x0) P.x0 = lo; if (hi > P.x1) P.x1 = hi; if (j0 < P.y0) P.y0 = j0; if (j1 > P.y1) P.y1 = j1; },
     pxCommit() { const P = this.pxl; if (!P || !P.dirty) return; P.dirty = false; const c = this.canvas(), g = c && this.ctx(); const x = P.x0, y = P.y0, w = P.x1 - x + 1, h = P.y1 - y + 1; P.x0 = P.y0 = 1e9; P.x1 = P.y1 = -1;
-      if (g && P.w === c.width && P.h === c.height) { P.ctx.putImageData(P.img, 0, 0, x, y, w, h); const ga = g.globalAlpha, gc = g.globalCompositeOperation; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(P.cv, x, y, w, h, x, y, w, h); g.globalAlpha = ga; g.globalCompositeOperation = gc; }
+      if (g) { P.ctx.putImageData(P.img, 0, 0, x, y, w, h); const ga = g.globalAlpha, gc = g.globalCompositeOperation, sm = g.imageSmoothingEnabled, sx = c.width / 480, sy = c.height / 360; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.drawImage(P.cv, x, y, w, h, x * sx, y * sy, w * sx, h * sy); g.globalAlpha = ga; g.globalCompositeOperation = gc; g.imageSmoothingEnabled = sm; }
       for (let j = y, e = y + h; j < e; j++) P.u32.fill(0, j * P.w + x, j * P.w + x + w); },
     pxDrop() { const P = this.pxl; if (!P || !P.dirty) return; P.dirty = false; for (let j = P.y0; j <= P.y1; j++) P.u32.fill(0, j * P.w + P.x0, j * P.w + P.x1 + 1); P.x0 = P.y0 = 1e9; P.x1 = P.y1 = -1; },
     u32(st) { if (st.__uk === st.__kc && st.__uk2 === st.__ks && st.__uk3 === st.__kb) return st.__u32; const rgb = Color.hsvToRgb({ h: st.color * 360 / 100, s: st.saturation / 100, v: st.brightness / 100 }); st.__uk = st.__kc; st.__uk2 = st.__ks; st.__uk3 = st.__kb; return (st.__u32 = ((255 << 24) | (Math.max(0, Math.min(255, Math.round(rgb.b))) << 16) | (Math.max(0, Math.min(255, Math.round(rgb.g))) << 8) | Math.max(0, Math.min(255, Math.round(rgb.r)))) >>> 0); },
@@ -17490,8 +17427,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      own copy inside the .sb3 held every picture and sound again as text - 103 MB of sounds, 58 MB of costumes, 11 MB of backdrops - next to
      the same files. Opening it again took 35 s with half the game missing for the first 25 s). Now the copy is "gwarp-project2.json": a big
      text in it that is the same as a saved picture / sound is a pointer to that file ({$gwz: file, p: "data:...;base64,"} or {$gwz, t: 1}
-     for SVG text); other big texts go once into gwarp-data/. The AST mirror of the scripts is not saved (nothing opened it; it was 10.7 MB
-     in a 5 MB game): GW9.downloadAST() makes it on request. An older G-Warp does not know the new name and opens the Scratch part. Old way: window.GW_SAVE_REFS = false */
+     for SVG text); other big texts go once into gwarp-data/. The AST mirror of the scripts is gone (nothing opened it; it was 10.7 MB
+     in a 5 MB game; removed 7 Dec 2026). An older G-Warp does not know the new name and opens the Scratch part. Old way: window.GW_SAVE_REFS = false */
   const GWJSON2 = 'gwarp-project2.json';
   function refSave(data, A) {
     const files = [], seen = new Set(), enc = new TextEncoder();
@@ -17508,7 +17445,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const out = { ...data, gwRefs: 1, backdrops: (data.backdrops || []).map(big),   // copies: data.backdrops are the live backdrops
       sprites: (data.sprites || []).map(sp => ({ ...sp, costumes: (sp.costumes || []).map(big), sounds: (sp.sounds || []).map(big) })) };
     if (data.tileMaps) out.tileMaps = Object.fromEntries(Object.entries(data.tileMaps).map(([id, m]) => [id, { ...m, tmx: ref(m.tmx), files: Object.fromEntries(Object.entries(m.files || {}).map(([k, f]) => [k, { ...f, d: ref(f.d) }])) }]));
-    out.ast = null;   // the AST mirror is made on request (GW9.downloadAST), not saved
     return [{ name: GWJSON2, data: enc.encode(JSON.stringify(out)) }, ...files];
   }
   // opening: every pointer becomes its text again (from the file it points at)
@@ -17530,7 +17466,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   async function buildSb3(opts = {}) {
     const X = window.GW_V1580_SB3_EXPORT; if (!X) throw new Error('The .sb3 writer is missing');
     /* v15.50.8: scratchOnly = a pure Scratch 3 file (no G-Warp copy inside) - smaller, for sharing / remixing on Scratch */
-    const data = !opts.scratchOnly && window.GW_PROJECT_DATA ? window.GW_PROJECT_DATA(window.GW_SAVE_REFS !== false ? { noAst: true } : undefined) : null;
+    const data = !opts.scratchOnly && window.GW_PROJECT_DATA ? window.GW_PROJECT_DATA() : null;
     // v15.24.0 (Claude): measured on the plane game: 9 of the 10.7 MB of gwarp-project.json were PNG pictures of costumes
     // that are vector (their SVG is right next to it). Those now keep only the SVG; opening draws them from it.
     if (data && !window.GW_FEATURE_OFF?.('slimSave')) (data.sprites || []).forEach(sp => (sp.costumes || []).forEach(c => { if (c && c.svg && c.natural && c.w && c.h && typeof c.data === 'string' && c.data.length > 1500) { c.data = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='; c.svgOnly = true; } }));
@@ -17688,10 +17624,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const tx = async (stores, mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction(stores, mode); let out; Promise.resolve(fn(t)).then(v => { out = v; }); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); };
     const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const hash = s => { let a = 2166136261, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) + c) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); };
+    let SC = null, vTouch = 0; ['input', 'change'].forEach(t => addEventListener(t, e => { if (e.target?.closest?.('#workspaceCanvas')) vTouch++; }, true));
     // a quick fingerprint: did anything change since the last point?
     const signature = () => { try {
       const ws = by('workspaceCanvas'), sprites = (E.sprites || []).filter(s => !s.isClone).map(s => ({ name:s.name,x:s.x,y:s.y,size:s.size,direction:s.direction,visible:s.visible,costume:s.activeCostume,volume:s.volume,ghost:s.ghost,effects:s.effects||{},localVars:s.localVars||{},localLists:window.GW_LIST_SIG?window.GW_LIST_SIG(s.localLists||{}):(s.localLists||{}),behaviors:s.behaviors||[],animations:s.gwAnimations||null,tile:s.gwTileSprite||null,costumes:(s.costumes||[]).map(c=>[c.name,c.gwAnimFrame||null]),sounds:(s.sounds||[]).map(a=>[a.name,a.duration,a.data?.length,a.dataUrl?.length])}));
-      const stacks = ws ? [...ws.querySelectorAll(':scope > .block-stack')].map(st => ({left:st.style.left,top:st.style.top,owner:st.dataset.owner||'',html:st.innerHTML,values:[...st.querySelectorAll('input,textarea,select,[contenteditable="true"]')].map(e=>[e.value??e.textContent,!!e.checked])})) : [];
+      /* 7 Dec 2026 (owner's RTX game: 260 ms every time, also every 20 s while nothing changed): each script's text is fingerprinted once
+         and kept until the code area changes (a block added / moved in or out, or a value typed); places are read fresh every time */
+      const ep = GW.__wsEpoch || 0; if (!SC || SC.ep !== ep || SC.v !== vTouch) SC = { ep, v: vTouch, m: new WeakMap() };
+      const stacks = ws ? [...ws.children].filter(st => st.classList.contains('block-stack')).map(st => { let b = SC.m.get(st); if (b === undefined) { b = hash(st.innerHTML + '\u0001' + JSON.stringify([...st.querySelectorAll('input,textarea,select,[contenteditable="true"]')].map(e=>[e.value??e.textContent,!!e.checked]))); SC.m.set(st, b); } return {left:st.style.left,top:st.style.top,owner:st.dataset.owner||'',b}; }) : [];
       const tm=E.tilemap||{}, behavior=E.behaviorSystem||{};
       const tilemap={version:tm.version,tileSize:tm.tileSize,cols:tm.cols,rows:tm.rows,activeLayer:tm.activeLayer,selectedTileId:tm.selectedTileId,tool:tm.tool,layers:tm.layers,tiles:Object.entries(tm.tiles||{}).map(([id,t])=>[id,t.name,t.collision,t.dataUrl?.length])};
       const projection={epoch:GW.__wsEpoch||0,title:title(),activeSprite:E.activeSpriteIndex,variables:window.GW_VARS?.globals?.()||E.variables||{},variableVisible:E.variableVisible||{},lists:window.GW_LIST_SIG?window.GW_LIST_SIG(window.GW_VARS?.globalLists?.()||E.lists||{}):(window.GW_VARS?.globalLists?.()||E.lists||{}),listVisible:E.listVisible||{},sprites,backdrops:(E.backdrops||[]).map(b=>[b.name,b.color,b.res]),activeBackdrop:E.activeBackdrop,stacks,costumeEditEpoch:window.GW_ASSET_EDIT_EPOCH||0,soundLab:window.GW_SOUND_LAB?.state||null,tilemap,behavior:{definitions:behavior.definitions||{},sceneAttachments:behavior.sceneAttachments||[]},projectExt:GW.__projectExt||null,projectRuntime:[GW.__projectFence??null,!!GW.__sb3Project,GW.__projectMiscLimits??null,GW.__projectHQ??null,E.cloneLimit]};
@@ -19911,10 +19851,12 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} } };
   const KEY = 'gwarp-max-quality', CAP = 4;
   const S = { user: store.get(KEY) === 'on', k: 1, pending: 0 };
+  const SF = { cap: CAP, low: 0, t: 0, n: 0, check: 0, before: 0, prevCap: CAP, done: false, told: false }; // "smooth first" (see below)
   const on = () => S.user || GW.__projectHQ === true;
 
   /* ---------- how sharp: the stage's size on the screen × the screen's pixel density ---------- */
-  function wantK() {
+  function wantK() { return Math.min(SF.cap, wantK0()); } // SF.cap: "smooth first" (below)
+  function wantK0() {
     if (!on()) { if (!window.GW_FULLSCREEN?.isOn?.()) return 1; const c0 = by('stageCanvas'), r0 = c0?.getBoundingClientRect?.(); const w0 = r0 && r0.width > 10 ? r0.width : 480; return Math.max(1, Math.min(2, Math.ceil(w0 * (window.devicePixelRatio || 1) / 480 * 4) / 4)); } // v15.17.3: full screen is sharp (≤ 2×) by itself
     const c = by('stageCanvas'), r = c?.getBoundingClientRect?.(); const w = r && r.width > 10 ? r.width : 480;
     const dpr = window.devicePixelRatio || 1;
@@ -20004,16 +19946,33 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   new MutationObserver(() => { if (!by('gw16HQBtn')) addBtn(); }).observe(document.body, { childList: true, subtree: true });
 
   function set(v) {
+    SF.cap = CAP; SF.done = false; SF.check = 0; // the user chose: the stage is as sharp as asked again
     S.user = !!v; store.set(KEY, S.user ? 'on' : null);
     if (!S.user && GW.__projectHQ === true) GW.__projectHQ = undefined; // turning it off wins over the project's setting
     apply(true);
     toast(on() ? `Max quality render on: the stage is drawn at ${Math.round(480 * S.k)} × ${Math.round(360 * S.k)}.` : 'Max quality render off: the stage is drawn at 480 × 360.');
   }
+  /* 7 Dec 2026 (Claude, owner's video: Glitch Hunt RTX ran about 15 pictures a second in full screen with HQ, 30 in TurboWarp; owner:
+     "smooth like butter"): SMOOTH FIRST. While a project runs and cannot keep its frame rate on a sharp stage (full screen or HQ), the stage
+     is drawn one step less sharp (3x -> 2x -> 1.5x -> TurboWarp's normal 480 x 360). If a step does not make it faster, the sharpness comes
+     back and G-Warp stops trying. Everything is as sharp as before when the project stops. Off: window.GW_SMOOTH_FIRST = false */
+  setInterval(Object.assign(() => {
+    const now = performance.now(), n = E.__tickN || 0;
+    if (!(E.isRunning && !E.isPaused) || window.GW_SMOOTH_FIRST === false) { if (SF.cap !== CAP) { SF.cap = CAP; later(); } SF.done = false; SF.check = 0; SF.low = 0; SF.t = now; SF.n = n; return; }
+    if (document.visibilityState !== 'visible') { SF.t = now; SF.n = n; SF.low = 0; return; }
+    const dt = now - SF.t; if (dt < 450) return;
+    const rate = (n - SF.n) * 1000 / dt, want = Math.min(60, window.GW_SETTINGS?.targetFps?.() || 30); SF.t = now; SF.n = n;
+    if (SF.check) { if (now < SF.check) return; SF.check = 0; if (rate < SF.before * 1.08) { SF.cap = SF.prevCap; SF.done = true; apply(true); } SF.low = 0; return; } // no faster: sharp again
+    if (SF.done || S.k <= 1) { SF.low = 0; return; }
+    SF.low = rate < want * 0.9 ? SF.low + dt : 0; if (SF.low < 1500) return;
+    SF.low = 0; SF.before = rate; SF.prevCap = SF.cap; SF.cap = S.k > 2 ? 2 : S.k > 1.5 ? 1.5 : 1; apply(true); SF.check = now + 1600;
+    if (!SF.told) { SF.told = true; toast('Smooth first: the stage is drawn a little less sharp while this game runs, so it runs smoothly. It is sharp again when the game stops.'); }
+  }, { gwRunCritical: true }), 250);
   // the stage changes size: Small / Normal / Large, full screen, window size, browser zoom
   try { const ro = new ResizeObserver(later); const watch = () => { const c = by('stageCanvas'); if (c && !c.__gwHQro) { c.__gwHQro = true; ro.observe(c); } }; watch(); setTimeout(watch, 1500); } catch {}
   addEventListener('resize', later); document.addEventListener('fullscreenchange', () => setTimeout(() => apply(false), 200));
   addEventListener('gwarp-project-loaded', () => setTimeout(() => apply(false), 300));
-  window.GW_HQ = { set, isOn: on, apply: () => apply(true), get scale() { return S.k; }, get user() { return S.user; }, sharpCopy };
+  window.GW_HQ = { set, isOn: on, apply: () => apply(true), get scale() { return S.k; }, get user() { return S.user; }, get smooth() { return { ...SF }; }, sharpCopy };
   setTimeout(() => apply(true), 800);
 })();
 
@@ -21289,8 +21248,74 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     const src = tab === 'own' ? OWN : GALLERY.filter(e => e.src === (tab === 'tw' ? 'TurboWarp' : 'PenguinMod'));
     const items = src.filter(e => !q || `${e.name} ${e.description} ${e.by}`.toLowerCase().includes(q));
     items.forEach(e => list.appendChild(card(e)));
-    if (!items.length) list.appendChild(h('p', { class: 'gw10-lib-empty', text: 'Nothing found.' }));
+    const custom = tab === 'own' && (!q || 'custom extension your own url file code'.includes(q)); // 7 Dec 2026: the last tile, like TurboWarp
+    if (custom) list.appendChild(customCard());
+    if (!items.length && !custom) list.appendChild(h('p', { class: 'gw10-lib-empty', text: 'Nothing found.' }));
     document.querySelectorAll('.gw10-lib-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  }
+  /* 7 Dec 2026 (Claude, owner: "Load Extension URL … should be an extension inside of Extensions, just like TurboWarp"): the last
+     tile of the G-Warp tab is "Custom Extension" with a plus sign (it was "Load Extension URL" in the Developer menu). It loads your
+     own extension from a web address, a .js file or pasted code. The project remembers it, so it loads again next time: a file or
+     pasted code is kept inside the project, like TurboWarp does. */
+  function customCard() {
+    const btn = h('button', { type: 'button', class: 'gw7-btn ai', text: 'Add', onclick: customDialog });
+    const c = h('div', { class: 'gw10-lib-card gw10-lib-clickable', id: 'gw10CustomExtCard', 'data-src': 'custom' },
+      h('div', { class: 'gw10-lib-pic gw10-lib-plus', 'aria-hidden': 'true' }, h('i', { class: 'fa-solid fa-plus' })),
+      h('div', { class: 'gw10-lib-top' }, h('b', { text: 'Custom Extension' }), h('span', { class: 'gw10-lib-src', text: 'Your own' })),
+      h('p', { text: 'Load your own extension from a web address, a .js file or pasted code.' }),
+      h('small', { text: 'It runs with full access, so only load code you trust.' }), btn);
+    c.addEventListener('click', ev => { if (!ev.target.closest('button')) btn.click(); });
+    return c;
+  }
+  function customDialog() {
+    by('gw10LibDlg')?.querySelector('.gw8-dlg-x')?.click(); // like TurboWarp: the library closes and this one opens
+    let mode = 'url';
+    const url = h('input', { type: 'url', class: 'gw10-lib-search', id: 'gw10CustomExtUrl', placeholder: 'https://extensions.turbowarp.org/…', 'aria-label': 'Extension address', spellcheck: 'false' });
+    const file = h('input', { type: 'file', id: 'gw10CustomExtFile', accept: '.js,text/javascript,application/javascript', 'aria-label': 'Extension file' });
+    const code = h('textarea', { id: 'gw10CustomExtText', rows: '8', spellcheck: 'false', placeholder: 'Paste the extension’s code here', 'aria-label': 'Extension code' });
+    const status = h('p', { class: 'gw8-dlg-text', id: 'gw10CustomExtStatus', role: 'status' });
+    const load = h('button', { type: 'button', class: 'gw7-btn ai primary', id: 'gw10CustomExtLoad', text: 'Load', onclick: () => go() });
+    const tabs = h('div', { class: 'gw10-lib-tabs', role: 'tablist' }, [['url', 'URL'], ['file', 'File'], ['text', 'Text']].map(([k, t]) =>
+      h('button', { type: 'button', role: 'tab', class: 'gw10-lib-tab', 'data-mode': k, text: t, onclick: () => { mode = k; show(); } })));
+    const show = () => { url.hidden = mode !== 'url'; file.hidden = mode !== 'file'; code.hidden = mode !== 'text'; status.textContent = '';
+      tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === mode))); };
+    url.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    show();
+    const body = h('div', { class: 'gw10-custom' },
+      h('p', { class: 'gw8-dlg-text', text: 'Load your own extension, like TurboWarp’s Custom Extension. Its blocks show up in the palette.' }),
+      tabs, url, file, code,
+      h('p', { class: 'gw10-lib-warn' }, h('i', { class: 'fa-solid fa-triangle-exclamation', 'aria-hidden': 'true' }), 'Extensions can do anything a web page can. Only load code you trust.'),
+      h('div', { class: 'gw10-custom-row' }, load), status);
+    window.GW_DIALOG?.({ id: 'gw10CustomExtDlg', title: 'Custom Extension', body, buttons: [{ text: 'Close', value: false }] });
+    setTimeout(() => url.focus(), 40);
+    async function go() {
+      if (load.disabled) return;
+      let src = '', name = '';
+      try {
+        if (mode === 'url') {
+          let u; try { u = new URL(url.value.trim()); } catch { throw new Error('Type the extension’s web address first (it starts with https://).'); }
+          if (!/^https?:$/.test(u.protocol)) throw new Error('Only http:// and https:// addresses work.');
+          src = u.href; name = u.pathname.split('/').pop() || u.host;
+        } else if (mode === 'file') {
+          const f = file.files && file.files[0]; if (!f) throw new Error('Choose a .js file first.');
+          src = 'data:application/javascript,' + encodeURIComponent(await f.text()); name = f.name;
+        } else {
+          const t = code.value.trim(); if (!t) throw new Error('Paste the code first.');
+          src = 'data:application/javascript,' + encodeURIComponent(t); name = 'pasted code';
+        }
+      } catch (e) { status.textContent = e.message; return; }
+      const B = window.GW_EXT_BRIDGE; if (!B?.loadExtension) { status.textContent = 'Extensions are not ready yet. Try again in a moment.'; return; }
+      load.disabled = true; status.textContent = 'Loading…';
+      try {
+        const rec = await B.loadExtension(src, { ask: false, name });
+        if (!rec) { status.textContent = 'It did not load. Check the address or the code: it must call Scratch.extensions.register(…).'; return; }
+        const G = window.GW; // the project remembers where it came from (saved like TurboWarp's extensionURLs)
+        if (G) { G.__notScratch = true; const P = G.__projectExt || (G.__projectExt = { ids: [], urls: {} }); P.urls = P.urls || {}; P.ids = P.ids || []; P.urls[rec.id] = src; if (!P.ids.includes(rec.id)) P.ids.push(rec.id); }
+        toast(`${rec.name} added. Its blocks are in the palette.`);
+        by('gw10CustomExtDlg')?.querySelector('.gw8-dlg-x')?.click();
+      } catch (e) { status.textContent = String(e?.message || e); }
+      finally { load.disabled = false; }
+    }
   }
   function open() {
     const tabs = h('div', { class: 'gw10-lib-tabs', role: 'tablist' },
@@ -22479,7 +22504,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
      modules add their own buttons. This module tidies it AFTER they are added:
        - repeats are hidden (class "gw181-hide"), never deleted — other code still
          finds every button by its id and its click handler is untouched;
-       - File stays at the top, Undo / Redo share one row, Turbo stays one click away;
+       - File stays at the top (Undo / Redo / Turbo left the menu 7 Dec 2026: Ctrl+Z, Ctrl+Y and Settings → Turbo mode do them);
        - everything else goes into small fold-out groups: Tools, Settings,
          Help & info, and Developer (Developer mode only, as before);
        - the speed (FPS) readout moves to a slim line at the bottom.
@@ -22505,7 +22530,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     { key: 'tools', label: 'Tools', icon: 'fa-toolbox', ids: ['extra-menu-lan-targets', 'extra-tools-clear'] },
     { key: 'settings', label: 'Settings', icon: 'fa-gear', ids: ['gw9AdvancedBtn', 'gw10AddonsBtn', 'gw8WarpGuardToggle', 'gw8DevToggle'] },
     { key: 'help', label: 'Help & info', icon: 'fa-circle-question', ids: ['gw8AboutBtn', 'gw8AgreementBtn', 'gw8UpdateBtn'] },
-    { key: 'dev', label: 'Developer', icon: 'fa-code', devOnly: true, ids: ['debugBtn', 'extra-menu-dev-targets'] }
+    { key: 'dev', label: 'Developer', icon: 'fa-code', devOnly: true, ids: ['extra-menu-dev-targets'] }
   ];
   // Repeats: hidden from the menu, still in the page. dupOf = the item that does the same job.
   const DUPES = [
@@ -22514,7 +22539,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   ];
   // Already hidden by older modules (listed so tests and the AI Report know where they went).
   const OLD_HIDDEN = [
-    { id: 'turboBtn', dupOf: 'extra-tools-turbo', why: 'Old Turbo button; “Turbo Mode” clicks it for you.' },
+    { id: 'turboBtn', dupOf: 'Settings → Turbo mode', why: 'The Turbo switch behind Settings → Turbo mode and Shift+click on the green flag.' },
     { id: 'cleanWorkspaceBtn', dupOf: 'extra-tools-clear', why: 'Old Clear button; “Clear Workspace” clicks it for you.' },
     { id: 'sb3ExportBtn', dupOf: 'gw10SaveAs', why: 'Old Export SB3; hidden since v15.10 (File → Save / Save as…).' },
     { id: 'sb3ImportBtn', dupOf: 'gw10Open', why: 'Old Import SB3; hidden since v15.10 (File → Load from your computer…).' },
@@ -22530,8 +22555,6 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
 .gw181-on #gw181More{display:flex;flex-direction:column;gap:2px}
 .gw181-on #gw10FileItems{display:flex;flex-direction:column;gap:2px}
 .gw181-on #extra-menu-tool-targets{gap:0}
-.gw181-pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.gw181-pair>.extra-menu-action{justify-content:center}
 .gw181-sep{height:1px;background:#3c3c3c;margin:4px 6px}
 .gw181-group-btn .gw181-chev{margin-left:auto;font-size:9px;color:#a78bfa;transition:transform .15s}
 .gw181-group-btn[aria-expanded="true"]{background:#2b2540;color:#fff}
@@ -22539,8 +22562,6 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
 .gw181-body{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px 12px;padding-left:6px;border-left:2px solid #5b4a8a}
 .gw181-body[hidden]{display:none}
 .gw181-on #extra-menu-lan-targets #gwLanButton{width:100%}
-.gw181-on #extra-tools-turbo::after{content:'Off';margin-left:auto;padding:1px 8px;border-radius:999px;background:#334155;color:#cbd5e1;font-size:10px;font-weight:900}
-.gw181-on #extra-tools-turbo.active::after{content:'On';background:#16a34a;color:#fff}
 .gw181-foot{margin-top:2px}
 .gw181-foot .fps-pill{padding:4px 8px;font-size:9.5px;color:#94a3b8}
 .gw181-on .extra-menu-action:focus-visible{outline:2px solid #a78bfa;outline-offset:-2px}`;
@@ -22592,10 +22613,6 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     root = mk('div', { id: 'gw181More' });
     // 1. File (heading + its items stay together; two rare items fold away)
     root.append(mk('div', { class: 'gw181-slot', 'data-slot': 'file' }));
-    // 2. Edit & play
-    root.append(mk('div', { class: 'extra-menu-section', id: 'gw181EditHead', text: 'Edit & play' }));
-    root.append(mk('div', { class: 'gw181-pair', id: 'gw181UndoRow' }));
-    root.append(mk('div', { class: 'gw181-slot', 'data-slot': 'turbo' }));
     root.append(mk('div', { class: 'gw181-sep', role: 'separator' }));
     // 3. Fold-out groups
     GROUPS.forEach(g => { const w = makeGroup(g); if (g.key !== 'file') root.append(w); });
@@ -22630,11 +22647,6 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
       put(fileSlot, by('gw10FileSection')); put(fileSlot, by('gw10FileItems'));
       const fileItems = by('gw10FileItems'), fg = parts.file;
       if (fileItems && fg) put(fileItems, fg.wrap, by('gw10FileNote'));
-      // Undo | Redo on one row
-      const pair = by('gw181UndoRow');
-      put(pair, by('undoBtn')); put(pair, by('redoBtn'));
-      pair.classList.toggle(HIDE, !pair.children.length);
-      put(root.querySelector('[data-slot="turbo"]'), by('extra-tools-turbo'));
       // Groups keep the order in GROUPS
       GROUPS.forEach(g => {
         const body = parts[g.key]?.body; if (!body) return;
@@ -22650,24 +22662,14 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
       // Repeats and old headings
       DUPES.forEach(d => { const el = by(d.id); if (el) { el.classList.add(HIDE); el.dataset.gwMoreHidden = 'duplicate of ' + d.dupOf; } });
       menu.querySelectorAll(':scope > .extra-menu-section').forEach(h => {
-        if (h.id === 'gw181EditHead') return;
         if (OLD_HEADS.some(re => re.test(h.textContent.trim()))) { h.classList.add(HIDE); h.dataset.gwMoreHidden = 'old section title'; }
       });
       const titleSlot = by('projectTitleMenuSlot');
       if (titleSlot) titleSlot.classList.toggle(HIDE, !titleSlot.children.length && !titleSlot.textContent.trim());
-      // Turbo is an on/off switch: say so to screen readers
-      const turbo = by('extra-tools-turbo');
-      if (turbo) { turbo.setAttribute('role', 'menuitemcheckbox'); syncTurbo(); }
       by('gw8AboutBtn')?.setAttribute('title', 'About G-Warp and the User Agreement');
     } finally { busy = false; }
     hidden.length = 0;
     [...DUPES, ...OLD_HIDDEN].forEach(d => { const el = by(d.id); if (el) hidden.push({ id: d.id, label: d.label || labelOf(el), dupOf: d.dupOf, why: d.why }); });
-  }
-
-  function syncTurbo() {
-    const t = by('extra-tools-turbo'); if (!t) return;
-    const on = !!window.Engine?.isTurbo;
-    t.classList.toggle('active', on); t.setAttribute('aria-checked', String(on));
   }
 
   /* ---------- keyboard ---------- */
@@ -22706,7 +22708,6 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     trig?.addEventListener('click', e => {
       setTimeout(() => {
         if (dd()?.classList.contains('hidden')) return;
-        syncTurbo();
         if (e.detail === 0) items(dd())[0]?.focus(); // opened with the keyboard: start on the first item
       }, 0);
     });
@@ -23657,47 +23658,60 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
 <script id="gw-v3100-bug-hunter">
 (() => {
   'use strict';
-  /* v15.31.0 (Claude), owner's idea: BUG HUNTER trophies. Not real achievements: a playful dare. When someone breaks,
-     freezes or lags G-Warp in one of 10 ways, a card says "Congratulations, you destroyed this app! There are still N more
-     ways to destroy it. Can you find them?" with a cheeky line, so people go bug hunting, and every way they find is a
-     bug report we can fix. Found trophies are kept in this browser only (nothing is sent anywhere).
+  /* v15.31.0 (Claude), owner's idea: BUG HUNTER trophies. A playful dare: when someone finds a way to break G-Warp, a card says
+     "Congratulations…! There are still N more… Can you find them?" with a cheeky line, so people go bug hunting, and every find
+     is a bug report we can fix.
+     7 Dec 2026 (Claude, owner: "there must be real bugs… a laggy project, running not smooth"): only REAL G-Warp bugs count now:
+     lag, stutter, freezes, a G-Warp block or G-Warp's own code crashing, a block G-Warp can't do yet, and a failed save. What a
+     project is allowed to do (the clone limit, 200,000-item lists, huge texts, dividing by zero, many broadcasts or scripts) G-Warp
+     handles like Scratch, so those are no longer trophies. Each kind counts once per G-Warp version: after an update the old bug
+     should be fixed, so the same kind found again is a new bug. Kept in this browser only (nothing is sent anywhere).
      The list: More → Help & info → Bug Hunter trophies. Switch off: feature key "bugHunter". */
   if (window.GW_BUG_HUNTER) return;
   const by = id => document.getElementById(id);
   const E = () => window.Engine || {};
   const KEY = 'gwarp-bughunter';
+  const VER = () => { const B = window.GW_BUILD || {}; return String(B.label || B.version || '?'); };
   const WAYS = [
-    { id: 'clones', icon: 'dna', name: 'Clone Army', what: 'You hit the clone limit.', hint: 'What if everything copies itself… forever?' },
-    { id: 'lag', icon: 'hourglass-half', name: 'Lag Monster', what: 'You made the project crawl (very low FPS for 5 seconds).', hint: 'Make the computer sweat.' },
-    { id: 'stuck', icon: 'snowflake', name: 'Frozen Solid', what: 'A “run without screen refresh” block got stuck and the project was paused.', hint: 'Some blocks run without stopping to breathe…' },
-    { id: 'blockerr', icon: 'bomb', name: 'Crash Test Dummy', what: 'A block crashed while running.', hint: 'Feed a block something it really doesn’t expect.' },
-    { id: 'apperr', icon: 'fire', name: 'App Breaker', what: 'G-Warp itself hit an error. This is a real bug: please report it!', hint: 'Break G-Warp itself, not just your game.' },
-    { id: 'list', icon: 'scroll', name: 'List Hoarder', what: 'A list filled up to 200,000 items (Scratch’s limit).', hint: 'How long can a list get?' },
-    { id: 'text', icon: 'book', name: 'Word Avalanche', what: 'A variable holds more than a million letters.', hint: 'Join, join, join, join…' },
-    { id: 'math', icon: 'divide', name: 'Math Destroyer', what: 'A variable became “Infinity” or “NaN” (not a number).', hint: 'Do the math your teacher said you can’t do.' },
-    { id: 'storm', icon: 'bullhorn', name: 'Broadcast Storm', what: 'More than 2,000 “when I receive” scripts started in one second.', hint: 'Shout. Then shout about shouting.' },
-    { id: 'threads', icon: 'water', name: 'Thread Tsunami', what: 'More than 5,000 scripts were running at the same time.', hint: 'How many scripts can run at once?' }
+    { id: 'lag', icon: 'hourglass-half', name: 'Lag Monster', what: 'A project ran at less than half its speed for 5 seconds.', hint: 'Make a project crawl.' },
+    { id: 'stutter', icon: 'heart-pulse', name: 'Hiccup Hunter', what: 'A running project kept freezing for a moment (6 short freezes in 10 seconds), so it did not run smoothly.', hint: 'Find a game that keeps hiccuping.' },
+    { id: 'freeze', icon: 'snowflake', name: 'Ice Age', what: 'G-Warp froze for more than 1 second while you were editing or playing.', hint: 'Make G-Warp stop answering for a second.' },
+    { id: 'blockerr', icon: 'bomb', name: 'Crash Test Dummy', what: 'A G-Warp block crashed while running (not an extension’s own code).', hint: 'Feed a block something it really doesn’t expect.' },
+    { id: 'apperr', icon: 'fire', name: 'App Breaker', what: 'G-Warp’s own code hit an error.', hint: 'Break G-Warp itself, not just your game.' },
+    { id: 'missing', icon: 'puzzle-piece', name: 'Missing Piece', what: 'A block G-Warp can’t do yet ran and was skipped.', hint: 'Open a project with a block G-Warp doesn’t know yet.' },
+    { id: 'save', icon: 'floppy-disk', name: 'Save Breaker', what: 'Saving a project failed because of an error in G-Warp.', hint: 'Make saving go wrong.' }
   ];
   const TAUNTS = ['Or are you too lazy to find them?', 'Or are you just not up to it?', 'What kind of challenge can I give you if you won’t finish it?', 'Bet you can’t find the next one.', 'The bugs are laughing at you. Go get them.'];
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  // found = { kind: { d: date, v: G-Warp version, x: what was measured } }. An old trophy (a date only) counts as an older
+  // version; the old kinds that were not real bugs are dropped.
+  const load = () => {
+    let d = {}; try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
+    const out = {}; WAYS.forEach(w => { const f = d[w.id]; if (f) out[w.id] = typeof f === 'string' ? { d: f, v: 'an older version', x: '' } : f; });
+    return out;
+  };
   const save = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
   let found = load();
+  const now = id => !!found[id] && found[id].v === VER(); // found in this version
   const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => { if (k === 'text') el.textContent = v; else if (k === 'html') el.innerHTML = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); }); kids.flat().forEach(c => c && el.append(c)); return el; };
+  const ic = name => h('span', { class: 'gw31-ic', html: `<i class="fa-solid fa-${name}" aria-hidden="true"></i>` });
 
   function award(id, detail) {
-    if (found[id]) return false; const w = WAYS.find(x => x.id === id); if (!w) return false;
-    found[id] = new Date().toISOString().slice(0, 10); save(found);
-    card(w, detail); return true;
+    const w = WAYS.find(x => x.id === id); if (!w || now(id)) return false;
+    const before = found[id], x = String(detail || '').slice(0, 160);
+    found[id] = { d: new Date().toISOString().slice(0, 10), v: VER(), x }; save(found);
+    try { console.warn('[Bug Hunter] real bug:', w.name, x); } catch {}
+    card(w, x, before); return true;
   }
-  function card(w, detail) {
+  function card(w, detail, before) {
     by('gw31Card')?.remove();
-    const n = WAYS.length - Object.keys(found).length, all = n === 0;
-    const line = all ? `You found all ${WAYS.length} ways to destroy G-Warp. You are a real Bug Hunter! Now tell us how you did it, so we can fix them.`
-      : `Congratulations, you destroyed this app! There ${n === 1 ? 'is' : 'are'} still ${n} more way${n === 1 ? '' : 's'} to destroy it. Can you find ${n === 1 ? 'it' : 'them'}?`;
+    const n = WAYS.filter(x => !now(x.id)).length, all = n === 0;
+    const line = all ? 'You found every kind of real bug in this version. You are a real Bug Hunter! Now tell us how you did it, so we can fix them.'
+      : `Congratulations, you found a real bug in G-Warp! There ${n === 1 ? 'is' : 'are'} still ${n} more kind${n === 1 ? '' : 's'} to find. Can you find ${n === 1 ? 'it' : 'them'}?`;
     const c = h('div', { id: 'gw31Card', role: 'status', 'aria-live': 'polite' },
       h('div', { class: 'gw31-top' }, h('span', { class: 'gw31-trophy', html: '<i class="fa-solid fa-trophy" aria-hidden="true"></i>' }), h('div', {}, h('div', { class: 'gw31-kicker', text: 'Bug Hunter trophy' }), h('b', { class: 'gw31-name', html: `<i class="fa-solid fa-${w.icon}" aria-hidden="true"></i> ` }, w.name)),
         h('button', { type: 'button', class: 'gw31-x', 'aria-label': 'Close', text: '×', onclick: () => c.remove() })),
       h('p', { class: 'gw31-what', text: w.what + (detail ? ` (${detail})` : '') }),
+      before ? h('p', { class: 'gw31-what', text: `Found before in ${before.v}. Finding it again in this version means a new bug.` }) : null,
       h('p', { class: 'gw31-line', text: line }),
       all ? null : h('p', { class: 'gw31-taunt', text: TAUNTS[Math.floor(Math.random() * TAUNTS.length)] }),
       h('div', { class: 'gw31-btns' },
@@ -23708,39 +23722,90 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     clearTimeout(card.t); card.t = setTimeout(() => c.isConnected && c.classList.add('gw31-fade'), 14000); setTimeout(() => c.isConnected && c.classList.contains('gw31-fade') && c.remove(), 15000);
   }
   function panel() {
-    const got = Object.keys(found).length;
-    const list = h('div', { class: 'gw31-list' }, WAYS.map(w => found[w.id]
-      ? h('div', { class: 'gw31-row got' }, h('span', { class: 'gw31-ic', html: `<i class="fa-solid fa-${w.icon}" aria-hidden="true"></i>` }), h('div', {}, h('b', { text: w.name }), h('small', { text: `${w.what} Found ${found[w.id]}.` })))
-      : h('div', { class: 'gw31-row' }, h('span', { class: 'gw31-ic', html: '<i class="fa-solid fa-question" aria-hidden="true"></i>' }), h('div', {}, h('b', { text: '??? Still hidden' }), h('small', { text: 'Hint: ' + w.hint })))));
-    const body = h('div', {}, h('p', { class: 'gw8-dlg-text', text: got ? `You found ${got} of ${WAYS.length} ways to destroy G-Warp.${got < WAYS.length ? ' Keep hunting!' : ' All of them. Legend.'}` : `There are ${WAYS.length} ways to destroy G-Warp. You haven’t found any yet… too scared?` }), list,
-      h('p', { class: 'gw31-small', text: 'Every way you find is a bug we can fix. Kept in this browser only. Nothing is sent anywhere.' }));
+    const v = VER(), got = WAYS.filter(w => now(w.id)).length;
+    const row = w => {
+      const f = found[w.id];
+      if (f && f.v === v) return h('div', { class: 'gw31-row got' }, ic(w.icon), h('div', {}, h('b', { text: w.name }), h('small', { text: `${w.what} Found ${f.d}${f.x ? ': ' + f.x : ''}.` })));
+      if (f) return h('div', { class: 'gw31-row old' }, ic(w.icon), h('div', {}, h('b', { text: w.name }), h('small', { text: `${w.what} Found in ${f.v} (${f.d}). Not found in this version yet.` })));
+      return h('div', { class: 'gw31-row' }, ic('question'), h('div', {}, h('b', { text: '??? Still hidden' }), h('small', { text: 'Hint: ' + w.hint })));
+    };
+    const body = h('div', {},
+      h('p', { class: 'gw8-dlg-text', text: got ? `You found ${got} of ${WAYS.length} kinds of real bugs in this version (${v}).${got < WAYS.length ? ' Keep hunting!' : ' All of them. Legend.'}` : `There are ${WAYS.length} kinds of real bugs to find in this version (${v}). You haven’t found any yet… too scared?` }),
+      h('div', { class: 'gw31-list' }, WAYS.map(row)),
+      h('p', { class: 'gw31-small', text: 'Only real G-Warp bugs count: lag, stutter, freezes, crashes, errors, blocks G-Warp can’t do yet and failed saves. What a project is allowed to do (many clones, long lists, dividing by zero) is not a bug. After an update, each kind can be found again. Kept in this browser only. Nothing is sent anywhere.' }));
     const show = window.GW_DIALOG || null;
     if (show) show({ id: 'gw31Panel', title: 'Bug Hunter trophies', body, buttons: [{ text: 'Close', value: true, cls: 'primary' }] }); else alert(body.textContent);
   }
 
-  /* ---------- the 10 ways ---------- */
+  /* ---------- G-Warp's own code (not an extension's, not a browser add-on's) ---------- */
+  const page = String(location.href).split(/[?#]/)[0], dir = page.slice(0, page.lastIndexOf('/') + 1);
+  const own = u => { u = String(u || '').split(/[?#]/)[0].replace(/(:\d+)+$/, ''); return !!u && (u === page || (u.startsWith(dir) && /\/gw[\w.-]*\.js$/i.test(u))); };
+  const firstUrl = st => { const m = /\b(?:https?|file|app|data|blob|chrome-extension|moz-extension):[^\s)]+/.exec(String(st || '').split('\n').slice(1).join('\n')); return m ? m[0] : ''; };
+  const ownStack = e => own(firstUrl(e && e.stack));
+  // a crash in a G-Warp block counts; an extension crashing in its own code is that extension's bug (unless it crashed in G-Warp's part)
+  const gwBlockFault = (b, e) => { const x = b && b.dataset && b.dataset.extId; if (!x) return true; if (window.GW_EXT_BRIDGE?.NATIVE?.has?.(x)) return true; return ownStack(e); };
+
+  /* ---------- the 7 kinds ---------- */
+  function hookHealth(n = 0) {
+    const H = window.GW_HEALTH; if (!H?.event) return n < 40 && setTimeout(() => hookHealth(n + 1), 300);
+    if (H.__gw31) return; H.__gw31 = true;
+    const ev = H.event.bind(H);
+    H.event = (kind, text, extra) => {
+      try {
+        const t = String(text || '');
+        if (kind === 'slow') award('lag', t.slice(0, 120));
+        else if (kind === 'error' && /^Saving failed/i.test(t) && !/EACCES|EPERM|ENOSPC|EBUSY|EROFS|denied|no space|cancel/i.test(t)) award('save', t.replace(/^Saving failed:?\s*/i, '').slice(0, 120));
+      } catch {}
+      return ev(kind, text, extra);
+    };
+    const be = H.blockError;
+    if (typeof be === 'function') H.blockError = function (th, b, e) {
+      try { if (gwBlockFault(b, e)) award('blockerr', `“${b?.dataset?.opcode || b?.dataset?.type || '?'}”${th?.sprite?.name ? ' in ' + th.sprite.name : ''}: ${String(e?.message || e).slice(0, 90)}`); } catch {}
+      return be.apply(this, arguments);
+    };
+    const ur = H.unsupportedRan; // a Scratch block G-Warp can't do yet (not a reporter lying loose, not an extension that was not loaded)
+    if (typeof ur === 'function') H.unsupportedRan = function (th, b) {
+      try { if (b?.dataset?.type === 'unsupported' && !b.classList?.contains('gw9-loose')) { let op = ''; try { op = JSON.parse(b.dataset.sb3 || '{}').opcode || ''; } catch {} award('missing', op || 'a block'); } } catch {}
+      return ur.apply(this, arguments);
+    };
+  }
   function watch() {
-    const H = window.GW_HEALTH;
-    if (H && !H.__gw31) {
-      H.__gw31 = true; const ev = H.event?.bind(H), note = H.note?.bind(H);
-      if (ev) H.event = (kind, text, extra) => { try { if (kind === 'slow') award('lag'); else if (kind === 'stuck') award('stuck'); else if (kind === 'error' && E().isRunning) award('blockerr'); } catch {} return ev(kind, text, extra); };
-      if (note) H.note = (key, text) => { try { if (key === 'clone-limit') award('clones'); } catch {} return note(key, text); };
-    }
-    // real code errors only: not the browser's harmless ResizeObserver notice, not other websites' hidden "Script error."
-    addEventListener('error', e => { const m = String(e?.message || ''); if (!m || /ResizeObserver|^Script error\.?$/.test(m)) return; award('apperr', m.slice(0, 80)); });
-    addEventListener('unhandledrejection', e => { const r = e?.reason; if (r instanceof TypeError || r instanceof ReferenceError || r instanceof RangeError || r instanceof SyntaxError) award('apperr', String(r.message || r).slice(0, 80)); });
-    // broadcasts per second
-    const G = window.GW; let storm = 0, stormT = performance.now();
-    if (G?.broadcastThreads && !G.broadcastThreads.__gw31) { const base = G.broadcastThreads; G.broadcastThreads = function (name) { const out = base.apply(this, arguments); const now = performance.now(); if (now - stormT > 1000) { storm = 0; stormT = now; } storm += out?.length || 0; if (storm > 2000) award('storm'); return out; }; G.broadcastThreads.__gw31 = true; }
-    // lists, text, maths, threads: looked at twice a second while running (cheap: only lengths and types)
-    setInterval(() => {
-      const e = E(); if (!e.isRunning) return;
-      if ((e.threads?.length || 0) > 5000) award('threads');
-      const vals = [e.variables || {}, ...(e.sprites || []).filter(s => !s.isClone).map(s => s.localVars || {})];
-      for (const o of vals) for (const k in o) { const v = o[k]; if (typeof v === 'number' && !Number.isFinite(v)) award('math'); else if (typeof v === 'string') { if (v.length > 1e6) award('text'); else if (v === 'NaN' || v === 'Infinity' || v === '-Infinity') award('math'); } }
-      const lists = [e.lists || {}, ...(e.sprites || []).filter(s => !s.isClone).map(s => s.localLists || {})];
-      for (const o of lists) for (const k in o) if ((o[k]?.length || 0) >= 200000) award('list');
-    }, 500);
+    hookHealth();
+    // G-Warp's own code only: not the browser's harmless ResizeObserver notice, not other websites' hidden "Script error.",
+    // not an extension starting up or crashing in its own file
+    addEventListener('error', e => {
+      const m = String(e?.message || ''); if (!m || /ResizeObserver|^Script error\.?$/i.test(m) || window.GW_EXT_LOADING) return;
+      if (!(own(e.filename) || (!e.filename && ownStack(e.error)))) return;
+      award('apperr', `${m.slice(0, 100)} (${String(e.filename || '').split(/[\\/]/).pop() || '?'}:${e.lineno || '?'})`);
+    });
+    addEventListener('unhandledrejection', e => { const r = e?.reason; if ((r instanceof TypeError || r instanceof ReferenceError || r instanceof RangeError) && ownStack(r)) award('apperr', String(r.message || r).slice(0, 100)); });
+    /* freezes: one over 1 second while editing or playing; while a project runs, 6 of 80 ms or more within 10 seconds (it stutters).
+       Not counted: the first 15 s after the app opens, opening a project (it has its loading screen) and the browser's own
+       message boxes (they wait for you). */
+    let runAt = 0, busyAt = -1e9, hic = [];
+    const busyNow = () => !!by('gw8ImportBusy') || !!(window.GW_LAZY_COSTUMES && window.GW_LAZY_COSTUMES.total && !window.GW_LAZY_COSTUMES.ready);
+    const poll = () => { const t = performance.now(), e = E(), r = !!(e.isRunning && !e.isPaused); if (busyNow()) busyAt = t; if (r && !runAt) runAt = t; else if (!r) { runAt = 0; hic = []; } };
+    poll.gwRunCritical = true; setInterval(poll, 250);
+    addEventListener('gwarp-project-loaded', () => { busyAt = performance.now() + 3000; });
+    ['alert', 'confirm', 'prompt', 'print'].forEach(k => { const f = window[k]; if (typeof f !== 'function' || f.__gw31) return; const w = function () { try { return f.apply(this, arguments); } finally { busyAt = performance.now(); } }; w.__gw31 = true; try { window[k] = w; } catch {} });
+    const long = (at, d) => {
+      if (document.visibilityState !== 'visible' || at < 15000 || at < busyAt + 1000) return;
+      if (d >= 1000) { award('freeze', `${(d / 1000).toFixed(1)} s while ${runAt ? 'a project ran' : 'editing'}`); return; }
+      if (d < 80 || !runAt || at < runAt + 3000) return; // the first 3 s of a run: costumes and scripts get ready
+      hic = hic.filter(x => at - x.at < 10000); hic.push({ at, d });
+      if (hic.length >= 6) { award('stutter', `${hic.length} freezes in 10 s, the longest ${Math.round(Math.max(...hic.map(x => x.d)))} ms`); hic = []; }
+    };
+    try { new PerformanceObserver(l => { for (const t of l.getEntries()) long(t.startTime, t.duration); }).observe({ entryTypes: ['longtask'] }); } catch {}
+  }
+  // the bug report kit ("Report how I did it") lists the real bugs found, with what was measured
+  function hookReport(n = 0) {
+    const R = window.GW_AI_REPORT; if (!R?.text) return n < 40 && setTimeout(() => hookReport(n + 1), 300);
+    if (R.__gw31) return; R.__gw31 = true; const base = R.text;
+    R.text = function () {
+      const t = base.apply(this, arguments), v = VER();
+      const rows = WAYS.filter(w => found[w.id]).map(w => { const f = found[w.id]; return `- ${w.name}: ${w.what} Found ${f.d} in ${f.v}${f.x ? ' (' + f.x + ')' : ''}${f.v === v ? '' : ', not seen in this version yet'}.`; });
+      return rows.length ? `${t}\n\n## Bug Hunter: real bugs found in this browser\n${rows.join('\n')}\n` : t;
+    };
   }
   function menuItem(n = 0) {
     const about = by('gw8AboutBtn'); if (!about) return n < 80 && setTimeout(() => menuItem(n + 1), 300);
@@ -23754,8 +23819,8 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
   }
   function start() {
     if (window.GW_FEATURE_OFF?.('bugHunter')) return;
-    watch(); menuItem();
-    window.GW_BUG_HUNTER = { award, panel, ways: WAYS.map(w => w.id), found: () => ({ ...found }), reset: () => { found = {}; save(found); } };
+    watch(); menuItem(); hookReport();
+    window.GW_BUG_HUNTER = { award, panel, ways: WAYS.map(w => w.id), version: VER, found: () => ({ ...found }), reset: () => { found = {}; save(found); } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 300)); else setTimeout(start, 300);
 })();
@@ -24091,37 +24156,59 @@ body.gw44-scratch-look #gwNoteLines .gwbc-line{border-top-color:#eab308}
   'use strict';
   const by = id => document.getElementById(id), cv = () => by('workspaceCanvas');
   const Z = () => (window.GW_WSZOOM ? window.GW_WSZOOM() : 1);
-  const pos = el => { const c = cv(), r = el.getBoundingClientRect(), c0 = c.getBoundingClientRect(), z = Z(); return { x: (r.left - c0.left) / z + c.scrollLeft, y: (r.top - c0.top) / z + c.scrollTop, w: r.width / z, h: r.height / z }; };
+  const set = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; }; // a style is only written when it changes
+  const pos = (el, c0) => { const c = cv(), r = el.getBoundingClientRect(), z = Z(); c0 = c0 || c.getBoundingClientRect(); return { x: (r.left - c0.left) / z + c.scrollLeft, y: (r.top - c0.top) / z + c.scrollTop, w: r.width / z, h: r.height / z }; };
   // the link lives on the note itself (inside its box), so Save and Open keep it
   const forOf = st => st.firstElementChild?.dataset?.gwFor;
-  const notes = () => [...document.querySelectorAll('#workspaceCanvas > .gw38-stack > .gw38-comment[data-gw-for]')].map(c => c.parentElement);
-  const blockOf = st => { const f = forOf(st); return f ? [...document.querySelectorAll('#workspaceCanvas [data-gw-cid="' + CSS.escape(f) + '"]')].find(b => (b.closest('.block-stack')?.dataset.owner || '') === (st.dataset.owner || '')) : null; };
+  /* 7 Dec 2026 (Claude, owner's RTX game: 47 notes, 97,000 page elements, moving the code area froze for a second): the notes are
+     found among the code area's own children, and each note remembers its block. The whole code area is searched at most once
+     per round, and only when a remembered block is gone (it used to search the whole page for every note, every time). */
+  const notes = () => { const c = cv(), out = []; if (c) for (const st of c.children) if (st.classList.contains('gw38-stack') && st.firstElementChild?.dataset?.gwFor) out.push(st); return out; };
+  const ownerOf = b => b.closest('.block-stack')?.dataset.owner || '';
+  const BC = new WeakMap(); let IX = null; // note -> its block; IX = this round's look-up (block note id + owner -> block)
+  const blockOf = st => {
+    const f = forOf(st); if (!f) return null; const o = st.dataset.owner || '';
+    let b = BC.get(st); if (b && b.isConnected && b.dataset.gwCid === f && ownerOf(b) === o) return b;
+    if (!IX) { IX = new Map(); const c = cv(); if (c) for (const x of c.querySelectorAll('[data-gw-cid]')) { const k = x.dataset.gwCid + '|' + ownerOf(x); if (!IX.has(k)) IX.set(k, x); } queueMicrotask(() => { IX = null; }); }
+    b = IX.get(f + '|' + o) || null; if (b) BC.set(st, b); else BC.delete(st); return b;
+  };
   const noteOf = b => b?.dataset.gwCid ? notes().find(st => forOf(st) === b.dataset.gwCid && (st.dataset.owner || '') === (b.closest('.block-stack')?.dataset.owner || '')) : null;
   const A = new WeakMap(), L = new Map(); // note -> its distance to its block; note -> its line
   function layer() {
     const host = by('workspace'), c = cv(); if (!host || !c) return null;
     let y = by('gwNoteLines'); if (!y) { y = document.createElement('div'); y.id = 'gwNoteLines'; y.setAttribute('aria-hidden', 'true'); host.appendChild(y); }
-    y.style.transform = 'none'; y.style.left = '0px'; y.style.top = '0px'; const o = y.getBoundingClientRect(), r = c.getBoundingClientRect();
-    y.style.left = (r.left - o.left - c.scrollLeft * Z()) + 'px'; y.style.top = (r.top - o.top - c.scrollTop * Z()) + 'px'; y.style.transform = 'scale(' + Z() + ')'; return y;
+    // 7 Dec 2026: measured first, then only what changed is written (it reset its place and measured the whole page again every time)
+    const o = y.getBoundingClientRect(), r = c.getBoundingClientRect(), L = parseFloat(y.style.left) || 0, T = parseFloat(y.style.top) || 0, z = Z();
+    set(y, 'left', (r.left - (o.left - L) - c.scrollLeft * z) + 'px'); set(y, 'top', (r.top - (o.top - T) - c.scrollTop * z) + 'px'); set(y, 'transformOrigin', '0 0'); set(y, 'transform', 'scale(' + z + ')'); return y;
   }
   const unline = st => { L.get(st)?.remove(); L.delete(st); };
-  function line(st, b, y) {
+  function line(st, p, y) {
     if (!y) return; let l = L.get(st); if (!l) { l = document.createElement('div'); l.className = 'gwbc-line'; L.set(st, l); } if (l.parentElement !== y) y.appendChild(l);
-    const p = pos(b), sx = parseFloat(st.style.left) || 0, sy = (parseFloat(st.style.top) || 0) + 12, ax = p.x + p.w - sx, ay = p.y + Math.min(14, p.h / 2) - sy;
-    l.style.left = sx + 'px'; l.style.top = sy + 'px'; l.style.width = Math.max(0, Math.hypot(ax, ay)) + 'px'; l.style.transform = 'rotate(' + Math.atan2(ay, ax) + 'rad)';
+    const sx = parseFloat(st.style.left) || 0, sy = (parseFloat(st.style.top) || 0) + 12, ax = p.x + p.w - sx, ay = p.y + Math.min(14, p.h / 2) - sy;
+    set(l, 'left', sx + 'px'); set(l, 'top', sy + 'px'); set(l, 'width', Math.max(0, Math.hypot(ax, ay)) + 'px'); set(l, 'transform', 'rotate(' + Math.atan2(ay, ax) + 'rad)');
   }
-  function follow(st, y) {
-    const b = blockOf(st); if (!b || b.offsetParent === null || st.offsetParent === null) { unline(st); return; } // block gone or not on screen: the note stays put
-    const a = A.get(st); if (!a) { unline(st); return; } // not measured yet (a note from a project): measured at the next mouse press
-    const p = pos(b), nx = p.x + a.dx, ny = Math.max(0, p.y + a.dy);
-    if (Math.abs((parseFloat(st.style.left) || 0) - nx) > 0.5) st.style.left = nx + 'px'; if (Math.abs((parseFloat(st.style.top) || 0) - ny) > 0.5) st.style.top = ny + 'px';
-    line(st, b, y);
+  // where a note should go (reads only); `place` then moves it (writes only), so the page is measured once, not once per note
+  function aim(st, c0) {
+    if (st.offsetParent === null) return null; // another sprite's note
+    const b = blockOf(st); if (!b || b.offsetParent === null) return null; // block gone or not on screen: the note stays put
+    const a = A.get(st); if (!a) return null; // not measured yet (a note from a project): measured at the next mouse press
+    const p = pos(b, c0); return { st, p, nx: p.x + a.dx, ny: Math.max(0, p.y + a.dy) };
   }
+  function place(j, y) {
+    const st = j.st; if (Math.abs((parseFloat(st.style.left) || 0) - j.nx) > 0.5) st.style.left = j.nx + 'px'; if (Math.abs((parseFloat(st.style.top) || 0) - j.ny) > 0.5) st.style.top = j.ny + 'px';
+    line(st, j.p, y);
+  }
+  function follow(st, y) { const j = aim(st); if (j) place(j, y); else unline(st); }
   const anchor = st => { const b = blockOf(st); if (!b || b.offsetParent === null) return; const p = pos(b); A.set(st, { dx: (parseFloat(st.style.left) || 0) - p.x, dy: (parseFloat(st.style.top) || 0) - p.y }); };
-  function followAll() { const y = layer(), live = new Set(notes()); for (const st of [...L.keys()]) if (!live.has(st) || !st.isConnected) unline(st); live.forEach(st => { try { follow(st, y); } catch (_) {} }); }
+  function followAll() {
+    const y = layer(), c = cv(), c0 = c && c.getBoundingClientRect(), live = notes(), alive = new Set(live), jobs = [];
+    for (const st of [...L.keys()]) if (!alive.has(st) || !st.isConnected) unline(st);
+    for (const st of live) { try { const j = aim(st, c0); if (j) jobs.push(j); else unline(st); } catch (_) {} }
+    for (const j of jobs) { try { place(j, y); } catch (_) {} }
+  }
   const dropFor = el => notes().forEach(st => { const b = blockOf(st); if (b && (b === el || el.contains(b))) { unline(st); st.remove(); } }); // the block is deleted: its note goes too (Scratch); Undo brings both back
-  window.GW_BLOCK_COMMENTS = { followAll, dropFor };
-  let hasAt = 0, has = false; const any = () => { const t = performance.now(); if (t - hasAt > 500) { hasAt = t; has = !!document.querySelector('#workspaceCanvas > .gw38-stack > .gw38-comment[data-gw-for]'); } return has; }; // cheap on every mouse move
+  window.GW_BLOCK_COMMENTS = { followAll, dropFor, reanchor: st => anchor(st) }; // reanchor: Clean Up put the note beside its block
+  let hasAt = 0, has = false; const any = () => { const t = performance.now(); if (t - hasAt > 500) { hasAt = t; has = notes().length > 0; } return has; }; // cheap on every mouse move
   function add(b) {
     if (!window.GW_COMMENTS || !b) return;
     const sr = b.closest('.block-stack').getBoundingClientRect(), br = b.getBoundingClientRect();
@@ -24140,7 +24227,7 @@ body.gw44-scratch-look #gwNoteLines .gwbc-line{border-top-color:#eab308}
   }, true);
   // follow while a script is dragged, after any drop / clean-up / bump / undo, on zoom and when the window changes size
   let raf = 0;
-  window.addEventListener('pointermove', () => { if (raf || !any()) return; raf = requestAnimationFrame(() => { raf = 0; const d = document.querySelector('#workspaceCanvas > .block-stack[data-dragging="true"]'); if (!d) return; const y = layer(); notes().forEach(st => { const b = blockOf(st); if (b && d.contains(b)) follow(st, y); }); }); }, { passive: true });
+  window.addEventListener('pointermove', () => { if (raf || !(window.GW_DRAG_AT > 0) || !any()) return; raf = requestAnimationFrame(() => { raf = 0; const c = cv(); let d = null; if (c) for (const st of c.children) if (st.dataset.dragging === 'true') { d = st; break; } if (!d) return; const y = layer(); notes().forEach(st => { const b = blockOf(st); if (b && d.contains(b)) follow(st, y); }); }); }, { passive: true }); // only while a script is in the hand
   let moving = null; // a note being dragged by its bar: it gets a new place next to its block
   document.addEventListener('pointerdown', e => { const bar = e.target.closest?.('#workspaceCanvas > .gw38-stack > .gw38-comment[data-gw-for] .gw38-bar'); moving = bar ? bar.closest('.gw38-stack') : null;
     if (any()) notes().forEach(st => { if (!A.has(st)) anchor(st); }); }, true); // before anything moves
@@ -24478,12 +24565,12 @@ body.gw44-scratch-look #gwNoteLines .gwbc-line{border-top-color:#eab308}
   function limits() {
     const e = E(); const holders = [e.variables || {}]; const lists = [e.lists || {}];
     const ss = e.sprites || []; for (let i = 0; i < ss.length && i < 3000; i++) { if (ss[i].localVars) holders.push(ss[i].localVars); if (ss[i].localLists) lists.push(ss[i].localLists); }
-    for (const o of holders) for (const k in o) { const v = o[k]; if (typeof v === 'string' && v.length > TEXT_MAX) { o[k] = v.slice(0, TEXT_MAX); try { window.GW_BUG_HUNTER?.award?.('text'); } catch {} if (!toldText) { toldText = true; toast(`“${k}” got longer than 16 million letters, so G-Warp cut it there to keep running.`); } } }
+    for (const o of holders) for (const k in o) { const v = o[k]; if (typeof v === 'string' && v.length > TEXT_MAX) { o[k] = v.slice(0, TEXT_MAX); if (!toldText) { toldText = true; toast(`“${k}” got longer than 16 million letters, so G-Warp cut it there to keep running.`); } } }
     /* Episode 5.3 (Claude, owner's game "The worst day": its list of 5.9 million items was CUT to 200,000 when the game ran - lost data).
        Scratch never cuts a list it was given (only "add" stops at 200,000), and the project's own TurboWarp setting "no misc limits" has
        no limit at all. So: nothing is cut, and the "full" note only comes while the limit is on. */
     const noLim = !!(window.GW?.listCapOff ? window.GW.listCapOff() : window.GW?.miscLimitsOff?.());
-    for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length >= LIST_MAX && !noLim) { try { window.GW_BUG_HUNTER?.award?.('list'); } catch {}   /* Episode 5: adds now stop at the limit, so a full list (not an over-full one) gets the message and the trophy */ if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
+    for (const o of lists) for (const k in o) { const l = o[k]; if (Array.isArray(l) && l.length >= LIST_MAX && !noLim) {    /* Episode 5: adds now stop at the limit, so a full list (not an over-full one) gets the message and the trophy */ if (!toldList) { toldList = true; toast(`The list “${k}” is full (200,000 items, the same limit as Scratch).`); } } }
   }
   function frame(t) {
     const e = E();
@@ -26213,7 +26300,7 @@ body.gw-calm .gw-pl-w .core{animation:none}
     E.threads.slice(before).forEach(th => { th.__gw4950 = st; });
     if (E.threads.length > before) { if (!E.isRunning) { E.isRunning = true; E.isPaused = false; } st.classList.add('gw4950-run'); }
   }
-  setInterval(Object.assign(() => document.querySelectorAll('#workspaceCanvas > .block-stack.gw4950-run').forEach(st => { if (!threadsOf(st).length) st.classList.remove('gw4950-run'); }), { gwRunCritical: true }), 120);   // 1 Dec: a finished script stops glowing at once again
+  setInterval(Object.assign(() => { const w = document.getElementById('workspaceCanvas'); if (w) for (const st of w.children) if (st.classList.contains('gw4950-run') && !threadsOf(st).length) st.classList.remove('gw4950-run'); }, { gwRunCritical: true }), 120); // 7 Dec 2026: the scripts, not the whole page, 8 times a second   // 1 Dec: a finished script stops glowing at once again
 
   /* v15.50.4: x / y position reporters hide float noise like Scratch's limitPrecision (1.00000000001 -> 1) */
   function wrapXY() { const G = window.GW9; if (!G?.evalNode || G.evalNode.__gw4950) return !!G?.evalNode; const base = G.evalNode;
@@ -27193,7 +27280,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
       try { window.GW_SETTINGS?.setFps?.(fpsSel.value); } catch {}
       const nm = window.GW_PRIVATE_NAME || store.get('gwLanName') || '';
       if (nm) { window.GW?.setLanName?.(nm); store.set('gwLanName', nm); }
-      if (!!window.Engine?.isTurbo !== turbo.checked) { try { by('extra-tools-turbo')?.click(); } catch {} }
+      if (!!window.Engine?.isTurbo !== turbo.checked) { try { by('turboBtn')?.click(); } catch {} }
       if (storeBox) try { window.GW_PROJECT_SETTINGS.store(storeBox.cb.checked); if (storeBox.cb.checked) toast('Settings stored in this project (save the project to keep them)'); } catch {}
       if (spell.checked !== was.spell) window.gwApp?.setSpellcheck?.(spell.checked);
       const needRestart = hw.checked !== was.hw || crash.checked !== was.crash;
@@ -27376,33 +27463,47 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
   }, true);
 
   /* ---------- 6b. clean up blocks+ and Undo/Redo in the right-click menu ---------- */
-  // The old Clean Up only pushed stacks down one column. This lays every script out in neat
-  // columns, tallest first, so a kid can read the project again (the video's "cleanup plus plus").
+  /* 7 Dec 2026 (Claude, owner: "it makes a ginormous space… TurboWarp puts one under the other with a nice little space, as close as
+     possible based on the space that the if and whatever it has"): CLEAN UP like Scratch and TurboWarp. Every script of the sprite you
+     see goes one under the other in one column on the left, each right below the one before with a small gap, as tall as it really is.
+     The order stays: the scripts of the left-most column first, top to bottom, then the next column. A note joined to a block sits
+     right beside its block. Before, every column was as wide as the widest script of the whole sprite and only one screen tall, so one
+     long block pushed everything thousands of pixels apart. */
   function cleanUpPlus() {
     const wc = by('workspaceCanvas'); if (!wc) return;
-    const stacks = [...wc.children].filter(el => el.classList && el.classList.contains('block-stack'));
+    const isNote = st => st.classList.contains('gw38-stack') && !!st.firstElementChild?.dataset?.gwFor;
+    const stacks = [...wc.children].filter(el => el.classList && el.classList.contains('block-stack') && el.offsetParent !== null);
     if (!stacks.length) { toast('There are no blocks to clean up.'); return; }
-    const items = stacks.map(st => ({ st, x: parseFloat(st.style.left) || 0, y: parseFloat(st.style.top) || 0, w: Math.max(180, st.offsetWidth || 200), h: Math.max(40, st.offsetHeight || 80) }));
-    items.sort((a, b) => (a.y - b.y) || (a.x - b.x));
-    const gap = 28, left = 32, top = 24;
-    const colW = Math.max(220, Math.max(...items.map(i => i.w)) + gap);
-    const viewH = Math.max(700, by('workspace')?.clientHeight || 900);
-    let x = left, y = top;
-    for (const it of items) {
-      if (y > top && y + it.h > top + viewH) { x += colW; y = top; }
-      it.st.style.left = x + 'px'; it.st.style.top = y + 'px';
-      y += it.h + gap;
+    const z = (window.GW_WSZOOM && window.GW_WSZOOM()) || 1, num = v => parseFloat(v) || 0;
+    // which block each joined note belongs to (one look through the code area)
+    const own = new Map(); for (const b of wc.querySelectorAll('[data-gw-cid]')) { const st = b.closest('.block-stack'); if (st) own.set(b.dataset.gwCid + '|' + (st.dataset.owner || ''), b); }
+    const joined = new Map(), loose = [];
+    for (const st of stacks) {
+      const b = isNote(st) ? own.get(st.firstElementChild.dataset.gwFor + '|' + (st.dataset.owner || '')) : null, host = b && b.closest('.block-stack');
+      if (host && host !== st && host.offsetParent !== null) { const hr = host.getBoundingClientRect(), br = b.getBoundingClientRect(); if (!joined.has(host)) joined.set(host, []); joined.get(host).push({ st, dy: (br.top - hr.top) / z }); } else loose.push(st);
     }
-    try { window.GW_HISTORY?.capture?.('workspace-cleanup-plus'); } catch {}
-    toast('Blocks tidied into ' + (Math.floor((x - left) / colW) + 1) + ' column' + (x - left >= colW ? 's' : ''));
+    const items = loose.map(st => ({ st, x: num(st.style.left), y: num(st.style.top), w: st.offsetWidth, h: st.offsetHeight }));
+    // the order: columns (left edges within 256 px) from left to right, each from top to bottom
+    items.sort((p, q) => p.x - q.x); const cols = []; for (const it of items) { const c = cols[cols.length - 1]; if (c && it.x - c.x < 256) c.push(it); else { const n = [it]; n.x = it.x; cols.push(n); } }
+    const order = cols.flatMap(c => c.sort((p, q) => p.y - q.y));
+    const LEFT = 40, TOP = 40, GAP = 32; let y = TOP;
+    for (const it of order) {
+      it.st.style.left = LEFT + 'px'; it.st.style.top = y + 'px'; let bottom = it.h;
+      for (const n of joined.get(it.st) || []) { n.st.style.left = (LEFT + it.w + 24) + 'px'; n.st.style.top = (y + n.dy) + 'px'; bottom = Math.max(bottom, n.dy + n.st.offsetHeight); }
+      y += bottom + GAP;
+    }
+    try { for (const list of joined.values()) for (const n of list) window.GW_BLOCK_COMMENTS?.reanchor?.(n.st); } catch {}
+    try { window.GW8?.scheduleHistory?.('clean up blocks'); } catch {}
+    const box = by('workspace'); if (box) { box.scrollLeft = 0; box.scrollTop = 0; }
+    toast('Scripts tidied: one under the other');
   }
   function addBlockContextItems() {
     const ctx = by('blockContextMenu'); if (!ctx || by('gw16CtxUndo')) return;
     const hide = () => { ctx.style.display = 'none'; };
     ctx.append(
       h('hr'),
-      h('button', { id: 'gw16CtxUndo', type: 'button', onclick: () => { hide(); by('undoBtn')?.click(); } }, h('i', { class: 'fa-solid fa-rotate-left text-sky-400' }), ' Undo'),
-      h('button', { id: 'gw16CtxRedo', type: 'button', onclick: () => { hide(); by('redoBtn')?.click(); } }, h('i', { class: 'fa-solid fa-rotate-right text-sky-400' }), ' Redo'),
+      h('button', { id: 'gw16CtxUndo', type: 'button', onclick: () => { hide(); window.GW8?.undo?.(); } }, h('i', { class: 'fa-solid fa-rotate-left text-sky-400' }), ' Undo'),
+      h('button', { id: 'gw16CtxRedo', type: 'button', onclick: () => { hide(); window.GW8?.redo?.(); } }, h('i', { class: 'fa-solid fa-rotate-right text-sky-400' }), ' Redo'),
       h('button', { id: 'gw16CtxClean', type: 'button', onclick: () => { hide(); cleanUpPlus(); } }, h('i', { class: 'fa-solid fa-wand-magic-sparkles text-amber-300' }), ' Clean up blocks+'));
   }
 
@@ -27424,7 +27525,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
   const editing = e => { const en = E(); if (!(en && en.isRunning)) return true; const t = e.target; return !!(t && t.closest && t.closest('#workspace, #paletteContainer, input, textarea, select, [contenteditable]')); };
   let touchedRun = false;
   // Dec 7: clicking a tab (Code / Costumes / Animation…) is not an edit, so it does not ask for the fingerprint
-  ['pointerup', 'keyup', 'input', 'change', 'drop'].forEach(t => addEventListener(t, e => { if (t === 'pointerup' && e.target?.closest?.('[role="tab"]')) return; if (editing(e)) { touched = true; if (E()?.isRunning) touchedRun = true; } }, true));
+  ['pointerup', 'keyup', 'input', 'change', 'drop'].forEach(t => addEventListener(t, e => { if (t === 'pointerup' && (window.GW_MOVE_PRESS || e.target?.closest?.('[role="tab"]'))) return; /* 7 Dec 2026: moving around the code area is not an edit */ if (editing(e)) { touched = true; if (E()?.isRunning) touchedRun = true; } }, true));
   try { const wsx = by('workspaceCanvas'); if (wsx) new MutationObserver(() => { touched = true; }).observe(wsx, { childList: true, subtree: true }); } catch {}
   setInterval(() => {
     if (baseSig && E()?.isRunning && !touchedRun && performance.now() - lastFull < 60000) return; // while it runs: only after an edit made during the run
@@ -27585,7 +27686,10 @@ window.GW_SELECT_SEARCH={open,close};})();
   [/^Add bones$/,'Add bones: drag from empty space to start, or from a dot to continue a bone'],[/^Attach shapes$/,'Attach shapes: pick a bone, then click the shapes it should move'],[/^Select$/,'Select: pick and drag bones and dots'],
   [/^Small$/,'Small stage (more room for code)'],[/^Normal$/,'Normal stage size'],[/^Large$/,'Large stage'],
   [/^All instruments$/,'Show every instrument'],[/^(Keys|Strings|Winds|Mallets|Synth|Drums)$/,m=>'Show only '+m[0].toLowerCase()+' instruments']];
- function fill(){document.querySelectorAll('button,select,input:not([type=hidden]),[role=button],[role=tab]').forEach(e=>{if(!e.offsetParent||(e.title||'').trim()||e.closest('#workspaceCanvas,.scratch-block,#blockPalette'))return;
+ /* 7 Dec 2026 (owner's RTX game, 97,000 page items): the code area and the block palette are skipped whole (it looked at every box in every block) */
+ const SKIP=n=>n.id==='workspace'||n.id==='paletteContainer'||n.id==='blockPalette'||n.classList.contains('scratch-block');
+ const items=()=>{const out=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT,{acceptNode:n=>SKIP(n)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});for(let n=w.nextNode();n;n=w.nextNode()){const t=n.tagName,r=n.getAttribute('role');if(t==='BUTTON'||t==='SELECT'||(t==='INPUT'&&n.type!=='hidden')||r==='button'||r==='tab')out.push(n);}return out;};
+ function fill(){items().forEach(e=>{if(!e.offsetParent||(e.title||'').trim()||e.closest('#workspaceCanvas,.scratch-block,#blockPalette'))return;
   for(const k in T){if(e.matches(k)){e.title=T[k];return;}}
   if(e.classList.contains('gwcm-cell')){e.title='Tap to add or remove this note ('+(e.getAttribute('aria-label')||'')+')';return;}
   const t=(e.textContent||'').trim().replace(/\s+/g,' ');for(const [re,v] of BY_TEXT){const m=re.exec(t);if(m){e.title=typeof v==='function'?v(m):v;return;}}
@@ -27674,7 +27778,7 @@ body.gwc-picking #stageCanvas{cursor:crosshair !important;outline:3px solid #4ad
    document.body.classList.remove('gwc-picking');return;}
   const i=e.target.closest&&e.target.closest('input.block-input');if(i&&isColorBox(i)&&i.closest('#workspaceCanvas')){e.preventDefault();e.stopPropagation();paint(i);open(i);return;}
   if(pop&&!pop.contains(e.target))close();},true);
- const boot=()=>{all();const ws=document.getElementById('workspaceCanvas');if(!ws)return setTimeout(boot,500);let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(all,150);}).observe(document.body,{childList:true,subtree:true});};boot();
+ const boot=()=>{all();const ws=document.getElementById('workspaceCanvas');if(!ws)return setTimeout(boot,500);let t=0;new MutationObserver(list=>{/* 7 Dec 2026: not for every text change (a running game changes the page all the time) */if(!list.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.tagName==='INPUT'||n.classList?.contains('scratch-block')||n.querySelector?.('input')))))return;clearTimeout(t);t=setTimeout(all,150);}).observe(document.body,{childList:true,subtree:true});};boot();
  window.GW_COLOR_PICKER={open,close,paint};})();</script>
 <style id="gw-claude-fab-css">
 #newSpriteBtn,#gw154SpriteActions,#gw154AddBackdrop{display:none !important}
@@ -28725,19 +28829,14 @@ body:not(.gwsp-adv) #gwSparkHost > [data-gwsh-part].gwsh-on{animation:gwshIn .18
 #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(139,92,246,.22) !important;box-shadow:inset 0 0 0 2px #8b5cf6 !important}</style>
 <style id="gw-claude-more-clean-css">/* Claude (2 Nov, owner): More menu clean-up - HIDDEN, not deleted (they all live in the G logo menu now) */
 #gw181More #gw10New,#gw181More #gw10Open,#gw181More #gw10Save,#gw181More #gw10SaveAs,#gw181More #gw181GroupBtn-file,#gw181More #gw10OpenWeb,#gw181More #gw10Restore,
-#gw181More #gwLanButton,#debugBtn,#gw181More .gwc-hide-file{display:none !important}
-#gw181More .gwc-undo-col{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:2px !important}
-#gw181More .gwc-undo-col > #undoBtn,#gw181More .gwc-undo-col > #redoBtn{justify-content:flex-start !important;width:100% !important}
-#gw181More #undoBtn::after,#gw181More #redoBtn::after{margin-left:auto;padding:1px 6px;border:1px solid #475569;border-radius:5px;font:600 10px ui-monospace,monospace;color:#94a3b8}
-#gw181More #undoBtn::after{content:"Ctrl+Z"}#gw181More #redoBtn::after{content:"Ctrl+Y"}
+#gw181More #gwLanButton,#gw181More .gwc-hide-file{display:none !important}
 /* the G logo always shines a little, so people find its menu */
 .app-logo{animation:gwcLogoShine 3.2s ease-in-out infinite}
 @keyframes gwcLogoShine{0%,100%{box-shadow:0 0 0 1px #8b5cf655,0 0 6px #8b5cf644}50%{box-shadow:0 0 0 2px #a78bfa99,0 0 16px #a855f7aa}}
 @media (prefers-reduced-motion:reduce){.app-logo{animation:none;box-shadow:0 0 0 2px #a78bfa88}}</style>
 <script id="gw-claude-more-clean">/* Claude (2 Nov): hide the FILE heading + "Not saved" note of the More menu (its items moved to the G logo menu), keep
-   "Report a bug" (AI report), stack Undo over Redo with their keys. Ctrl+Y / Ctrl+Shift+Z = redo (already built in). */
-(()=>{function tidy(){const m=document.getElementById('gw181More');if(!m)return;const u=document.getElementById('undoBtn');if(u&&u.parentElement&&!u.parentElement.classList.contains('gwc-undo-col')&&u.parentElement.contains(document.getElementById('redoBtn')))u.parentElement.classList.add('gwc-undo-col');
-  [...m.querySelectorAll('*')].forEach(e=>{if(e.children.length===0&&/^(File|Not saved to a file yet|Saved .*)$/i.test(e.textContent.trim())&&!e.closest('button'))e.classList.add('gwc-hide-file');});}
+   "Report a bug" (AI report). Undo / Redo left the menu 7 Dec 2026 (Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z). */
+(()=>{function tidy(){const m=document.getElementById('gw181More');if(!m)return;[...m.querySelectorAll('*')].forEach(e=>{if(e.children.length===0&&/^(File|Not saved to a file yet|Saved .*)$/i.test(e.textContent.trim())&&!e.closest('button'))e.classList.add('gwc-hide-file');});}
  setInterval(tidy,1000);})();</script>
 <style id="gw-claude-save-btn-css">#gwcSaveSb3{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-color:#4ade80 !important;color:#bbf7d0 !important}
 #gwcSaveSb3:hover{background:#4ade80 !important;color:#0b0b14 !important}</style>
@@ -28912,7 +29011,7 @@ body:not(.gwsp-adv) #gwSparkHost > [data-gwsh-part].gwsh-on{animation:gwshIn .18
  /* the library cards */
  const cardOf=(b,d)=>{let c=b;while(c.parentElement&&c.parentElement!==d&&c.parentElement.querySelectorAll('button').length<=2)c=c.parentElement;return c;};
  const titleOf=c=>[...c.querySelectorAll('*')].find(e=>e.children.length===0&&NAME[e.textContent.trim()])?.textContent.trim();
- function cards(){const d=[...document.querySelectorAll('[role=dialog]')].find(x=>x.getBoundingClientRect().width&&/Extensions/.test(x.textContent));if(!d)return;
+ function cards(){if(!document.getElementById('gw10LibDlg'))return;/* 7 Dec 2026: nothing to do while it is closed */const d=[...document.querySelectorAll('[role=dialog]')].find(x=>x.getBoundingClientRect().width&&/Extensions/.test(x.textContent));if(!d)return;
   const btns=()=>[...d.querySelectorAll('button')].filter(b=>/^(Add blocks|Built in|Added ✓)/.test(b.textContent.trim()));
   const penBtn=btns().find(b=>titleOf(cardOf(b,d))==='Pen');
   if(penBtn&&!d.querySelector('[data-gwx-card]')){const pc=cardOf(penBtn,d);[['Animation','Play the animations you make in Costumes → Animation (walk, wave…).','Safe'],['HTTP','Get text from a website (needs the internet).','Moderate']].forEach(([n,desc,lvl])=>{
@@ -28920,7 +29019,7 @@ body:not(.gwsp-adv) #gwSparkHost > [data-gwsh-part].gwsh-on{animation:gwshIn .18
     const ps=[...c.querySelectorAll('p,div,span')].filter(e=>e.children.length===0&&e.textContent.length>30);if(ps[0])ps[0].textContent=desc;
     c.querySelectorAll('a').forEach(a=>a.remove());[...c.querySelectorAll('*')].filter(e=>e.children.length===0&&/Works like/.test(e.textContent)).forEach(e=>e.remove());
     const badge=[...c.querySelectorAll('*')].find(e=>/^\W*Safe$/.test(e.textContent.trim())&&e.children.length<=1);if(badge&&lvl!=='Safe')badge.textContent='● '+lvl;
-    const img=c.querySelector('svg,img,canvas');if(img)img.style.filter=n==='HTTP'?'hue-rotate(180deg)':'hue-rotate(90deg)';pc.parentElement.appendChild(c);});}
+    const img=c.querySelector('svg,img,canvas');if(img)img.style.filter=n==='HTTP'?'hue-rotate(180deg)':'hue-rotate(90deg)';const cx=document.getElementById('gw10CustomExtCard');pc.parentElement.insertBefore(c,cx&&cx.parentElement===pc.parentElement?cx:null);});} /* 7 Dec: Custom Extension stays the last tile */
   btns().forEach(b=>{const c=cardOf(b,d),k=NAME[titleOf(c)];if(!k||!MINE.includes(k)||b.dataset.gwx)return;b.dataset.gwx=k;
    const paint=()=>{const a=on().includes(k);b.disabled=false;b.classList.toggle('gwx-added',a);b.textContent=a?'Added ✓':'Add blocks';b.title=a?'Click to hide these blocks again':'Show these blocks in the code area';};
    paint();b.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();set(k,!on().includes(k));paint();try{window.GW?.toast?.((on().includes(k)?'Added ':'Hid ')+titleOf(c)+' blocks');}catch(err){}},true);});}
@@ -29144,7 +29243,7 @@ body:not(.gwsp-adv) #gwSparkHost > [data-gwsh-part].gwsh-on{animation:gwshIn .18
   document.addEventListener('click', e => {
     const f = e.target.closest && e.target.closest('#greenFlagBtn');
     if (f && e.shiftKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); document.getElementById('turboBtn')?.click(); turboSign(); window.GW?.toast?.(window.Engine && Engine.isTurbo ? 'Turbo Mode on (Shift+click the flag again to turn it off).' : 'Turbo Mode off.'); return; }
-    if (e.target.closest && e.target.closest('#turboBtn,#extra-tools-turbo')) setTimeout(turboSign, 0);
+    if (e.target.closest && e.target.closest('#turboBtn')) setTimeout(turboSign, 0);
   }, true);
   setTimeout(turboSign, 1500);
   /* 6 Dec (Claude, like TurboWarp): in a block's number box, Up / Down add or take 1 (Shift: 10, Alt: 0.1). */
@@ -29365,9 +29464,9 @@ body:not(.gwsp-adv) #gwSparkHost > [data-gwsh-part].gwsh-on{animation:gwshIn .18
  addEventListener('pointermove',e=>{if(!vd)return;const k=K(),w=vd.m.offsetWidth/k,h=vd.m.offsetHeight/k;
   VP[vd.n]={x:Math.max(0,Math.min(480-Math.min(w,470),vd.ox+(e.clientX-vd.sx)/k)),y:Math.max(0,Math.min(360-Math.min(h,350),vd.oy+(e.clientY-vd.sy)/k))};place(vd.m);},true);
  addEventListener('pointerup',()=>{if(!vd)return;vd.m.classList.remove('gwc-dragging');vd=null;try{G().markDirty?.();}catch(err){}},true);
- function place(m){const p=VP[m.getAttribute('data-var-monitor')];if(!p)return;const k=K();m.style.setProperty('left',p.x*k+'px','important');m.style.setProperty('top',p.y*k+'px','important');m.style.setProperty('right','auto','important');}
+ function place(m,k){const p=VP[m.getAttribute('data-var-monitor')];if(!p)return;k=k||K();const l=p.x*k+'px',t=p.y*k+'px',S=m.style;if(S.left!==l||S.getPropertyPriority('left')!=='important')S.setProperty('left',l,'important');if(S.top!==t||S.getPropertyPriority('top')!=='important')S.setProperty('top',t,'important');if(S.right!=='auto')S.setProperty('right','auto','important');}
  // keep them where they were put (other code re-stacks the boxes) and never let anything lock them
- setInterval(()=>{document.querySelectorAll('[data-var-monitor],.gwc-lm,[data-list-monitor]').forEach(m=>{if(m.style.getPropertyValue('pointer-events')==='none')m.style.removeProperty('pointer-events');if(m.hasAttribute('data-var-monitor'))place(m);});},300);
+ setInterval(()=>{/* 7 Dec 2026: only the stage's own boxes (it searched the whole page), measured once */const box=document.getElementById('stageCanvas')?.parentElement||document;let k=0;box.querySelectorAll('[data-var-monitor],.gwc-lm,[data-list-monitor]').forEach(m=>{if(m.style.getPropertyValue('pointer-events')==='none')m.style.removeProperty('pointer-events');if(m.hasAttribute('data-var-monitor')&&VP[m.getAttribute('data-var-monitor')])place(m,k||(k=K()));});},300);
  window.GW_STAGE_DRAG={varPos:VP};})();</script>
 <style id="gw-claude-stagepane-crystal">/* Claude (3 Nov, owner: "the sprites & stage area looks weird") - crystallized: rounder, smaller, tidy.
    Two title bars removed (they only said STAGE / SPRITES & STAGE), pill-shaped buttons and boxes, smaller sprite tiles,
@@ -29484,11 +29583,13 @@ body:not(.gwc-has-behaviors) #sec-behaviors,body:not(.gwc-has-behaviors) #gwBeha
 body:not(.gwc-has-tilemap):not(.gwc-has-behaviors) hr:has(+ #gwTilemapRailBtn){display:none}
 body.gwc-no-lists #sec-lists .scratch-block,body.gwc-no-lists #sec-lists .gwc-list-chips{display:none !important} /* like Scratch: only "Make a List" until a list exists */</style>
 <script id="gw-claude-hide-unfinished-js">(()=>{const B=document.body;let want={t:false,b:false};
- setInterval(()=>{const ws=document.getElementById('workspaceCanvas');const E=window.Engine;
-  const t=want.t||!!(ws&&ws.querySelector('[data-type^="tile_"],[data-type="touching_tile"]'))||!!(E&&(E.sprites||[]).some(s=>s&&(s.isTilemap||s.tilemap)));
-  const b=want.b||!!(ws&&ws.querySelector('[data-type^="behavior_"]'));B.classList.toggle('gwc-has-tilemap',t);const noL=!!E&&!Object.keys(E.lists||{}).length&&!(E.sprites||[]).some(s=>s&&!s.isClone&&Object.keys(s.localLists||{}).length);B.classList.toggle('gwc-no-lists',noL);B.classList.toggle('gwc-has-behaviors',b);
+ let seenEp=-1,hasT=false,hasB=false; // 7 Dec 2026: the code area is searched again only when it changed (it was every 0.7 s)
+ setInterval(()=>{const ws=document.getElementById('workspaceCanvas');const E=window.Engine;const ep=window.GW?.__wsEpoch;
+  if(ep!==seenEp||ep==null){seenEp=ep;hasT=!!(ws&&ws.querySelector('[data-type^="tile_"],[data-type="touching_tile"]'));hasB=!!(ws&&ws.querySelector('[data-type^="behavior_"]'));}
+  const t=want.t||hasT||!!(E&&(E.sprites||[]).some(s=>s&&(s.isTilemap||s.tilemap)));
+  const b=want.b||hasB;B.classList.toggle('gwc-has-tilemap',t);const noL=!!E&&!Object.keys(E.lists||{}).length&&!(E.sprites||[]).some(s=>s&&!s.isClone&&Object.keys(s.localLists||{}).length);B.classList.toggle('gwc-no-lists',noL);B.classList.toggle('gwc-has-behaviors',b);
   // the Extensions card: "Built in" (could not be clicked) -> "Add blocks" / "Added ✓"
-  document.querySelectorAll('button').forEach(btn=>{if(!/^(Built in|Add blocks|Added ✓)$/.test(btn.textContent.trim()))return;const card=btn.closest('div');let c=card;for(let k=0;k<4&&c&&!/Tilemap & Behaviors/.test(c.textContent);k++)c=c.parentElement;if(!c||!/Tilemap & Behaviors/.test(c.textContent)||c.textContent.length>600)return;
+  document.getElementById('gw10LibDlg')?.querySelectorAll('button').forEach(btn=>{if(!/^(Built in|Add blocks|Added ✓)$/.test(btn.textContent.trim()))return;const card=btn.closest('div');let c=card;for(let k=0;k<4&&c&&!/Tilemap & Behaviors/.test(c.textContent);k++)c=c.parentElement;if(!c||!/Tilemap & Behaviors/.test(c.textContent)||c.textContent.length>600)return;
    if(btn.__gwc)return;btn.__gwc=true;btn.disabled=false;const paint=()=>{btn.textContent=(t||b||want.t)?'Added ✓':'Add blocks';};paint();btn.onclick=e=>{e.stopPropagation();want={t:true,b:true};paint();try{window.GW?.toast?.('Tilemap and Behaviors blocks added to the palette');}catch(err){}};});},700);
  window.GW_UNFINISHED={add(){want={t:true,b:true};}};})();</script>
 <style>#paletteBlocks{padding-bottom:calc(100vh - 260px) !important}/* room so the last categories (Variables, Lists, My Blocks) can also reach the top, like Scratch */</style>
@@ -29532,7 +29633,7 @@ body.gwc-no-lists #sec-lists .scratch-block,body.gwc-no-lists #sec-lists .gwc-li
  // ---- 2. a used "define" can't be deleted ----
  const ws=()=>by('workspaceCanvas');const pos=new Map();
  const used=def=>{const p=def.dataset.proc;if(!p)return false;const own=def.closest('.block-stack')?.dataset.owner;return [...ws().querySelectorAll('[data-type="call_custom"]')].some(c=>c.dataset.proc===p&&(own==null||c.closest('.block-stack')?.dataset.owner===own));};
- setInterval(()=>{const w=ws();if(!w)return;w.querySelectorAll(':scope > .block-stack').forEach(st=>{const d=st.querySelector(':scope > [data-type="define_custom"]');if(d&&!st.querySelector('.gw-dragging')&&st.style.left)pos.set(d,{st,left:st.style.left,top:st.style.top,owner:st.dataset.owner,proc:d.dataset.proc});});},400);
+ setInterval(()=>{const w=ws();if(!w)return;for(const st of w.children){if(!st.classList.contains('block-stack')||st.dataset.dragging==='true'||!st.style.left)continue;const d=st.querySelector(':scope > [data-type="define_custom"]');if(d)pos.set(d,{st,left:st.style.left,top:st.style.top,owner:st.dataset.owner,proc:d.dataset.proc});}},400); // 7 Dec 2026: it searched inside every script every 0.4 s
  let mo=null;function watch(){const w=ws();if(!w||mo)return;mo=new MutationObserver(list=>{for(const m of list)for(const n of m.removedNodes){if(n.nodeType!==1)continue;
    const defs=n.matches?.('[data-type="define_custom"]')?[n]:[...(n.querySelectorAll?.('[data-type="define_custom"]')||[])];
    defs.forEach(def=>queueMicrotask(()=>{if(def.isConnected)return;const info=pos.get(def);if(!info)return;
@@ -30058,8 +30159,8 @@ hidden('gwcCosChooseBtn',async()=>{const m=modal('Choose a costume'),inn=m.query
   b.rect={...r0};b.float={img:clip,base,r0,D:new DOMMatrix()};b.render();draw();save();}
  function flip(hz){const b=BS();if(!b||!b.rect)return toast('Select part of the picture first (Select tool).');undo();b.lift();const bx=b.box(),cx=(bx.x0+bx.x1)/2,cy=(bx.y0+bx.y1)/2;b.float.D=new DOMMatrix().translate(cx,cy).scale(hz?-1:1,hz?1:-1).translate(-cx,-cy).multiply(b.float.D);b.render();draw();save();}
  function del(){const b=BS();if(!b||!b.rect)return toast('Select part of the picture first (Select tool).');b.erase();}
- function bar(){const size=document.querySelector('[title="Brush size"]');const bmp=cv()&&cv().offsetParent;let w=by('gwcBmpActs');
-  if(!bmp){if(w)w.hidden=true;return;}if(!size&&!w)return;if(!w){w=document.createElement('span');w.id='gwcBmpActs';
+ function bar(){const bmp=cv()&&cv().offsetParent;let w=by('gwcBmpActs');
+  if(!bmp){if(w)w.hidden=true;return;}/* 7 Dec 2026: the page is searched only while the bitmap editor is open (it was every 0.6 s, everywhere) */const size=document.querySelector('[title="Brush size"]');if(!size&&!w)return;if(!w){w=document.createElement('span');w.id='gwcBmpActs';
    [['fa-copy','Copy','Copy the selected part (Ctrl+C)',copy],['fa-paste','Paste','Paste (Ctrl+V)',paste],['fa-trash','Delete','Delete the selected part (Delete)',del],['fa-arrows-left-right','Flip','Flip the selected part left-right',()=>flip(true)],['fa-arrows-up-down','Flip','Flip the selected part upside down',()=>flip(false)]].forEach(([ic,t,ti,fn])=>{const b=document.createElement('button');b.type='button';b.replaceChildren(window.GW_I(ic),' '+t);b.title=ti;b.onclick=fn;w.appendChild(b);});
    const redo=document.querySelector('[title="Redo (Ctrl+Shift+Z)"]');const anchor=redo&&redo.offsetParent?(redo.parentElement.classList.contains('flex')||redo.parentElement.children.length<=3?redo.parentElement:redo):(size.closest('label')||size);anchor.after(w);}w.hidden=false;}
  document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||!cv()||!cv().offsetParent||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;const k=e.key.toLowerCase();
@@ -30484,7 +30585,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   attach();
 })();
 </script>
-<!-- 23 Nov (Claude, owner): the Turbo Player (top-bar 30/60 FPS button, a second run engine) was removed - not approved, it made projects lag or break. Turbo Mode stays in More (Scratch-style). -->
+<!-- 23 Nov (Claude, owner): the Turbo Player (top-bar 30/60 FPS button, a second run engine) was removed - not approved, it made projects lag or break. Turbo Mode: Settings → Turbo mode, or Shift+click the green flag (Scratch-style). -->
 <script id="gw-v1570-smooth">
 /* v15.70.0 (Claude): S4 smooth motion + live sprite info while a project runs.
    Smooth motion = drawing only. Scripts step at the project's frame rate exactly as before; on the screen frames
@@ -30683,21 +30784,27 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
 (() => {
   const root = document.documentElement, E = () => window.Engine || {};
   const css = document.createElement('style'); css.id = 'gw-ep53-game-first-css';
-  css.textContent = 'html.gw-game-first *,html.gw-game-first *::before,html.gw-game-first *::after{animation-play-state:paused!important}' +
-    /* 2 Dec (Claude, Episode 6): while a project opens (the loading screen is up) every animation behind it stands still; only the loading
-       screen moves. Measured on the owner's 92 MB game: the moving code area made the browser redo its layers all the time, opening took
-       57 s, with them still 30 s. Off: window.GW_OPEN_STILL = false */
-    'html.gw-opening body *:not(#gw8ImportBusy):not(#gw8ImportBusy *),html.gw-opening body *:not(#gw8ImportBusy):not(#gw8ImportBusy *)::before,html.gw-opening body *:not(#gw8ImportBusy):not(#gw8ImportBusy *)::after{animation-play-state:paused!important}';
+  /* 7 Dec 2026 (Claude, owner's RTX game): both used to be one "html.x * { animation-play-state: paused }" rule, so switching them made the
+     browser re-style all 190,000 page items (over a second frozen, at the start and the end). Now only the animations that are running
+     are paused (and the new ones every second while it lasts), and played again afterwards. */
+  css.textContent = '';
   document.head.appendChild(css);
-  { const still = () => { root.classList.toggle('gw-opening', window.GW_OPEN_STILL !== false && !!document.getElementById('gw8ImportBusy')); }; still.gwRunCritical = true; setInterval(still, 150); }
-  let on = false, lowFor = 0, lastT = 0, lastN = 0, told = false;
-  const set = v => { if (v === on) return; on = v; root.classList.toggle('gw-game-first', v);
+  const hold = (set, keep) => { try { for (const a of document.getAnimations()) { if (a.playState !== 'running') continue; const t = a.effect && a.effect.target; if (keep && t && t.closest && t.closest(keep)) continue; a.pause(); set.add(a); } } catch (e) {} };
+  const release = set => { for (const a of set) { try { if (a.playState === 'paused') a.play(); } catch (e) {} } set.clear(); };
+  const heldOpen = new Set(), heldGame = new Set();
+  /* 2 Dec (Claude, Episode 6): while a project opens (the loading screen is up) every animation behind it stands still; only the loading
+     screen moves. Measured on the owner's 92 MB game: the moving code area made the browser redo its layers all the time, opening took
+     57 s, with them still 30 s. Off: window.GW_OPEN_STILL = false */
+  { let opening = false, k = 0; const still = () => { const o = window.GW_OPEN_STILL !== false && !!document.getElementById('gw8ImportBusy'); if (o !== opening) { opening = o; root.classList.toggle('gw-opening', o); k = 0; if (o) hold(heldOpen, '#gw8ImportBusy'); else release(heldOpen); } else if (o && ++k % 7 === 0) hold(heldOpen, '#gw8ImportBusy'); }; still.gwRunCritical = true; setInterval(still, 150); }
+  let on = false, lowFor = 0, lastT = 0, lastN = 0, told = false, holdK = 0;
+  const set = v => { if (v === on) return; on = v; root.classList.toggle('gw-game-first', v); if (v) hold(heldGame); else release(heldGame);
     if (v && !told) { told = true; try { window.GW?.toast?.('Game first: the code area stands still while this game runs, so the game gets the full speed.'); } catch (e) {} } };
   window.GW_GAME_FIRST_ON = () => on;
   setInterval(Object.assign(() => {
     const e = E(), now = performance.now(), n = e.__tickN || 0;
     if (!(e.isRunning && !e.isPaused) || window.GW_GAME_FIRST === false) { set(false); lowFor = 0; lastT = now; lastN = n; return; }
     if (window.GW_GAME_FIRST === 'always') { set(true); return; }
+    if (on && ++holdK % 4 === 0) hold(heldGame); // animations that started since
     if (on || document.visibilityState !== 'visible') { lastT = now; lastN = n; return; }
     const dt = now - lastT; if (dt < 450) return;
     const rate = (n - lastN) * 1000 / dt, want = Math.min(60, window.GW_SETTINGS?.targetFps?.() || 30);

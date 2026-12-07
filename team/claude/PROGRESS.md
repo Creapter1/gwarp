@@ -545,3 +545,31 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
   gw-fast.js, gw-perf.js, gw-tiles.js, lib\scratch-fonts.js, new gw-tower.js, gw-packager-main.js, gw-packager-preload.js,
   packager.html, gw-pack-stub.exe, G-Packager.ico; G-Warp Desktop\CLAUDE-CHANGES-v15.69.0zk.md; private-src\gw-pack-stub\.
   Backups: G-Warp Desktop\backup\before-v15690zk-20261207\ (8 files, byte-checked). Website stays v15.70.25.
+
+## 7 Dec 2026 – v15.69.0zl (Claude, lane A): owner's 04:13 / 04:17 / 04:29 / 04:39 messages
+- Deleted: AST, the hidden Debug Panel + double-click breakpoints, Undo / Redo / Turbo in the More menu (copies). Moved: Load
+  Extension URL -> Extensions, last G-Warp tile "Custom Extension" (URL / File / Text, remembered in the project). Details:
+  team/CLEANUP-REPORT.md Pass 5.
+- Bug Hunter trophies: 7 kinds of REAL bugs only (lag, stutter, freeze > 1 s, a G-Warp block crash, G-Warp's own code error,
+  a block G-Warp can't do yet, a failed save), each once per G-Warp version; the old non-bugs (clone limit, 200,000-item list,
+  huge text, Infinity/NaN, broadcast storm, 5,000 scripts) are gone; the bug kit lists what was found.
+- Clean Up like Scratch/TurboWarp: one column, one under the other, 32 px apart, notes beside their blocks, only the sprite shown.
+  Owner's RTX game (Engine sprite): overlaps 42 -> 0, notes far from their block 27 -> 0, no wide gaps.
+- Speed, measured on the owner's G-Spark-Glitch-Hunt-RTX (Engine sprite: 2,830 blocks, 47 notes, 97,000 page items) with the
+  real layout (full lib copy in /home/claude/perftest) and his own lag reports (bug-reports 09:32 / 09:34):
+  * note following (block comments) searched the whole page per note: one round took 1,080 ms, 1.7 s of a 4 s profile on his PC;
+    now each note remembers its block, one look-up per round, measured before moving;
+  * "#workspace.gw9-panning *" re-styled 193,000 items (1.1 s) at the start and end of every move of the code area: now a
+    see-through cover with the grabbing hand; game-first and opening "html.x *" rules -> pausing only the running animations;
+  * moving around the code area (drag empty space, scroll bars, clicking the stage while a game runs) no longer takes an undo copy
+    (170-450 ms), re-checks every block or asks for the "not saved" fingerprint; the fingerprint keeps each script's part until
+    the code changes (was 260 ms every 20 s); editor helpers wait while the code area moves (gw-run-throttle.js GW_PAN_AT);
+  * helpers that searched the whole page: monitors (stage only), Tilemap/Behaviors check (once per code change), "define"
+    places, tooltips (skip the code area), running glow (scripts only), extension cards (only with the window open), colour
+    boxes (only when blocks were added), bitmap tool bar (only in the bitmap editor);
+  * full screen (owner's video: 15 pictures/s vs TurboWarp 30): the row-by-row pen picture is painted at 480 x 360 and stretched
+    (it was painted at 2-3x: 4-9x the work); "Smooth first" lowers the stage sharpness one step while a game can't keep its
+    frame rate on a sharp stage, and puts it back if it does not help.
+  Results here: moving the code area with the game running: long tasks 19.5 s -> 0.7-0.8 s, worst frame 2.5 s -> 0.13 s, game
+  9 -> 21 FPS; code area move trace 8.1 s -> 3.1 s (style recalc 2.4 s -> 0.07 s); full screen play 16.8 -> 20 FPS, with HQ
+  13.9 -> 16.8 FPS (this box draws with a software GPU; the owner's RTX 3060 should gain more).
