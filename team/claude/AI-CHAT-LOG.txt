@@ -102,3 +102,21 @@ GITHUB CLOSEOUT VERIFICATION (required before DONE):
 - Verified new entry is present at bottom: see the next line after push
 - Task status: DONE (owner checks pending: which animation; Windows run of a made game)
 --- END ENTRY ---
+=====================================================================
+SESSION START / TASK RECORD
+UTC timestamp: 2026-12-07T09:13:49Z
+AI / agent / exact model identity (only if verified): Claude (Opus 5.5, per this session's system info), lane A
+Task ID / title: DEV-TOOLS-DELETE-2026-12-07 (delete AST, Load Extension URL, Debug Panel)
+Branch / starting commit: lane-a-1130 -> ai-team, a156455
+
+USER REQUEST (owner, 7 Dec 04:13 US Eastern, verbatim parts):
+- About the animation that did not play: "I was hard testing them, like spamming and clicking all over the place [...] It got
+  triggered once. [...] it only happened once. It never happened again [...] So that one remains as a mystery. All I can say is
+  that if it works, it works. As long as it's not something constantly that people will be seeing."
+- From the list of features we may not need: "AST [...] Load Extension URL [...] Debug Panel [...] I don't need these ones."
+
+UNDERSTOOD SCOPE / ACCEPTANCE CONDITIONS:
+- Delete (not hide) the AST export, the Load Extension URL dialog and the Debug Panel from app.html; keep anything other features
+  still need (projects that bring their own extensions must still load them). Write down what was removed and how it worked.
+- The other listed features stay (the owner did not pick them). No change for the one-time animation case.
+- Full tests, PC install as v15.69.0zl (backup, byte check), logs, push, read back.
