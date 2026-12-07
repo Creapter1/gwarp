@@ -1,29 +1,24 @@
-# MISSION (owner, 6 Dec 16:23): find the hidden things of Scratch / TurboWarp and add them to G-Warp
-Goal: the code area feels like Scratch in the small details ("same, but different").
+# MISSION (owner, 6 Dec 19:44-19:45): editor first-open size bug, project -> full Windows .exe, G-Warp itself a full exe,
+# SVG icons -> code (smaller, for the website)
+Goal: ship these on the PC (letter build zj); website only when the owner says.
 
 ## Done means (checks)
-1. While dragging, a gray ghost of the block sits where it will land and the script opens a gap (temporary space),
-   for: under a block, above a script, inside a C block's mouth. Test proves the ghost shows and goes away on drop/cancel,
-   and the drop result is unchanged.
-2. Empty C block (if/repeat/forever) over a script: the ghost shows the 3 choices by position: below a block (nothing
-   wrapped), wrap (the blocks under it shown inside the ghost's mouth), above the script (wraps it). Test proves each.
-3. More hidden details found and added (each with a test), from a written list.
-4. All existing drag/snap tests still pass (t_snap, t_grab, t_undo, t_dragms, t_par, t_par2, t_grabone, t_cwrap).
-5. PC build installed; save point; website only if the owner says.
+1. Costumes / Animation open full size the first time (owner's bug). Needs a repro or his screenshot.
+2. File -> "Make a Windows app (.exe)": a folder with <name>.exe (full Electron, like TurboWarp's), game icon + name,
+   only the stage shown, green flag auto, keys/mouse/ask/tile maps work, nothing private copied. Tests prove each.
+3. G-Warp.exe shows G-Warp's icon/name (not "Electron"); old exe kept in backup; no risk to the shortcut.
+4. SVG costume packs -> short drawing code; app loads code packs; every costume pixel-identical; files smaller.
+5. Suites A + B and the feature tests pass; PC zj installed with backups; PROGRESS/MISSION updated; lock freed.
 
 ## Progress log
-- 16:25 started. Lock taken.
-- 17:05 checks 1, 2, 4 done: ghost + gap; empty C = Scratch's mouth rule (below / wrap / wrap all, above = no wrap);
-  spot hold (no flicker). t_ghost 12/12, all drag tests pass. Save point 14.
-- 17:45 Duplicate like Scratch (from the block down, sticks to the mouse), Alt+drag copy, bump, Delete N Blocks.
-  t_dup 10/10, t_bump 6/6. Save point 15.
-- 18:40 block switching, comments on blocks (follow, sb3 in/out), Shift+click = definition, folded note title.
-  t_switch 9/9, t_bcomment 11/11, t_dup 11/11.
-- Checked, already in G-Warp: reporter slot highlight + popped-out reporter, script dropped on a sprite = copy, click a
-  reporter = value, rename/delete variables + broadcasts, number fields refuse letters, Ctrl+wheel zoom at the pointer,
-  find bar, go to definition, workspace menu (Undo/Redo/Clean up/Add Comment/Delete N Blocks + search).
-- Check 3 written list: ghost+gap, mouth wrap, spot hold, Duplicate carry, Alt copy, bump, Delete N Blocks, block
-  switching, block comments, Shift+click definition, folded note title. Each has a test.
-- 19:55 all 5 checks done. PC v15.69.0zi installed. Save point 16. Website stays v15.70.25 until the owner says.
-MISSION COMPLETE (this round). Later ideas: "Rename variable" inside the block dropdowns (Scratch has it there too),
-searchable dropdowns everywhere (TurboWarp), Ctrl+Space block search at the pointer.
+- 19:50 lock taken. Bug (1): 12+ repro tries (Chrome + real Electron, sizes, zoom 125/150 %) - not reproduced; asked
+  the owner for a screenshot.
+- 20:30 (2) player mode in app.html (window.gwPlayer) + private exporter (desktop-only) + menu item. Linux Electron:
+  keys, mouse, ask, letterbox 1300x600, full screen 1920x1080, F11 (real X keys), owner's game, tile .gb3 - all OK.
+  Windows layout + resedit icon/version checked (peinfo). End to end from the desktop menu OK.
+- 20:35 (3) brandSelf (once after start: branded copy, running exe renamed into backup) - tested on a Windows exe copy.
+- 20:40 (4) svg2code.js + GW_SVG_CODE decoder: 26 packs / 475 costumes 0.59 -> 0.25 MB, 875/875 pixel-identical.
+- 21:15 suites A + B and feature tests pass; PC zj installed (byte-checked, backups). Checks 2-5 done.
+  Check 1 waits for the owner's screenshot (not reproducible here).
+MISSION COMPLETE except check 1 (needs the owner). Later: a Mac app, an installer (setup.exe) for G-Warp and games,
+the 25 legacy 400-costume packs as code (~26 -> ~11 MB) if wanted, code packs on the website when the owner says.

@@ -481,3 +481,35 @@ costume -> tile, tile animations, zombie spawning, object layers.
   PC app.html mtime now 1796599982353. Final checks on this build: t_ghost 12, t_dup 11, t_bump 6, t_switch 9,
   t_bcomment 12, t_cwrap 4, t_grabone 11, t_scratchparity 8, t_snap 7, t_grab OK, t_par 0/53, t_par2 0/28, undo (PALETTE,
   mini, probe, gh) OK, t_save gh OK; suites A and B all OK on the build before the last small fixes.
+
+## 6 Dec 21:15 (US Eastern) - PC v15.69.0zj: game -> full Windows .exe, G-Warp.exe branded, SVG code packs (lane A, Claude)
+- Owner 19:44/19:45: "turbo has a way to make the project a full exe ... full exe not mini or sdk", "make the app full
+  exe not sdk exe", "compile the icon svg into a full code mode ... the code is less MB", Costumes/Animation start small.
+- File -> "Make a Windows app (.exe)..." (desktop only; shows when gwApp.exportExe exists): name, icon from any
+  sprite's costume (or G-Warp logo, live preview), "Start in full screen". The private exporter (desktop-only file, never in git) copies the
+  Electron runtime next to G-Warp.exe by an allow list (no ai/, bug-reports/, ideas/, .bat/.ps1, logs), renames the exe
+  to <name>.exe and writes the icon + version strings with resedit (bundled into one private desktop file, MIT), then
+  resources/app = app.html (ollama line removed) + only the scripts app.html loads + lib/ + packs/ + player
+  main.js/preload.js + player.json + project.sb3/.gb3 + icon.ico. ~250 MB like TurboWarp's Electron output.
+- Player mode in app.html (window.gwPlayer): only the stage, scaled to the window with black bars (transform, like the
+  full screen button), sharp at up to 2x, loading screen with the game name, green flag pressed, editor shortcuts
+  (Ctrl+...), dropped files and pastes blocked, no restore points / crash-recover / "stuck" dialogs. Player CSS is
+  injected only in a game app (the editor never pays for it). F11 / Alt+Enter = full screen (main process).
+- Tested in Linux Electron 33: keys, mouse click on a sprite, ask and wait, letterbox 1300x600, full screen
+  1920x1080, F11 with real X keys, the owner's game (G-Spark Glitch Hunt), a tile-map .gb3. Windows layout and the
+  .exe resources checked with peinfo. End to end from the desktop menu (dialog, preview, build, IPC, export) OK.
+- G-Warp.exe (was Electron's own exe: "Electron", GitHub, Electron icon): brandSelf (private exporter file) runs once 8 s
+  after start (not in BG test mode): branded copy G-Warp.new.exe, running exe renamed to
+  G-Warp Desktop\backup\G-Warp-electron-33.4.11.exe, new one renamed to G-Warp.exe (rollback if the rename fails);
+  userData\gw-brand.json remembers it. Used from the next start.
+- SVG code: GW_SVG_CODE.toSvg in app.html + tools/svg2code.js (uses that same decoder to check each costume).
+  One line per shape (V box, C circle, E ellipse, R rect, P path, Y polygon, G group; indent = inside group; f/s/w/o/q/a/
+  j/c/t style letters; h28,40,58 = hsl). 26 Buffy packs, 475 costumes: 0.59 -> 0.25 MB (57% smaller); 400-costume
+  legacy pack 1.12 -> 0.47 MB. 875/875 pixel-identical in Chrome. GW_PACK turns code items into SVG on load.
+  PC: packs-dev\costumes-code\ (26 files), packs.js loads them (costumes\ kept), README.txt section, svg2code.js.
+- Costumes/Animation "start small": still not reproduced (asked the owner for a screenshot).
+- Checks on the final build: suites A + B all OK, t_ghost 12, t_dup 11, t_bump 6, t_switch 9, t_bcomment 12, t_cwrap 4,
+  t_grabone 11, t_scratchparity 8, t_par 0/53, t_snap 7, undo gh OK (4.7 KB/step).
+- PC installed and byte-checked: app.html (mtime now 1796610009106), main.js, preload.js, the 2 new private
+  desktop files, CLAUDE-CHANGES-v15.69.0zj.md, packs-dev files. Backups: backup\before-v15690zj-*.
+  Website stays v15.70.25 until the owner says.

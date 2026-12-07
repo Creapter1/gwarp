@@ -2,6 +2,22 @@
 
 <html lang="en">
 <head>
+<script id="gw-player-early">/* Claude 6 Dec 2026 (owner: "make the project a full exe, not mini or sdk"): a game made with File → "Make a Windows app"
+   opens this page with window.gwPlayer (from its preload). Then only the stage shows (gw-player-mode at the end of the page) and the
+   editor's own shortcuts (Ctrl+S, Ctrl+O, Ctrl+Z…), dropped files and pastes can't reach the hidden editor. */
+if(window.gwPlayer){document.documentElement.classList.add('gw-player');
+/* the editor is hidden (also parts that make themselves "visible"), except the stage, dialogs, the ask box and the loading screen;
+   ":is(#gwP,*)" only raises a rule above the editor's own "#gwStageDock ..." rules. Added only in a game app: the editor never pays for it. */
+const st=document.createElement('style');st.id='gw-player-css';st.textContent=`
+html.gw-player,html.gw-player body{background:#000!important;overflow:hidden!important}
+html.gw-player body *:not(.gw154-stage-host,#gw154StageFrame,#gw154StageFrame *,.gw8-dlg-ov,.gw8-dlg-ov *,.gw7-ask-overlay,.gw7-ask-overlay *,#gwPlayerLoad,#gwPlayerLoad *){visibility:hidden!important}
+html.gw-player .gw154-stage-host:is(#gwP,*){position:fixed!important;inset:0!important;z-index:99990!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#000!important;visibility:visible!important;overflow:hidden!important;transform:none!important}
+html.gw-player:not(.gw-player-ready) .gw154-stage-host:is(#gwP,*){opacity:0!important}
+html.gw-player #gw154StageFrame:is(#gwP,*){border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+html.gw-player #gw154StageOverlayTip{display:none!important;visibility:hidden!important;opacity:0!important}
+html.gw-player .gw7-ask-overlay{z-index:99995!important}
+#gwPlayerLoad{position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#05070f;color:#eef0fa;font:15px system-ui,sans-serif;text-align:center;padding:20px;transition:opacity .25s}`;document.head.appendChild(st);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)e.stopImmediatePropagation();},true);['dragover','drop','paste'].forEach(t=>addEventListener(t,e=>{if(t!=='paste')e.preventDefault();e.stopImmediatePropagation();},true));}</script>
 <script src="gw-run-throttle.js"></script>
 <script id="gw-claude-icons">/* Claude (22 Nov, owner rule "no emojis in G-Warp's UI - use real icons"): GW_I makes a Font Awesome icon,
    GW_EMOJI_FA turns the emoji kept in recipe / tip data into the matching icon when it is shown. */
@@ -18211,6 +18227,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       item('gw10OpenWeb', 'fa-globe', 'Load from the web…', '', openFromWeb),
       item('gw10Save', 'fa-floppy-disk', 'Save', 'Ctrl+S', () => save(false)),
       item('gw10SaveAs', 'fa-file-arrow-down', 'Save as…', 'Ctrl+Shift+S', () => save(true)),
+      ...(window.gwApp?.exportExe ? [item('gw10Exe', 'fa-box-archive', 'Make a Windows app (.exe)…', '', makeExe)] : []),   // 6 Dec (Claude): desktop only
       item('gw10Restore', 'fa-clock-rotate-left', 'Restore a previous version…', '', openRestore),
       h('div', { class: 'gw10-file-note', id: 'gw10FileNote', text: '' }));
     first.before(sec, wrap);
@@ -18405,6 +18422,57 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   window.GW_SAVE = save;
 
+  /* Claude 6 Dec 2026 (owner: "turbo have a way to make the project a full exe or Mac app ... for now pc exe, full exe not mini or
+     sdk"): File -> Make a Windows app (.exe). G-Warp Desktop copies its own runtime (the full Electron app, like a TurboWarp .exe)
+     into a new folder with this project; the .exe gets the game's name and an icon made from a sprite's costume, and the game
+     plays in G-Warp's player (gw-player-mode). Desktop only: the menu item shows when the desktop bridge has exportExe. */
+  async function iconOf(sp) {   // a costume as a Windows icon: PNG pictures of 256 ... 16 px in one .ico
+    const c = sp && (sp.costumes?.[sp.activeCostume] || sp.costumes?.[0]); if (!c) return null;
+    const pack = async src => {
+      const sw = src?.naturalWidth || src?.width, sh = src?.naturalHeight || src?.height; if (!sw || !sh) return null;
+      const sizes = [256, 128, 64, 48, 32, 16], pngs = [];
+      for (const n of sizes) {
+        const cv = h('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'), k = n / Math.max(sw, sh);
+        g.imageSmoothingQuality = 'high'; g.drawImage(src, (n - sw * k) / 2, (n - sh * k) / 2, sw * k, sh * k);
+        pngs.push(new Uint8Array(await (await new Promise((r, j) => { try { cv.toBlob(b => b ? r(b) : j(new Error('no picture')), 'image/png'); } catch (e) { j(e); } })).arrayBuffer()));
+      }
+      let at = 6 + 16 * pngs.length; const ico = new Uint8Array(at + pngs.reduce((a, p) => a + p.length, 0)), dv = new DataView(ico.buffer);
+      dv.setUint16(2, 1, true); dv.setUint16(4, pngs.length, true);
+      pngs.forEach((p, i) => { const e = 6 + 16 * i; ico[e] = ico[e + 1] = sizes[i] & 255; dv.setUint16(e + 4, 1, true); dv.setUint16(e + 6, 32, true); dv.setUint32(e + 8, p.length, true); dv.setUint32(e + 12, at, true); ico.set(p, at); at += p.length; });
+      return { ico, png: pngs[0] };
+    };
+    if (typeof c.svg === 'string' && c.svg.includes('<svg')) {   // a vector costume is drawn from its SVG, so the big sizes stay sharp
+      const u = URL.createObjectURL(new Blob([c.svg], { type: 'image/svg+xml' }));
+      try { const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = u; }); const out = await pack(im); if (out) return out; } catch {} finally { URL.revokeObjectURL(u); }
+    }
+    try { return c.canvas ? await pack(c.canvas) : null; } catch { return null; }
+  }
+  async function makeExe() {
+    if (!window.gwApp?.exportExe) return;
+    const sprites = (Engine.sprites || []).filter(s => !s.isClone && s.costumes?.length);
+    const name = h('input', { type: 'text', class: 'gw7-field', id: 'gw10ExeName', maxlength: '60', 'aria-label': 'App name' }); name.value = title().slice(0, 60);
+    const pick = h('select', { class: 'gw7-field', id: 'gw10ExeIcon', 'aria-label': 'Icon' }, ...sprites.map((s, i) => h('option', { value: String(i), text: 'Icon: ' + s.name })), h('option', { value: '-1', text: 'Icon: G-Warp logo' }));
+    const prev = h('img', { id: 'gw10ExePrev', alt: 'Icon preview', style: 'width:64px;height:64px;object-fit:contain;flex:none;background:#0b0f1e;border:1px solid #2b3253;border-radius:12px' });
+    const full = h('input', { type: 'checkbox', id: 'gw10ExeFull' });
+    let icon = null, url = '';
+    const show = async () => { const i = +pick.value; icon = i >= 0 ? await iconOf(sprites[i]) : null; if (url) URL.revokeObjectURL(url); url = icon ? URL.createObjectURL(new Blob([icon.png], { type: 'image/png' })) : ''; prev.src = url || 'G-Warp.ico'; };
+    pick.addEventListener('change', show); await show();
+    const body = h('div', { style: 'display:grid;gap:10px' },
+      h('label', { class: 'gw8-dlg-text', for: 'gw10ExeName', text: 'App name' }), name,
+      h('div', { style: 'display:flex;gap:12px;align-items:center' }, prev, pick),
+      h('label', { style: 'display:flex;gap:8px;align-items:center' }, full, h('span', { text: 'Start in full screen (F11 switches)' })),
+      h('p', { class: 'gw8-dlg-text', text: 'Makes a folder with the game as a .exe that plays on any Windows PC, no G-Warp needed. It is the full app (about 250 MB, like a TurboWarp .exe): send the whole folder, or zip it.' }));
+    const go = await dialog({ id: 'gw10ExeDlg', title: 'Make a Windows app (.exe)', body, buttons: [{ text: 'Cancel', value: false }, { text: 'Choose a folder…', value: true, cls: 'primary' }] });
+    if (!go) { if (url) URL.revokeObjectURL(url); return; }
+    const busy = openBusy(), bt = busy?.querySelector('b'); if (bt) bt.textContent = 'Making the app…';
+    try {
+      const { blob } = await buildSb3();
+      const r = await window.gwApp.exportExe({ name: name.value.trim() || title(), fullscreen: full.checked, project: new Uint8Array(await blob.arrayBuffer()), ext: projExt(), ico: icon?.ico || null, gwarp: window.GW_BUILD?.version || '' });
+      if (r?.ok) toast(`App made: ${r.path}`); else if (!r?.canceled) toast('Making the app failed: ' + (r?.error || 'unknown error'));
+    } catch (e) { toast('Making the app failed: ' + (e.message || e)); }
+    finally { closeBusy(busy); if (url) URL.revokeObjectURL(url); }
+  }
+
   /* ================= 2. restore points (every minute, last 10, in the browser) ================= */
   const Restore = (() => {
     const DB = 'gwarp-restore', MAX = 10, EVERY = 180000; /* Claude 2 Nov (owner): a restore point every 3 minutes */
@@ -18425,7 +18493,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     } catch { return lastSig || ''; } };
     function markClean() { lastSig = signature(); }
     async function point(label, force) {
-      if (busy || !window.GW_PROJECT_DATA || !('indexedDB' in window)) return;
+      if (busy || !window.GW_PROJECT_DATA || !('indexedDB' in window) || window.gwPlayer) return;   // a game app (player) never makes restore points
       const sig = signature(); if (!force && sig === lastSig) return; busy = true;
       // v16: a small picture of the stage, so restore points can be told apart (the video's ask)
       let thumb = null;
@@ -25186,6 +25254,7 @@ body.gw44-scratch-look #gwNoteLines .gwbc-line{border-top-color:#eab308}
   const TEXT_MAX = 16e6, LIST_MAX = 200000;
   let slow = 0, last = 0, quietUntil = 0, asking = false, wasRunning = false, toldText = false, toldList = false;
   function ask() {
+    if (window.gwPlayer) return;   // not in a game app: its player has no editor to go back to
     const e = E(); asking = true; e.isPaused = true;
     const clones = (e.sprites || []).filter(s => s.isClone).length, threads = (e.threads || []).length;
     const body = document.createElement('p'); body.className = 'gw8-dlg-text';
@@ -25218,6 +25287,7 @@ body.gw44-scratch-look #gwNoteLines .gwbc-line{border-top-color:#eab308}
     last = t; requestAnimationFrame(frame);
   }
   function recovery() {
+    if (window.gwPlayer) return;   // a game app (player) has no restore points to offer
     const KEY = 'gwarp-open-session'; let crashed = false;
     try { crashed = localStorage.getItem(KEY) === '1'; localStorage.setItem(KEY, '1'); } catch {}
     addEventListener('pagehide', () => { try { localStorage.removeItem(KEY); } catch {} });
@@ -30717,6 +30787,59 @@ hidden('gwcCosChooseBtn',async()=>{const m=modal('Choose a costume'),inn=m.query
  document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||!cv()||!cv().offsetParent||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;const k=e.key.toLowerCase();
   if(k==='c'&&BS()?.rect){e.preventDefault();e.stopPropagation();copy();}else if(k==='v'&&clip){e.preventDefault();e.stopPropagation();paste();}},true);
  setInterval(bar,600);})();</script>
+<script id="gw-svg-code">
+/* Claude 6 Dec 2026 (owner: "compiling the icon svg that we have into a full code mode, so it's easy to read and gets in the app
+   for the online ... the code is less MB"): SVG CODE - a short, readable way to write a costume. A pack item can have
+   code: `...` instead of svg: "..."; G-Warp turns it back into the same SVG when the pack loads (GW_SVG_CODE.toSvg).
+   tools/svg2code.js makes code from SVG packs (and checks that every costume comes back the same).
+   One line per shape. A line with one more space in front is inside the group above it.
+     V 0 0 120 120          the picture's box (viewBox; width / height are the same unless @width= / @height= say otherwise)
+     C cx cy r              circle        E cx cy rx ry        ellipse        R x y width height [rx [ry]]   rectangle
+     P ... :M10 10 L20 20Z  path (its d after the colon)      Y ... :10,10 20,20 30,10   polygon (its points)
+     G ...                  group
+   After the numbers: colour and line, a letter and its value (no spaces):
+     f fill  s stroke  w stroke width  o fill opacity  q stroke opacity  a opacity  t transform (spaces written as commas)
+     j line join, c line cap: r round, m miter, b bevel / butt, s square      "-" = none      h28,40,58 = hsl(28,40%,58%)
+     @name=value  any other attribute (value written with %20 for spaces)
+   Example:  C 85 41 2 f#1e1b4b s-   is   <circle cx="85" cy="41" r="2" fill="#1e1b4b" stroke="none"/>  */
+(() => {
+  'use strict';
+  const TAG = { C: ['circle', ['cx', 'cy', 'r']], E: ['ellipse', ['cx', 'cy', 'rx', 'ry']], R: ['rect', ['x', 'y', 'width', 'height', 'rx', 'ry']], P: ['path', [], 'd'], Y: ['polygon', [], 'points'], G: ['g', []] };
+  const KEY = { f: 'fill', s: 'stroke', w: 'stroke-width', o: 'fill-opacity', q: 'stroke-opacity', a: 'opacity', j: 'stroke-linejoin', c: 'stroke-linecap', t: 'transform' };
+  const WORD = { j: { r: 'round', m: 'miter', b: 'bevel' }, c: { r: 'round', b: 'butt', s: 'square' } };
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const value = (k, v) => v === '-' ? 'none' : WORD[k]?.[v] || (k === 't' ? v.replace(/,/g, ' ') : /^[fs]$/.test(k) && /^h-?[\d.]+,-?[\d.]+,-?[\d.]+$/.test(v) ? v.replace(/^h(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$/, 'hsl($1,$2%,$3%)') : v);
+  function attrs(tokens, names) {   // positional numbers first, then letter tokens
+    const out = []; let i = 0;
+    for (; i < tokens.length && i < names.length && /^[-+.\d]/.test(tokens[i]); i++) out.push([names[i], tokens[i]]);
+    for (; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (t[0] === '@') { const k = t.slice(1, t.indexOf('=')), v = decodeURIComponent(t.slice(t.indexOf('=') + 1)); if (/^[a-zA-Z][\w:-]*$/.test(k) && !/^on/i.test(k)) out.push([k, v]); }
+      else if (KEY[t[0]]) out.push([KEY[t[0]], value(t[0], t.slice(1))]);
+      else throw new Error('unknown token ' + t);
+    }
+    return out;
+  }
+  function toSvg(code) {
+    const lines = String(code).split('\n').filter(l => l.trim());
+    const head = lines.shift()?.trim().split(/\s+/); if (!head || head[0] !== 'V') throw new Error('SVG code starts with V');
+    const box = head.slice(1, 5), root = attrs(head.slice(5), []), own = Object.fromEntries(root);   // @width=- : no width
+    const top = [['viewBox', box.join(' ')], ['width', own.width ?? box[2]], ['height', own.height ?? box[3]], ...root.filter(([k]) => k !== 'width' && k !== 'height')];
+    let out = '<svg xmlns="http://www.w3.org/2000/svg"' + top.filter(([, v]) => v !== '-').map(([k, v]) => ` ${k}="${esc(v)}"`).join('') + '>', open = 0;
+    for (const line of lines) {
+      const depth = line.length - line.trimStart().length; while (open > depth) { out += '</g>'; open--; }
+      const body = line.trim(), colon = body.indexOf(' :'), main = colon < 0 ? body : body.slice(0, colon), rest = colon < 0 ? null : body.slice(colon + 2);
+      const tok = main.split(/\s+/), T = TAG[tok[0]]; if (!T) throw new Error('unknown shape ' + tok[0]);
+      const list = attrs(tok.slice(1), T[1]); if (T[2] && rest != null) list.push([T[2], rest]);
+      const a = list.map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
+      if (tok[0] === 'G') { out += `<g${a}>`; open++; } else out += `<${T[0]}${a}/>`;
+    }
+    while (open-- > 0) out += '</g>';
+    return out + '</svg>';
+  }
+  window.GW_SVG_CODE = { toSvg };
+})();
+</script>
 <script id="gw-claude-packs">/* Claude (4 Nov, owner): CONTENT PACKS - G-Warp reads extra content from files OUTSIDE app.html, like TurboWarp reads
    its extensions. The other AIs make packs; they never need to touch app.html.
    Where packs come from:
@@ -30737,7 +30860,7 @@ hidden('gwcCosChooseBtn',async()=>{const m=modal('Choose a costume'),inn=m.query
  const BAD_PACK_SVG=/<script\b|<foreignObject\b|<image\b|<!DOCTYPE|<!ENTITY|\bon[a-z0-9_-]+\s*=|javascript\s*:|(?:xlink:href|href)\s*=\s*["'](?!\s*#)[^"']*["']|url\s*\(\s*["']?\s*(?:https?:|\/\/)/i;
 window.GW_PACK=pack=>{try{if(!pack||typeof pack!=='object'||!Array.isArray(pack.items))return;const tag={pack:String(pack.name||'pack').slice(0,60),by:String(pack.by||'?').slice(0,40),source:curSource};
   const T=String(pack.type||'').toLowerCase();let n=0;
-  if(T==='costumes'||T==='sprites')pack.items.forEach(it=>{if(it&&typeof it.svg==='string'&&/^\s*<svg[\s>]/i.test(it.svg)&&it.svg.length<200000&&!BAD_PACK_SVG.test(it.svg)){/* Claude 4 Nov: repair a generator mistake that moved drawings into the corner: translate(a b) rotate(r) translate(a b) -> translate(a b) rotate(r) */const svg=(window.GW_SAFE&&window.GW_SAFE.html?window.GW_SAFE.html(it.svg):it.svg).replace(/translate\(\s*([-\d.]+)[\s,]+([-\d.]+)\s*\)\s*rotate\(([^)]*)\)\s*translate\(\s*\1[\s,]+\2\s*\)/g,'translate($1 $2) rotate($3)');P.costumes.push({name:String(it.name||'costume').slice(0,40),kind:String(it.category||it.kind||'pack'),svg,...tag});n++;}});
+  if(T==='costumes'||T==='sprites')pack.items.forEach(it=>{if(it&&typeof it.code==='string'&&typeof it.svg!=='string'){try{it.svg=window.GW_SVG_CODE.toSvg(it.code);}catch(e){P.failed.push(String(it.name||'costume')+': '+e.message);}}/* Claude 6 Dec: SVG code items */if(it&&typeof it.svg==='string'&&/^\s*<svg[\s>]/i.test(it.svg)&&it.svg.length<200000&&!BAD_PACK_SVG.test(it.svg)){/* Claude 4 Nov: repair a generator mistake that moved drawings into the corner: translate(a b) rotate(r) translate(a b) -> translate(a b) rotate(r) */const svg=(window.GW_SAFE&&window.GW_SAFE.html?window.GW_SAFE.html(it.svg):it.svg).replace(/translate\(\s*([-\d.]+)[\s,]+([-\d.]+)\s*\)\s*rotate\(([^)]*)\)\s*translate\(\s*\1[\s,]+\2\s*\)/g,'translate($1 $2) rotate($3)');P.costumes.push({name:String(it.name||'costume').slice(0,40),kind:String(it.category||it.kind||'pack'),svg,...tag});n++;}});
   else if(T==='melodies')pack.items.forEach(it=>{if(it&&Array.isArray(it.notes)){P.melodies.push({...it,...tag});n++;}});
   else if(T==='extensions')pack.items.forEach(it=>{if(it&&it.url&&it.name){const e={src:'G-Warp pack',id:String(it.id||it.name).replace(/\W+/g,''),name:String(it.name),description:String(it.description||''),by:String(it.by||tag.by),license:String(it.license||'see pack'),url:String(it.url),danger:it.danger||'moderate'};P.extensions.push(e);try{if(Array.isArray(window.GW_EXT_GALLERY)&&!window.GW_EXT_GALLERY.some(g=>g.url===e.url))window.GW_EXT_GALLERY.push(e);}catch(err){}n++;}});
   else if(T==='ideas'&&dev())pack.items.forEach(it=>{if(it&&it.html){P.ideas.push({...it,...tag});n++;}});
@@ -31223,6 +31346,59 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     lastT = now; lastN = n; lowFor = rate < want * 0.95 ? lowFor + dt : 0;
     if (lowFor >= 900) set(true);
   }, { gwRunCritical: true }), 250);
+})();
+</script>
+<script id="gw-player-mode">
+(() => {
+  'use strict';
+  /* Claude 6 Dec 2026 (owner: "turbo have a way to make the project a full exe ... full exe not mini or sdk"): G-Warp's game player.
+     A game made with File -> "Make a Windows app (.exe)" (G-Warp Desktop) opens this same page with window.gwPlayer from its
+     preload. Only the stage shows, as big as the window (black bars keep it 4:3); the game's project opens and the green flag is
+     pressed, like a TurboWarp packaged project. The editor is still here underneath (hidden), so a game plays exactly as in G-Warp.
+     F11 (or Alt+Enter) switches full screen; that key is handled by the app's main process. */
+  const P = window.gwPlayer; if (!P) return;
+  const by = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+  const load = document.createElement('div'); load.id = 'gwPlayerLoad'; load.setAttribute('role', 'status');
+  const msg = document.createElement('b'); msg.textContent = 'Loading…';
+  try { load.append(window.GW_LOADER.scene('disk')); } catch {}
+  load.append(msg); document.body.appendChild(load);
+  try { const FS = window.GW_FULLSCREEN; if (FS) FS.isOn = () => true; } catch {}   // the sharp-stage layer then draws a big stage at up to 2x, as in full screen
+  /* the stage as big as the window: the stage's own box keeps its normal size (the editor's layout code, mouse and monitors stay
+     right) and is moved + scaled with a transform, like the full screen button does */
+  function fit() {
+    const fr = by('gw154StageFrame'); if (!fr) return;
+    fr.style.removeProperty('transform');
+    const r = fr.getBoundingClientRect(), w0 = fr.offsetWidth, h0 = fr.offsetHeight, W = innerWidth, H = innerHeight; if (!w0 || !h0) return;
+    const s = Math.min(W / w0, H / h0), dx = (W - w0 * s) / 2 - r.left, dy = (H - h0 * s) / 2 - r.top;
+    fr.style.setProperty('transform-origin', '0 0', 'important');
+    fr.style.setProperty('transform', `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) scale(${s.toFixed(5)})`, 'important');
+  }
+  const off = () => { const fr = by('gw154StageFrame'); if (!fr) return false; const r = fr.getBoundingClientRect(), s = Math.min(innerWidth / fr.offsetWidth, innerHeight / fr.offsetHeight);
+    return Math.abs(r.left - (innerWidth - fr.offsetWidth * s) / 2) > 1 || Math.abs(r.top - (innerHeight - fr.offsetHeight * s) / 2) > 1 || Math.abs(r.width - fr.offsetWidth * s) > 1; };
+  let hq = 0; const sharp = () => { clearTimeout(hq); hq = setTimeout(() => { try { window.GW_HQ?.apply?.(); } catch {} }, 300); };
+  addEventListener('resize', () => { fit(); sharp(); });
+  setInterval(() => { if (off()) { fit(); sharp(); } }, 1000);   // the hidden editor's layout can move the stage's box: put it back
+  try { new ResizeObserver(() => { fit(); sharp(); }).observe(by('gw154StageFrame')); } catch {}
+  const ready = () => document.readyState === 'complete' && window.GW_OPEN_FILE && window.Engine && by('gw154StageFrame');
+  (async () => {
+    try {
+      const t0 = Date.now(); while (!ready()) { if (Date.now() - t0 > 60000) throw new Error('G-Warp did not finish starting.'); await wait(100); }
+      const info = await P.info().catch(() => null);
+      if (info?.title) { msg.textContent = `Loading ${info.title}…`; document.title = info.title; }
+      const pj = await P.project();
+      if (!pj?.bytes) throw new Error('the game file is missing.');
+      const ok = await window.GW_OPEN_FILE(new File([pj.bytes], pj.name || 'project.sb3'), null, { title: info?.title });
+      if (!ok) throw new Error('the game file could not be opened.');
+      for (const t1 = Date.now(); Date.now() - t1 < 60000;) { const L = window.GW_LAZY_COSTUMES; if (!L || L.ready || !L.total) break; msg.textContent = `Drawing costumes… ${L.done} / ${L.total}`; await wait(100); }
+      fit(); sharp(); document.documentElement.classList.add('gw-player-ready');
+      try { document.activeElement?.blur?.(); window.focus(); } catch {}
+      by('greenFlagBtn')?.click();
+      load.style.opacity = '0'; setTimeout(() => { try { window.GW_LOADER?.stop?.(load); } catch {} load.remove(); }, 260);
+    } catch (e) {
+      console.error('[player]', e); msg.textContent = 'This game could not start: ' + (e?.message || e);
+      try { window.GW_LOADER?.stop?.(load); } catch {}
+    }
+  })();
 })();
 </script>
 </body>
