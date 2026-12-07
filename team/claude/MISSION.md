@@ -38,3 +38,20 @@ Rules: keep MISSION.md updated after each step; lock taken (RUN-LOCK.md); PC ins
   loading screen (tower/picture/sprite/text) early in the page (gw-tower.js public). Tests: packtest e2e (make 13 s, first start
   2.9 s, second 0.44 s, username, stop all closes), big "The worst day" exe 200 MB runs (ready after 76 s here, 16-27 FPS here).
   Not testable here: the Windows starter's own window (Wine broken in this box) - Linux build of the same code tested.
+- 03:40 Spark Studio (10): Simple = one part at a time (chips, dot when filled); Advanced = Pan/Echo per track, Swing, limiter,
+  "Save as a sound" (tested: 5.2 s "Spark mix" added). Big check (11): extensions smoke test 20/20 (every block called with its
+  defaults), pen stamp/clear draw and are no longer "missing", stop this script / other scripts never close a game, suites A
+  (0/53, 0/28, errors 0) + B (19/19), t_ghost 12, t_dup 11, t_bump 6, t_switch 9, t_bcomment 12, t_cwrap 4, t_grabone 11,
+  t_scratchparity 8, t_snap 7; G Packager e2e: packtest, The worst day (200 MB exe runs), tiles_test.gb3 (map shows), Test
+  play, --packager alone. Lag catcher now also catches stutter (6 freezes >= 80 ms in 10 s) - owner's 01:24 speed check:
+  38 FPS, 40 freezes in 22 s. Report texts that named the removed AI Report window fixed. Removal docs: CLEANUP-REPORT Pass 4.
+- 03:58 PC v15.69.0zk installed: 20 files byte-checked, backups in G-Warp Desktop\backup\before-v15690zk-20261207 (8/8).
+- MISSION COMPLETE (owner checks left: which animation "sometimes doesn't trigger"; a made .exe on Windows; features list).
+
+## Later (not done, ideas)
+- Save speed: exportSB3 re-encodes every bitmap costume (toDataURL, 4.5 s of 30 s for The worst day here); reuse the cached PNG
+  when the costume was not edited (check the lazy-costume case first).
+- G Packager: two different games with the same name share an unpack folder name (they would unpack again in turn); add a
+  project fingerprint. Windows-only checks of the starter (progress window, SmartScreen, Defender) on the owner's PC.
+- G Packager outputs for Mac/Linux/HTML; a website G Packager page (needs the runtime hosted somewhere).
+- Spark Studio Advanced next: note velocity, more tracks, effects carried into the Song maker.

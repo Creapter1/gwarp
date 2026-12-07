@@ -26,3 +26,79 @@ USER REQUEST (owner's words, shortened with [...] where long; full request in th
 - Tell him features that may not be needed (what they do); he decides.
 
 UNDERSTOOD SCOPE / ACCEPTANCE CONDITIONS: see team/claude/MISSION.md (done-means list 1-12).
+=====================================================================
+PROGRESS / CLOSEOUT RECORD
+UTC timestamp: 2026-12-07T08:49:04Z
+AI / agent / exact model identity (only if verified): Claude (Opus 5.5, per this session's system info), lane A
+Task ID / title: BIG-MISSION-2026-12-07 (G Packager + fixes + big check) and LAG-WORST-DAY-2026-12-07
+Branch / starting commit: lane-a-1130 -> ai-team, e537d2c (session start log) ; save point 18 = 37dc753
+
+USER REQUEST (owner, 7 Dec 01:39 US Eastern, verbatim parts; video + screenshot of the import notes attached in the Claude chat):
+- "This video covers speed issues when I'm working with the current project that I literally just gave you. [...] we have not
+  beat Turbo warp yet. Not even Scratch, in fact. [...] my project was bigger than this, and I was still able to do it on Turbo,
+  like, perfectly fine. So that just means that you might have to spend up to 3 to 5 hours just working on this. [...] If you
+  check every frame by frame [...] I'm pretty sure if you check the report, there's also a report. [...] take your time and
+  focus on checking absolutely everything."
+- Screenshot: "Not supported yet: lmsSoundExpanded_startLooping, lmsSoundExpanded_stopLooping, runtimeoptions_getFramerate".
+(The 00:56 / 01:00 requests are in the SESSION START record above.)
+
+PROGRESS / AI RESPONSE (facts):
+- G Packager built (private desktop files + public player side); Settings stored in the project; Load from Scratch in the G menu;
+  old developer tools deleted (team/CLEANUP-REPORT.md Pass 4); Costumes/Animation faster; giant dots; palette tick boxes; live
+  edits of running forever loops; Sound Expanded looping + Runtime Options framerate; pen stamp/clear checked working;
+  lag work (GPU read-backs removed, HQ cache LRU, Latin font subset, perf scan coalesced, lag catcher for slow AND stuttering
+  games); Spark Studio Simple (one part at a time) / Advanced (pan, echo, swing, limiter, Save as a sound); report texts that
+  named the removed AI Report window fixed. Details: team/claude/PROGRESS.md (7 Dec entry), team/claude/MISSION.md.
+- Owner's own speed check (bug-reports, 01:24): The worst day at 38.2 engine FPS (set 60), 40 freezes over 50 ms in 22 s,
+  longest 377 ms -> matches the periodic GPU read-backs removed in this build; the lag catcher now also saves a report for
+  that "stutter" kind.
+
+DECISIONS AND CONSTRAINTS TO PRESERVE:
+- G Packager layout = owner's option B; loader = electric tower + tornado; only G-Warp's own settings; HQ only 2K; close when
+  stopped ON; infinite clones OFF for Scratch-only projects; username Sparky + digits; no green flag/stop/pause/full screen
+  buttons in games; < 1 GB one .exe, >= 1 GB zip (.exe + .data).
+- Private files never in git/website: packager.html, gw-packager-main.js, gw-packager-preload.js, gw-exe-main.js,
+  gw-pack-stub.exe (+ its Go source in G-Warp Desktop\private-src), G-Packager.ico, main.js, preload.js. private_guard.js now
+  also checks these names and the "gwpk:" / "GWPACK1" markers.
+- Website stays v15.70.25 until the owner says.
+
+FILES CHANGED (public, in git): team/claude/work/app.html, gw-tower.js (new), gw-fast.js, gw-perf.js, lib/scratch-fonts.js,
+  desktop/gw-tiles.js; team/CLEANUP-REPORT.md; team/claude/MISSION.md, PROGRESS.md, AI-CHAT-LOG.txt; team/AI-TEAM.txt;
+  team/claude/tools/gwt/private_guard.js. Private (PC only): listed above.
+
+COMMANDS / TESTS / RESULTS: 
+- node bigcheck/syntax.js app.html -> scripts 242 bad 0; tools/gwt A.sh -> FAIL 0/53, 0/28, errors 0 (37 OK lines, same as before);
+  B.sh -> 19/19 OK; t_ghost 12/12, t_dup 11/11, t_bump 6/6, t_switch 9/9, t_bcomment 12/12, t_cwrap 4/4, t_grabone 11/11,
+  t_scratchparity 8/8, t_snap 7/7; bigcheck/ext_check.js -> 20/20 extensions, every block called, 0 errors; penstamp.js -> 2552
+  inked pixels after 2 stamps, health "Pen (works)"; stopkinds.js -> isRunning stays true, 0 stop-all events; spark_bounce.js ->
+  "Spark mix" 5.16 s added, pan/swing saved; lagcatch2.js (desktop) -> stutter report naming the busy function.
+- G Packager (Linux Electron 33 + Linux build of the starter): pack_e2e.js packtest -> made in 13 s (110 MB), game window 2.9 s,
+  username Sparky57827, fps/clones/HQ/warp as chosen, stop all closed it, second start 0.44 s; The worst day -> 200 MB exe, ready
+  (76 s here, software GL), 16-27 FPS here; pack_gb3.js (--packager alone) -> tile map shows (maps 1, tile sprites 1); Test play
+  -> gwApp absent, own storage. zip mode (.exe + .data) and old-version tidy tested with the Linux starter.
+- NOT tested: the Windows starter's window / mutex / %LOCALAPPDATA% (Wine crashes here); a real Windows run of a made game.
+- PC: 20/20 files byte-identical after install; backups 8/8 byte-identical.
+
+EVIDENCE CLASS:
+- BROWSER-VERIFIED (headless Chrome + Linux Electron 33, the same Electron the PC uses) for everything above, except the Windows-
+  only parts of G Packager's starter (its progress window, mutex, %LOCALAPPDATA%): NOT-TESTED here (Wine does not run in this
+  box); the same Go code was tested as a Linux build end to end.
+
+BLOCKERS / UNCERTAINTIES / ASSUMPTIONS:
+- Windows SmartScreen / Defender may warn about a new unsigned game .exe (starter that unpacks files); owner to report.
+- "Animation sometimes does not trigger": not reproduced (electricity, animation blocks, Animation tab Play all fire every
+  time); asked the owner which one.
+- The 4 FPS moment in the owner's video was not reproduced here; the lag catcher will save a report on his PC.
+
+NEXT STEP / HANDOFF:
+- Owner tries G Packager on The worst day and plays the .exe; if it stutters, the bug-reports folder will have a
+  G-Warp-Lag-Report-*.md for Claude. Later list in MISSION.md.
+
+CHAT HISTORY COMPLETENESS: PARTIAL (long session; owner's words above are from the chat)
+
+GITHUB CLOSEOUT VERIFICATION (required before DONE):
+- Personal log commit SHA: (this commit)
+- Read-back URL/path: origin/ai-team team/claude/AI-CHAT-LOG.txt
+- Verified new entry is present at bottom: see the next line after push
+- Task status: DONE (owner checks pending: which animation; Windows run of a made game)
+--- END ENTRY ---

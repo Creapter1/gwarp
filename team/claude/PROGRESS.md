@@ -513,3 +513,35 @@ costume -> tile, tile animations, zombie spawning, object layers.
 - PC installed and byte-checked: app.html (mtime now 1796610009106), main.js, preload.js, the 2 new private
   desktop files, CLAUDE-CHANGES-v15.69.0zj.md, packs-dev files. Backups: backup\before-v15690zj-*.
   Website stays v15.70.25 until the owner says.
+
+## 7 Dec 2026 (Claude) – BIG-MISSION-2026-12-07: G Packager, stored settings, removals, speed, Spark Studio (PC v15.69.0zk)
+Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the done list and the log.
+- G Packager (owner chose mockup B): its own window (top-bar "G Packager" button, G menu item, or G-Warp.exe --packager /
+  the "Desktop shortcut" button), 5 steps (Project, Game, Stage, Look, Make the app), loading preview + Make .exe + Test play
+  on the right. Only G-Warp's own settings; defaults per owner: HQ (2K) on, close when stopped on, infinite clones off for
+  Scratch-only projects (on when G-Warp/TurboWarp blocks are used), username Sparky#####, starts from the project's stored
+  settings, else G-Warp's current ones. Icon: file or sprite (size notes; ICO 256-16 made in the page). Loading screen:
+  electric tower (new public gw-tower.js: fills with the %, electric tornado while unknown) / picture or GIF / sprite / text.
+  Private desktop files (never in git): packager.html, gw-packager-main.js, gw-packager-preload.js, gw-exe-main.js
+  (buildGame: allow-listed runtime + player + project, packed after a branded starter), gw-pack-stub.exe (Go starter: first
+  start unpacks once into %LOCALAPPDATA%\G-Warp Games\<slug>-<hash>, progress window, mutex, old versions tidied; source in
+  G-Warp Desktop\private-src\gw-pack-stub), G-Packager.ico. < 1 GB = one .exe, >= 1 GB = zip (.exe + .data, zip64-ready).
+  The window opens at once and the project follows (big projects took 38 s to save here).
+- Player (public app.html): early loading screen (GW_PLAYER_LOAD in gw-player-early), options applied after opening (fps,
+  smooth, clones, fencing, misc limits, HQ, turbo, warp timer, username, cloud preset), close on "stop all" (PROJECT_STOP_ALL
+  or isRunning false); G-Warp's clone counter / mouse / FPS tags hidden in games; username reporter = GW_USERNAME.
+- Stored settings (TurboWarp _twconfig_ comment) in Settings + Advanced; Load from Scratch in the G menu; removals (see
+  team/CLEANUP-REPORT.md Pass 4); Costumes/Animation tabs faster; giant dots; palette tick boxes; live edits of running forever
+  loops (gw-fast.js); Sound Expanded looping + Runtime Options framerate; lag fixes (GPU read-backs, HQ cache LRU, Latin font
+  subset, perf scan coalesced) + lag catcher (private cpuProfile in main.js/preload.js -> G-Warp-Lag-Report-*.md).
+- Spark Studio: Simple = one part at a time (part chips with a dot when filled); Advanced = Pan + Echo per track, Swing,
+  master limiter, "Save as a sound" (records one pass of the mix into the sprite's sounds).
+- Checks on the final build: page scripts 242/242 parse; suites A (FAIL 0/53, 0/28, errors 0) + B 19/19 OK; t_ghost 12,
+  t_dup 11, t_bump 6, t_switch 9, t_bcomment 12, t_cwrap 4, t_grabone 11, t_scratchparity 8, t_snap 7; extensions 20/20; G Packager
+  e2e in Linux Electron 33 (same Electron as the PC): packtest (make 13 s, 110 MB, first start 2.9 s, second 0.44 s, username,
+  stop all closes), The worst day (200 MB, runs), tiles_test.gb3 (map shows), Test play, --packager. Not testable here: the
+  Windows starter's own window (Wine fails in this box).
+- PC installed and byte-checked (20/20): app.html (Beta v15.69.0zk, mtime 1796633270127), main.js, preload.js, gw-exe-main.js,
+  gw-fast.js, gw-perf.js, gw-tiles.js, lib\scratch-fonts.js, new gw-tower.js, gw-packager-main.js, gw-packager-preload.js,
+  packager.html, gw-pack-stub.exe, G-Packager.ico; G-Warp Desktop\CLAUDE-CHANGES-v15.69.0zk.md; private-src\gw-pack-stub\.
+  Backups: G-Warp Desktop\backup\before-v15690zk-20261207\ (8 files, byte-checked). Website stays v15.70.25.

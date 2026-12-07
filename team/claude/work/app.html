@@ -13248,7 +13248,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       h('b', { text: ok ? `Imported “${r.file}”` : `Imported “${r.file}” with notes` }),
       h('p', { text: `${r.sprites} sprite${r.sprites === 1 ? '' : 's'}, ${r.scripts} script${r.scripts === 1 ? '' : 's'}, ${r.blocks} blocks.` }),
       r.unsupported.length ? h('p', { class: 'warn', text: 'Not supported yet (kept, marked ⚠): ' + r.unsupported.join(', ') }) : null,
-      r.extBlocks?.length ? h('p', { text: `Uses ${new Set(r.extBlocks.map(o => o.split('_')[0])).size} extension(s): ${[...new Set(r.extBlocks.map(o => o.split('_')[0]))].join(', ')}. G-Warp loads them when it can (see the AI Report → Project health).` }) : null,
+      r.extBlocks?.length ? h('p', { text: `Uses ${new Set(r.extBlocks.map(o => o.split('_')[0])).size} extension(s): ${[...new Set(r.extBlocks.map(o => o.split('_')[0]))].join(', ')}. G-Warp loads them when it can.` }) : null,
       r.notes.length ? h('ul', {}, r.notes.slice(0, 6).map(n => h('li', { text: n }))) : null,
       h('button', { type: 'button', class: 'gw7-btn', text: 'OK', onclick: () => box.remove() }));
     document.body.appendChild(box);
@@ -13574,7 +13574,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     ['sound', 'Sound or music problem', 'Click the stage once: browsers only play sound after you click. Check the sprite’s volume and the volume block.'],
     ['costume', 'Costume or drawing problem', 'Costumes save by themselves. Inside the costume editor, Ctrl+Z undoes your last stroke.'],
     ['file', 'Saving or opening a file', 'Use Save to keep a G-Warp project, and More → Import SB3 for Scratch files. Save often.'],
-    ['other', 'Something else', 'Describe the steps below, then add it to the AI Report so a person or an AI can help.']
+    ['other', 'Something else', 'Describe the steps below, then save the report so a person or an AI can help.']
   ];
   const AREAS = ['Code', 'Costumes', 'Sounds', 'Song maker', 'Stage', 'Opening a Scratch file', 'Other'];
   const reports = () => { try { return JSON.parse(store.get('gwarp-bug-reports') || '[]'); } catch { return []; } };
@@ -13603,7 +13603,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       h('label', { class: 'gw8-q-l' }, 'Where?', area),
       h('label', { class: 'gw8-q-l' }, 'How can we make it happen again?', steps),
       h('div', { class: 'gw8-q-l' }, 'How often?', often),
-      h('div', { class: 'gw8-q-btns' }, h('button', { type: 'button', class: 'gw7-btn', text: 'Cancel', onclick: () => card.remove() }), h('button', { type: 'button', class: 'gw7-btn ai', text: 'Add to AI Report', onclick: send })));
+      h('div', { class: 'gw8-q-btns' }, h('button', { type: 'button', class: 'gw7-btn', text: 'Cancel', onclick: () => card.remove() }), h('button', { type: 'button', class: 'gw7-btn ai', text: 'Save the report', onclick: send })));
     return card;
   }
 
@@ -21824,7 +21824,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     const box = (k, label, on = true) => { const i = h('input', { type: 'checkbox', 'data-kit': k }); i.checked = on; return h('label', { class: 'gw12-kit-opt' }, i, ' ', label); };
     const body = h('div', { class: 'gw12-kit' },
       h('p', { class: 'gw8-dlg-text', text: 'This saves a .zip on your computer with what a helper needs to make the problem happen again. Nothing is sent anywhere. You choose what goes in:' }),
-      box('report', 'The AI Report (what went wrong, errors, health report)'),
+      box('report', 'The report (what went wrong, errors, health report)'),
       box('stage', 'A picture of the stage right now'),
       box('scripts', 'The scripts of the selected sprite, as text'),
       box('steps', 'The last clicks and keys (what you type is never recorded)'),
@@ -30616,7 +30616,10 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
      gwApp.cpuProfile) and saves bug-reports\G-Warp-Lag-Report-<time>.md: which functions used the time, plus what was on screen.
      At most once every 2 minutes, 5 per session. It only measures. Off: window.GW_LAG_CATCH = false */
   if (typeof window.gwApp?.cpuProfile === 'function') {
-    let slow = 0, lastTick = 0, lastLag = -1e9, lags = 0, profiling = false;
+    let slow = 0, lastTick = 0, lastLag = -1e9, lags = 0, profiling = false, longs = [];
+    // also the "stutter" kind (owner's speed check, 7 Dec: 38 frames a second but 40 freezes over 50 ms in 22 s, the longest 377 ms):
+    // 6 or more freezes of 80 ms or more within 10 seconds
+    try { new PerformanceObserver(l => { const now = performance.now(); for (const e of l.getEntries()) if (e.duration >= 80) longs.push(now); }).observe({ entryTypes: ['longtask'] }); } catch {}
     const state = () => { const E = window.Engine || {}, by = id => document.getElementById(id), act = q => document.querySelector(q)?.textContent?.trim() || '?';
       const sprites = E.sprites || [], clones = sprites.filter(x => x && x.isClone).length, lz = window.GW_LAZY_COSTUMES;
       return [`- On screen: ${act('.gw-main-tab.active, .gw-main-tab[aria-selected="true"]')} tab${by('gwCosTabs') && by('gwMainTabCostumes')?.getAttribute('aria-selected') === 'true' ? ' (' + (window.GW_COSTABS?.tab || '?') + ')' : ''}; window ${innerWidth}×${innerHeight}, pixel ratio ${devicePixelRatio}`,
@@ -30625,14 +30628,14 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
         `- Costumes still loading: ${lz && !lz.ready ? lz.done + ' of ' + lz.total : 'no'}; monitors on the stage: ${document.querySelectorAll('.gwc-rmon,[data-var-monitor],[data-list-monitor]').length}`,
         `- Page elements: ${document.getElementsByTagName('*').length}, blocks in the code area: ${document.querySelectorAll('#workspaceCanvas .scratch-block').length}`,
         `- JavaScript memory: ${performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : '?'}`].join('\n'); };
-    const lag = async (fps) => {
+    const lag = async (fps, why) => {
       profiling = true; lastLag = performance.now(); lags++;
       const E = window.Engine, k0 = E.__tickN || 0, t0 = performance.now(), before = state();
       let pr = null; try { pr = await window.gwApp.cpuProfile(4000); } catch (e) { pr = { ok: false, error: String(e && e.message || e) }; }
       const secs = (performance.now() - t0) / 1000, fpsIn = ((E.__tickN || 0) - k0) / Math.max(0.5, secs);
       const L = x => x.map(r => `  - ${r.ms} ms  ${r.fn}`).join('\n');
       const txt = [`# G-Warp lag report (${window.GW_BUILD?.label || ''})`, `Project: ${document.getElementById('projectTitle')?.value || 'Untitled'} · ${new Date().toLocaleString()}`, '',
-        `The engine made ${fps.toFixed(1)} frames a second for 3 seconds (project set to ${E.fps || '?'}), so G-Warp measured where the time goes. During the 4-second profile: ${fpsIn.toFixed(1)} frames a second.`, '',
+        why || `The engine made ${fps.toFixed(1)} frames a second for 3 seconds (project set to ${E.fps || '?'}), so G-Warp measured where the time goes.`, `During the 4-second profile: ${fpsIn.toFixed(1)} frames a second.`, '',
         '## What was on screen', before, '',
         pr && pr.ok ? ['## Where the time went (4 s CPU profile)', `- Idle ${pr.idle} ms, browser work (layout, painting, drawing) ${pr.program} ms, memory clean-up ${pr.gc} ms`, '',
           '### Functions by their own time', L(pr.self), '', '### Functions with everything they called', L(pr.incl)].join('\n') : `## CPU profile\n- could not be taken: ${pr && pr.error || '?'}`, ''].join('\n');
@@ -30641,8 +30644,8 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     };
     const tick = () => { const E = window.Engine; if (!E) return; const n = E.__tickN || 0, d = n - lastTick; lastTick = n;
       if (window.GW_LAG_CATCH === false || profiling || !E.isRunning || E.isPaused || document.visibilityState !== 'visible' || !((E.fps || 30) >= 20)) { slow = 0; return; }
-      slow = d < 15 ? slow + 1 : 0;
-      if (slow >= 3 && lags < 5 && performance.now() - lastLag > 120000) lag(d); };
+      slow = d < 15 ? slow + 1 : 0; const now = performance.now(); longs = longs.filter(t => now - t < 10000);
+      if (lags < 5 && now - lastLag > 120000) { if (slow >= 3) lag(d); else if (longs.length >= 6) { const k = longs.length; longs = []; lag(d, `The game froze ${k} times for 80 ms or more within 10 seconds (it stutters), so G-Warp measured where the time goes.`); } } };
     tick.gwRunCritical = true; setInterval(tick, 1000); // not slowed down by gw-run-throttle.js while a project runs
   }
 })();</script>
