@@ -1,3 +1,3 @@
-status: free
-since: 2026-12-06 21:15 US Eastern
-by: lane A (Claude) finished: exe export, G-Warp full exe, SVG code packs (PC v15.69.0zj)
+status: TAKEN
+since: 2026-12-07 01:00 US Eastern
+by: lane A (Claude) - big mission: G Packager, settings into project, Scratch URL loader, removals, bugs, live code updates, Spark Studio, big check
