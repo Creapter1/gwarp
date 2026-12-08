@@ -321,6 +321,17 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
 .bugfoot{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .bugfoot p{margin:0;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.bugtrack{animation:none!important;flex-wrap:wrap;width:auto;padding-right:clamp(16px,4.5vw,96px)}.bugtrack [aria-hidden=true]{display:none}}
+/* 6. random Scratch projects (owner, 8 Dec 2026): picked by random project number, sliding from right to left */
+.projbar{position:relative;margin:22px calc(-1 * clamp(16px,4.5vw,96px)) 0;padding:12px 0;min-height:232px;border-block:1px solid var(--line);background:rgba(76,151,255,.05);overflow:hidden}
+.projtrack{display:flex;gap:14px;width:max-content;padding-left:clamp(16px,4.5vw,96px);will-change:transform}
+.proj{flex:none;width:200px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:12px;border:1px solid var(--line);background:#15151f}
+.proj:hover,.proj:focus-within{border-color:var(--blue)}
+.proj .open{display:flex;flex-direction:column;gap:6px;color:var(--text);text-decoration:none}
+.proj img{width:100%;height:auto;aspect-ratio:4/3;border-radius:8px;background:#0b0b12;object-fit:cover}
+.proj b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj .by{font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj .by:hover,.proj .by:focus-visible{color:var(--blue)}
+.projbar .bugmsg{position:absolute;left:0;top:50%;transform:translateY(-50%)}
 </style>
 </head>
 <body>
@@ -354,6 +365,15 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
     <div class="shot"><span class="spark" aria-hidden="true"></span><img src="site/editor.jpg" width="1200" height="750" alt="The G-Warp editor: blocks on the left, a script in the middle, G-Spark on the stage on the right"></div>
   </header>
 </div>
+
+<section id="projects">
+  <div class="wrap">
+    <h2>Random Scratch projects</h2>
+    <p class="sub">Picked at random by their Scratch project number. Click one to open it in G-Warp. Every project belongs to the Scratch user who made it.</p>
+    <div class="projbar" id="projBar" role="region" aria-label="Random Scratch projects, moving from right to left. Point at them to stop them."><div class="projtrack" id="projTrack"></div><p class="bugmsg" id="projMsg">Looking for projects on Scratch.</p></div>
+    <p class="small">Titles come from Scratch through TurboWarp's trampoline, and pictures straight from Scratch.</p>
+  </div>
+</section>
 
 <section id="crew">
   <div class="wrap">
@@ -607,6 +627,38 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
         try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), d })); } catch (e) {} show(d); })
       .catch(() => show(null));
   }
+
+  // 6. Random Scratch projects (owner, 8 Dec 2026): random 10-digit Scratch project numbers; only shared projects can show (Scratch
+  //    answers "not found" for the rest, so another number is tried). Cards slide from right to left; a card that has left on the
+  //    left side is gone and a new random project comes in on the right. Each card names the Scratch user who made it (a link to
+  //    their Scratch page) and opens the project in G-Warp. Pointing at the strip stops it; it waits while it is off screen.
+  const pbar = $('#projBar'), ptrack = $('#projTrack'), pmsg = $('#projMsg');
+  if (pbar) { const LO = 1000000000, HI = 1200000000, GAP = 14, SPEED = 34, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ask = async id => { for (const b of ['https://trampoline.turbowarp.org/api/projects/', 'https://trampoline.turbowarp.xyz/api/projects/']) {
+        try { const r = await fetch(b + id); if (r.status === 404) return null; if (r.ok) return await r.json(); } catch (e) {} } throw new Error('offline'); };
+    const find = async () => { for (let i = 0; i < 40; i++) { const id = LO + Math.floor(Math.random() * (HI - LO)), m = await ask(id);
+        if (m && m.author && m.author.username) return { id, t: String(m.title || 'Untitled'), u: String(m.author.username) }; } return null; };
+    const el = (tag, o) => Object.assign(document.createElement(tag), o);
+    const card = p => { const d = el('div', { className: 'proj' }), a = el('a', { className: 'open', href: 'app.html#scratch=' + p.id, target: '_blank', rel: 'noopener', title: `Open “${p.t}” in G-Warp` });
+      a.append(el('img', { src: `https://cdn2.scratch.mit.edu/get_image/project/${p.id}_480x360.png`, alt: '', width: 184, height: 138, decoding: 'async' }), el('b', { textContent: p.t }));
+      d.append(a, el('a', { className: 'by', href: 'https://scratch.mit.edu/users/' + encodeURIComponent(p.u), target: '_blank', rel: 'noopener', textContent: 'by ' + p.u, title: `${p.u} made this project on Scratch` })); return d; };
+    let x = 0, last = 0, hold = false, seen = true, busy = false, wait = 0, fails = 0;
+    const more = async () => { busy = true;
+      try { const p = await find(); if (p) { fails = 0; pmsg.remove(); ptrack.append(card(p)); } else wait = performance.now() + 5000; }
+      catch (e) { if (++fails >= 3 && !ptrack.children.length) { pmsg.textContent = 'Scratch didn’t answer just now. Trying again soon.'; pbar.append(pmsg); }
+        wait = performance.now() + 10000; }   // it keeps trying every 10 s, so a short outage never stops the strip for good
+      busy = false; };
+    const tick = t => { const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; const box = pbar.getBoundingClientRect();
+      if (!still && !hold && seen && ptrack.children.length) { x -= SPEED * dt; const f = ptrack.firstElementChild;
+        if (f.getBoundingClientRect().right < box.left) { x += f.offsetWidth + GAP; f.remove(); }   // it has gone past the left side
+        ptrack.style.transform = `translateX(${x}px)`; }
+      const end = ptrack.lastElementChild ? ptrack.lastElementChild.getBoundingClientRect().right : box.left;
+      if (seen && !busy && t > wait && end < box.right + 220) more();   // room on the right: one more random project
+      requestAnimationFrame(tick); };
+    pbar.addEventListener('mouseenter', () => { hold = true; }); pbar.addEventListener('mouseleave', () => { hold = false; });
+    pbar.addEventListener('focusin', () => { hold = true; }); pbar.addEventListener('focusout', () => { hold = false; });
+    if ('IntersectionObserver' in window) new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(pbar);
+    requestAnimationFrame(tick); }
 })();
 </script>
 <script src="gw-stats.js" defer></script>

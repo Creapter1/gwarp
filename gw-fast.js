@@ -79,6 +79,23 @@
     if (!W) { const G = window.GW; if (G.__redraw || window.GW_FAST_SOLO === false || !G.__frameAt || !alone(th)) return true; if ((++rt.solo & 63) === 0 && performance.now() - G.__frameAt > (G.__work || 12)) return true; return false; }
     if ((++rt.solo & 63) === 0 && performance.now() - rt.start > R.WARP_MS) { R.heavy(th, rt.start); return true; } return false;
   };
+  /* 7 Dec 2026 (Claude, owner: "forever turn 15 degrees, add another turn block - it should spin faster right away, like TurboWarp"):
+     LIVE EDITS. Made code is written once, so a running loop kept the inside it had when it started. Now a forever loop looks, after
+     every change of the code area (one number compared per pass otherwise), whether the blocks inside it changed; if so it goes on
+     with its NEW inside, made again, pass after pass. A forever never ends, so nothing after it is lost. Deleting the loop stops it,
+     like Scratch. (Typed numbers already worked live.) Off: window.GW_LIVE_EDIT = false */
+  rt.shape = c => c ? Array.from(c.querySelectorAll('.scratch-block')) : [];
+  rt.moved = (c, was) => { const now = rt.shape(c); if (now.length !== was.length) return true; for (let i = 0; i < now.length; i++) if (now[i] !== was[i]) return true; return false; };
+  rt.live = function* (th, b) {
+    stats.live = (stats.live || 0) + 1;
+    for (;;) {
+      if (!b.isConnected) { th.finished = true; return; }
+      const c = R.thenBody(b), kids = c ? R.kids(c) : [], fn = kids.length ? fnFor(kids, c) : null;
+      if (fn) { yield* fn(th, rt); if (th.finished) return; }
+      if (th.finished) return;
+      if (rt.pass(th, rt.w(th))) yield;
+    }
+  };
   // hot loops (29 Nov): true = this frame's warp time is used up (the normal loop then takes over and pauses like before)
   rt.hot = () => performance.now() - rt.start > R.WARP_MS;
   // not warp: may a loop go on inside this frame without a pause? (the same rules as rt.pass: no redraw asked, no other script running)
@@ -583,7 +600,9 @@
       const t = b.dataset.type || '', v = 'v' + (uid++);
       switch (t) {
         case 'define_custom': return TICK;
-        case 'forever': return `${TICK}for(;;){${body(R.thenBody(b))}\n${PASS}}`;
+        case 'forever': { const c = R.thenBody(b);   // 7 Dec: LIVE EDITS (see rt.live) - the inside changed while it runs: go on with the new inside
+          const live = window.GW_LIVE_EDIT === false ? '' : `if(G.__wsEpoch!==${v}e){${v}e=G.__wsEpoch;if(rt.moved(${ref(c)},${ref(rt.shape(c))})){FL();yield*rt.live(th,${ref(b)});${RET}}}`;
+          return `let ${v}e=${K.ep};${TICK}for(;;){${live}${body(c)}\n${PASS}}`; }
         case 'repeat': { const k = repK(b), get = `for(;;){${v}=(FL(),rt.count(th,${ref(b)}));if(${v}!==null)break;${Y}}`;
           const hd = (k === null ? `let ${v};${get}` : `let ${v}=okT?${k}:null;if(${v}===null)${get}`) + TICK, hr = hotLoop(b, 'r', v);
           const LAST = `if(window.GW_REPEAT_LAST_YIELD!==false){${PASS}}`;
@@ -681,7 +700,6 @@
   /* ---------- start and run ---------- */
   function start(th) {
     if (!on()) return false; R = R || GW.__runner; if (!R) return false;
-    if (window.GW8 && window.GW8.__bpAny) return false;                 // a breakpoint in the code: the old way (it can stop on a block)
     const bl = Array.from(th.blocks || []); if (!bl.length) return false;
     const c = bl[0].parentElement; if (!c || !bl.every(b => b.parentElement === c)) { stats.fellBack++; return false; }
     if (premakeDue) { premakeDue = false; try { premake(); } catch (e) {} }
