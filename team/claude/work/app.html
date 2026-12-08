@@ -5015,7 +5015,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.25',label:'Beta v15.70.25',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.26',label:'Beta v15.70.26',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -24758,7 +24758,10 @@ body.gw44-scratch-look #gwNoteLines .gwbc-line{border-top-color:#eab308}
     window[MARKER] = true;
     clearHash(); // Refreshing or cancelling cannot accidentally repeat the prompt.
     const message = 'Load this shared Scratch 3 project from the web into G-Warp? Only the project number is read from this link. Project downloads are handled by G-Warp’s existing web loader.';
-    Promise.resolve(confirm('Open Scratch project #' + projectId + '?', message, 'Load project', 'Cancel'))
+    // 8 Dec 2026 (owner: "click on it and go inside of it"): a project card clicked on G-Warp's own home page opens straight away
+    // (the person chose it right there); a link from anywhere else still asks first.
+    let fromHome = false; try { const r = new URL(document.referrer); fromHome = r.origin === location.origin && r.origin !== 'null' && /\/(index\.html)?$/.test(r.pathname); } catch (_) {}
+    Promise.resolve(fromHome || confirm('Open Scratch project #' + projectId + '?', message, 'Load project', 'Cancel'))
       .then(yes => {
         if (!yes) return;
         return web.load(projectId);

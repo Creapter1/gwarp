@@ -624,3 +624,19 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
 - Full test list passed (A, B). PC was offline 03:30-06:29; installed 8 Dec 12:54 (byte-checked), backup\\before-v15690zo-20261208\\app.html.
 - (was: PC install: the PC was not connected at 03:30 - build waiting in /mnt/user-data/outputs/pc/zo/
   (app.html + CLAUDE-CHANGES-v15.69.0zo.md); install with a backup to backup\\before-v15690zo-20261208\\ when it is back.
+
+## 8 Dec 2026 – website v15.70.26 (Claude, lane A): owner's 12:59 message (random Scratch projects strip on the website)
+- index.html: new "Random Scratch projects" strip right above Meet the Crew. Cards slide right to left; a card that has gone
+  past the left edge is removed and a new random project is fetched (random project number 1000000000-1200000000, title and
+  author from trampoline.turbowarp.org (.xyz as fallback), picture from cdn2.scratch.mit.edu; unshared numbers are skipped).
+  Each card says "by <user>" linking to their Scratch page. Click = app.html#scratch=<id> in a new tab. Pauses on hover/focus
+  and when off screen; reduced motion = still cards.
+- app.html: a #scratch= link that comes from G-Warp's own home page opens straight away (no "Open project?" box); links from
+  anywhere else still ask. Website build = rel app.html (all PC fixes since v15.70.25: volume slider, clone volume, sprite pane,
+  Bug Hunter idle fix, Song maker melodies + Surprise, .gb3 owner fix) + version 15.70.26. Desktop-only files not included.
+- Tests: sitetest/t_site_proj.js (strip fills, cards move left, passed cards replaced, credit links, 404 numbers skipped),
+  t_site_open.js (click opens the project in G-Warp). Full list on the website build: A (t_par 0/53, t_par2 0/28, errors 0),
+  B all OK, C same as before. private_guard clean. Backup branch backup-main-v15.70.25 pushed before the release.
+- Fix found while checking around it: after 3 failed tries the strip used to stop for good (empty bar after a short Scratch
+  outage). Now it keeps trying every 10 s and shows the cards again (t_site_proj.js outage check: new build PASS, old FAIL).
+- Released: main 0c7689f (from 3a9613a). raw main says 15.70.26 and has the strip.
