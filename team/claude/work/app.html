@@ -4414,6 +4414,7 @@ IMPORTANT:
                     (data.stacks || []).forEach((s, gwI) => {
                         const stack = document.createElement('div');
                         stack.className='block-stack'; stack.style.left=s.left||'50px'; stack.style.top=s.top||'50px';
+                        if (s.owner != null && s.owner !== '') stack.dataset.owner = String(s.owner); // 8 Dec (owner: a saved .gb3 opened with every sprite's scripts piled on the first sprite): each script knows its sprite before it is on the page (the owner was set later, after the "show only this sprite's scripts" check had run)
                         if (gwBk && GW_BOOK.unpack(gwBk, gwI, stack)) gwFrom.book++; else { gwFrom.page++;
                         stack.innerHTML=window.GW_SAFE?GW_SAFE.html(s.html):''; }
                         wc.appendChild(stack);
@@ -17494,7 +17495,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   /* Claude 5 Dec (owner): a project whose sprites show Tiled maps (tile sprites, G-Warp Desktop) is saved as .gb3 - G-Warp's own
      format (the same zip inside). Scratch, TurboWarp and PenguinMod can't open it. Projects without tile sprites stay .sb3. */
-  const isGb3 = () => { const M = Engine.tileMaps; return !!M && Engine.sprites.some(s => !s.isClone && s.gwTileSprite?.map && M[s.gwTileSprite.map]); };
+  const isGb3 = () => { if (FILE.kind === 'gb3') return true; /* 8 Dec: a project opened from a .gb3 is saved as a .gb3 again (it became a new .sb3 next to it) */ const M = Engine.tileMaps; return !!M && Engine.sprites.some(s => !s.isClone && s.gwTileSprite?.map && M[s.gwTileSprite.map]); };
   const projExt = () => isGb3() ? '.gb3' : '.sb3';
   window.GW_PROJECT_EXT = projExt;
   let gb3Told = false;
@@ -17876,7 +17877,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   /* ================= boot ================= */
   function boot(n = 0) { if (!buildMenu() && n < 60) return setTimeout(() => boot(n + 1), 300); Restore.markClean(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 400), { once: true }); else setTimeout(boot, 400);
-  window.GW_FILES = { FILE, openFromComputer, openFile, save, saveForQuit, buildSb3, openRestore, restoreTo, Restore, Web, loadFromWeb };
+  window.GW_FILES = { FILE, projExt, openFromComputer, openFile, save, saveForQuit, buildSb3, openRestore, restoreTo, Restore, Web, loadFromWeb };
 })();
 
 </script>
@@ -28880,7 +28881,7 @@ body:not(.gwsp-adv) #gwSparkHost > [data-gwsh-part].gwsh-on{animation:gwshIn .18
 <script id="gw-claude-save-btn">/* Claude (2 Nov, owner): "Save <project name>.sb3" button next to Clean Up (Ctrl+S does the same). */
 (()=>{const by=id=>document.getElementById(id),name=()=>((by('projectTitle')||{}).value||'Untitled').trim()||'Untitled';
  function boot(){const c=by('gwCleanBlocksV15');if(!c)return;let b=by('gwcSaveSb3');if(!b){b=document.createElement('button');b.type='button';b.id='gwcSaveSb3';b.className=c.className;b.onclick=()=>{try{window.GW_FILES?.save?.(false);}catch(e){}};c.before(b);}
-  const t=name()+'.sb3';if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML='<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save '+t.replace(/[&<>]/g,'');b.title='Save the project as “'+t+'” (Ctrl+S)';}}
+  const t=name()+(window.GW_FILES?.projExt?.()||'.sb3');/* 8 Dec: the real ending (.gb3 for a G-Warp project) */if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML='<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save '+t.replace(/[&<>]/g,'');b.title='Save the project as “'+t+'” (Ctrl+S)';}}
  setInterval(boot,1000);})();</script>
 <style id="gw-claude-rmon-css">.gwc-rmon{position:absolute;left:2px;z-index:5;display:flex;align-items:center;gap:6px;padding:3px 6px 3px 8px;border-radius:6px;background:rgba(255,255,255,.92);color:#111;font:700 11px system-ui;box-shadow:0 1px 3px #0005;pointer-events:none;max-width:240px;white-space:nowrap}
 .gwc-rmon b{min-width:24px;padding:1px 6px;border-radius:5px;background:#4C97FF;color:#fff;text-align:center;font-weight:700;overflow:hidden;text-overflow:ellipsis}

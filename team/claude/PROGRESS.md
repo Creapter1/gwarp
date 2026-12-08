@@ -595,3 +595,15 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
   Tested in Linux Electron (xvfb): hand-over to a running app and a cold start both opened the project.
 - Music (not in git): The Worst Day Theme V2 -> start (bars 1-16) + seamless loop (A' + B, the song's own B -> A' step as the
   loop point), -16 LUFS; in the owner's "The worst day" folder.
+
+## 8 Dec 2026 – v15.69.0zn (Claude, lane A): owner's 01:52 message ("The worst day (reset build).gb3" opened with ~1,000 scripts piled up)
+- Root cause (old bug, since the G-Warp-JSON loader): v5Load rebuilt every script WITHOUT data-owner; the code area's
+  MutationObserver ran GW.showSpriteScripts first (no owner -> stamped as the active sprite, shown), then the next loader layer
+  (line ~4809) wrote the real owners as attribute changes, which nothing watches; the active sprite did not change (0 -> 0), so
+  the 150 ms tick never re-filtered: all sprites' scripts showed at once. Hit by File > Open and the new .gb3 double-click
+  (both use GW_OPEN_FILE / GW.loadProject); the .sb3 importer was not affected. The file itself was fine (203 scripts, 145 notes).
+- Fix: v5Load sets stack.dataset.owner from the saved owner before the stack goes on the page. Test t_gwopen.js (big.sb3 saved
+  by G-Warp and opened again: old build 600/600 shown, 580 wrong; now 20 shown, 0 wrong). Owner's game (private, local only):
+  'none' shows 0 of 348; player1 etc. show only their own; desktop double-click copy (Electron, xvfb) the same.
+- A project opened from a .gb3 saves as .gb3 (isGb3: FILE.kind gb3); the Save button shows the real ending (GW_FILES.projExt).
+- PC v15.69.0zn installed (app.html only), byte-checked; backup G-Warp Desktop\backup\before-v15690zn-20261208\app.html.
