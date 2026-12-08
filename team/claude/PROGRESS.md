@@ -643,3 +643,6 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
 - Live check (built-in browser, real Scratch): real projects with makers and pictures, but ~1 in 7 random numbers is shared and
   each answer takes ~0.6 s, so the bar sat half empty for about a minute. Now 4 numbers are asked at a time and the row fills
   before it slides (t_site_proj.js slow-network check). Pushed to main as a second commit.
+- Live check 2: 4 parallel asks were no faster (the trampoline slows to ~3 s per answer when asked 4 at once), so it is back
+  to one at a time, and instead the row fills right after the page opens (only one row) so it is full when you scroll down;
+  it slides only while on screen. t_site_proj.js: prefill + slow-network checks pass.
