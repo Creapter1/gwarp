@@ -573,3 +573,25 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
   Results here: moving the code area with the game running: long tasks 19.5 s -> 0.7-0.8 s, worst frame 2.5 s -> 0.13 s, game
   9 -> 21 FPS; code area move trace 8.1 s -> 3.1 s (style recalc 2.4 s -> 0.07 s); full screen play 16.8 -> 20 FPS, with HQ
   13.9 -> 16.8 FPS (this box draws with a software GPU; the owner's RTX 3060 should gain more).
+
+## 8 Dec 2026 – v15.69.0zm (Claude, lane A): owner's 00:21 / 00:25 / 00:29 messages
+- Stage bar speaker button (left of HQ): hover = 0-100 slider for the whole game, click = sound off/on; uses the Addons
+  master volume (GW_VOLUME), now always routed (it only worked with the mute addon on); voices follow it too.
+- set / change volume in a clone: only that clone's playing sounds change at once (t_cln.js). Clones playing the same sound
+  overlap (it already worked per clone object; now tested). A sprite restarting its own sound still restarts (Scratch).
+- Bug Hunter idle trophy: root cause = the automatic restore point (every 3 min) turned every costume into text and hashed
+  it in one task (heavy.sb3, 95 MB of costumes: 936 ms long task; owner's 88 MB game: > 1 s = "Ice Age"). Now one picture
+  per task (GW_WARM_PICTURES, GW_YIELD) and hashes cached by text: no long task (t_rp.js). Trophies also need someone using
+  G-Warp: none after 60 s without input, and an editing freeze counts only within 5 s of input (t_hunt.js).
+- Sprite pane: info row, "Your sprites" + Layout + search and the Stage title stay; only #spritesGrid / #gwcLayout and the
+  backdrop list scroll (thin bars); the pane wrapper no longer scrolls unless the window is too short (t_pane.js).
+  Add-backdrop button follows the card on scroll / resize (ResizeObserver) and hides instead of floating over the stage.
+  GW_LOADER.hide: the fading loading screen keeps its fixed place (it dropped into the page for 0.24 s and squeezed the app).
+- Song maker melody library: 6 melodies from the owner's songs (licensed to him on SoundDraw), opening motif kept (18-27 %),
+  the rest new: worst-day-echo, hose-runner, no-chose-dash, banding-line, menu-sparkle, super-fun-jump (t_mel.js).
+- Desktop (private, not in git): .gb3 file link for this Windows user (HKCU\Software\Classes\.gb3 -> GWarp.Project, G-Warp.ico,
+  "G-Warp.exe" "%1"), written again when the exe moves; a double-clicked .gb3 opens in a new window of the running G-Warp
+  (single-instance lock only for file launches) or in the first window (gw-launch.js asks main once for the bytes).
+  Tested in Linux Electron (xvfb): hand-over to a running app and a cold start both opened the project.
+- Music (not in git): The Worst Day Theme V2 -> start (bars 1-16) + seamless loop (A' + B, the song's own B -> A' step as the
+  loop point), -16 LUFS; in the owner's "The worst day" folder.

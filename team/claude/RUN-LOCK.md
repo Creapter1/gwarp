@@ -1,3 +1,3 @@
-status: TAKEN
-since: 2026-12-08 00:30 US Eastern
-by: lane A (Claude) - owner 00:21/00:25 (8 Dec): stage volume button, clone-only volume, clones overlap the same sound, idle "real bug" trophy, sprite pane scroll redesign, Worst Day loop, 9 melodies (70% changed) into Sound Maker
+status: FREE
+since: 2026-12-08 01:35 US Eastern
+by: lane A (Claude) - done: stage volume button, clone-only live volume, clones overlap, idle Bug Hunter trophy (restore point freeze), sprite pane scroll redesign, 6 melodies from the owner's songs; PC v15.69.0zm installed
