@@ -636,23 +636,27 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
   if (pbar) { const LO = 1000000000, HI = 1200000000, GAP = 14, SPEED = 34, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ask = async id => { for (const b of ['https://trampoline.turbowarp.org/api/projects/', 'https://trampoline.turbowarp.xyz/api/projects/']) {
         try { const r = await fetch(b + id); if (r.status === 404) return null; if (r.ok) return await r.json(); } catch (e) {} } throw new Error('offline'); };
-    const find = async () => { for (let i = 0; i < 40; i++) { const id = LO + Math.floor(Math.random() * (HI - LO)), m = await ask(id);
-        if (m && m.author && m.author.username) return { id, t: String(m.title || 'Untitled'), u: String(m.author.username) }; } return null; };
+    const find = async () => { for (let i = 0; i < 10; i++) {   // 4 random numbers at a time (most numbers are not shared projects)
+        const ids = [0, 1, 2, 3].map(() => LO + Math.floor(Math.random() * (HI - LO))), rs = await Promise.allSettled(ids.map(ask));
+        if (rs.every(r => r.status === 'rejected')) throw new Error('offline');
+        const k = rs.findIndex(r => r.value && r.value.author && r.value.author.username), m = k < 0 ? null : rs[k].value;
+        if (m) return { id: ids[k], t: String(m.title || 'Untitled'), u: String(m.author.username) }; } return null; };
     const el = (tag, o) => Object.assign(document.createElement(tag), o);
     const card = p => { const d = el('div', { className: 'proj' }), a = el('a', { className: 'open', href: 'app.html#scratch=' + p.id, target: '_blank', rel: 'noopener', title: `Open “${p.t}” in G-Warp` });
       a.append(el('img', { src: `https://cdn2.scratch.mit.edu/get_image/project/${p.id}_480x360.png`, alt: '', width: 184, height: 138, decoding: 'async' }), el('b', { textContent: p.t }));
       d.append(a, el('a', { className: 'by', href: 'https://scratch.mit.edu/users/' + encodeURIComponent(p.u), target: '_blank', rel: 'noopener', textContent: 'by ' + p.u, title: `${p.u} made this project on Scratch` })); return d; };
-    let x = 0, last = 0, hold = false, seen = true, busy = false, wait = 0, fails = 0;
+    let x = 0, last = 0, hold = false, seen = true, busy = false, wait = 0, fails = 0, full = false;
     const more = async () => { busy = true;
       try { const p = await find(); if (p) { fails = 0; pmsg.remove(); ptrack.append(card(p)); } else wait = performance.now() + 5000; }
       catch (e) { if (++fails >= 3 && !ptrack.children.length) { pmsg.textContent = 'Scratch didn’t answer just now. Trying again soon.'; pbar.append(pmsg); }
         wait = performance.now() + 10000; }   // it keeps trying every 10 s, so a short outage never stops the strip for good
       busy = false; };
     const tick = t => { const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; const box = pbar.getBoundingClientRect();
-      if (!still && !hold && seen && ptrack.children.length) { x -= SPEED * dt; const f = ptrack.firstElementChild;
+      const end = ptrack.lastElementChild ? ptrack.lastElementChild.getBoundingClientRect().right : box.left;
+      full = ptrack.children.length ? full || end >= box.right : false;   // the row fills up first, then starts to slide
+      if (!still && !hold && seen && full) { x -= SPEED * dt; const f = ptrack.firstElementChild;
         if (f.getBoundingClientRect().right < box.left) { x += f.offsetWidth + GAP; f.remove(); }   // it has gone past the left side
         ptrack.style.transform = `translateX(${x}px)`; }
-      const end = ptrack.lastElementChild ? ptrack.lastElementChild.getBoundingClientRect().right : box.left;
       if (seen && !busy && t > wait && end < box.right + 220) more();   // room on the right: one more random project
       requestAnimationFrame(tick); };
     pbar.addEventListener('mouseenter', () => { hold = true; }); pbar.addEventListener('mouseleave', () => { hold = false; });
