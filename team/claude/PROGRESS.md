@@ -621,5 +621,6 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
   library, all 90 seen, all 6 new, no repeats in the first lap, none left the song unchanged; old build: 0 library), each one plays
   (t_melplay.js: its notes in all 12 parts, MIDI 47-76, renders with sound, peak < 1), keys and speeds (t_mel.js).
 - New rule written in section 4 and in Claude's memory.
-- Full test list passed (A, B). PC install: the PC was not connected at 03:30 - build waiting in /mnt/user-data/outputs/pc/zo/
+- Full test list passed (A, B). PC was offline 03:30-06:29; installed 8 Dec 12:54 (byte-checked), backup\\before-v15690zo-20261208\\app.html.
+- (was: PC install: the PC was not connected at 03:30 - build waiting in /mnt/user-data/outputs/pc/zo/
   (app.html + CLAUDE-CHANGES-v15.69.0zo.md); install with a backup to backup\\before-v15690zo-20261208\\ when it is back.
