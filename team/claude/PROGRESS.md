@@ -67,6 +67,10 @@ cd /home/claude/ref && npm ci          # the real Scratch engine, used as refere
 
 ## 4. Rules (the owner's, all still in force)
 
+- NEW (owner, 8 Dec 2026): every time something new is added (a feature, melody, preset, file type, setting), check EVERYTHING around it,
+  not only the spot where it was added: every place it should show up or be used (lists, menus, random / Surprise pickers, search,
+  save / load, undo, playback, the desktop app), that it builds and runs there, and that it is wired in according to what it is.
+  Write a test for each of those places. (The 6 melodies of 8 Dec were in the Melody list, but Surprise me never used the library.)
 - `main` = only the owner and me (Claude). I change main ONLY when the owner asks, after the full test list, website files only, with a `backup-main-…` branch first. All other work stays on `ai-team`. Other AIs never touch main.
 - PC: same update number 15.69.0, only the letter changes (`python3 /home/claude/gwt/pc_build.py <letter>`, see its header). Before EVERY write: stage the PC's current files, copy them to his `backup\before-v15690<letter>-<file>` first, then write. Never delete his files; old things go to `backup`. Never touch his other files.
   - App folder: `C:\Users\mario\OneDrive\Documents\ai all worcks\G-Warp Desktop\app\G-Warp-win32-x64\resources\app\` (app.html + gw-*.js). A NEW sibling file (like gw-book.js) must be written there too.
@@ -607,3 +611,15 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
   'none' shows 0 of 348; player1 etc. show only their own; desktop double-click copy (Electron, xvfb) the same.
 - A project opened from a .gb3 saves as .gb3 (isGb3: FILE.kind gb3); the Save button shows the real ending (GW_FILES.projExt).
 - PC v15.69.0zn installed (app.html only), byte-checked; backup G-Warp Desktop\backup\before-v15690zn-20261208\app.html.
+
+## 8 Dec 2026 – v15.69.0zo (Claude, lane A): owner's 03:05 message (Surprise me never gave the new melodies)
+- Song maker "Surprise me" (the Grapher DJ deck clicks #gwArrSurprise) never used the melody library: it only drew genre, mood,
+  theme and key and made its own tune; and after a library melody was picked, S.tune 'mine' kept that same melody through every
+  surprise. Now half the surprises play a library melody from a shuffled deck (all 90 before any repeat), the rest make a new
+  tune (a library melody gives way); a melody the user made stays. GW_SONG_ARRANGER.surprise added for tests.
+- Checked around the 6 new melodies: Melody list (90, the 6 in their feel groups), Surprise (t_surprise.js: 420 surprises, 211
+  library, all 90 seen, all 6 new, no repeats in the first lap, none left the song unchanged; old build: 0 library), each one plays
+  (t_melplay.js: its notes in all 12 parts, MIDI 47-76, renders with sound, peak < 1), keys and speeds (t_mel.js).
+- New rule written in section 4 and in Claude's memory.
+- Full test list passed (A, B). PC install: the PC was not connected at 03:30 - build waiting in /mnt/user-data/outputs/pc/zo/
+  (app.html + CLAUDE-CHANGES-v15.69.0zo.md); install with a backup to backup\\before-v15690zo-20261208\\ when it is back.
