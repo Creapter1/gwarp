@@ -636,11 +636,8 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
   if (pbar) { const LO = 1000000000, HI = 1200000000, GAP = 14, SPEED = 34, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ask = async id => { for (const b of ['https://trampoline.turbowarp.org/api/projects/', 'https://trampoline.turbowarp.xyz/api/projects/']) {
         try { const r = await fetch(b + id); if (r.status === 404) return null; if (r.ok) return await r.json(); } catch (e) {} } throw new Error('offline'); };
-    const find = async () => { for (let i = 0; i < 10; i++) {   // 4 random numbers at a time (most numbers are not shared projects)
-        const ids = [0, 1, 2, 3].map(() => LO + Math.floor(Math.random() * (HI - LO))), rs = await Promise.allSettled(ids.map(ask));
-        if (rs.every(r => r.status === 'rejected')) throw new Error('offline');
-        const k = rs.findIndex(r => r.value && r.value.author && r.value.author.username), m = k < 0 ? null : rs[k].value;
-        if (m) return { id: ids[k], t: String(m.title || 'Untitled'), u: String(m.author.username) }; } return null; };
+    const find = async () => { for (let i = 0; i < 40; i++) { const id = LO + Math.floor(Math.random() * (HI - LO)), m = await ask(id);
+        if (m && m.author && m.author.username) return { id, t: String(m.title || 'Untitled'), u: String(m.author.username) }; } return null; };
     const el = (tag, o) => Object.assign(document.createElement(tag), o);
     const card = p => { const d = el('div', { className: 'proj' }), a = el('a', { className: 'open', href: 'app.html#scratch=' + p.id, target: '_blank', rel: 'noopener', title: `Open “${p.t}” in G-Warp` });
       a.append(el('img', { src: `https://cdn2.scratch.mit.edu/get_image/project/${p.id}_480x360.png`, alt: '', width: 184, height: 138, decoding: 'async' }), el('b', { textContent: p.t }));
@@ -657,7 +654,7 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
       if (!still && !hold && seen && full) { x -= SPEED * dt; const f = ptrack.firstElementChild;
         if (f.getBoundingClientRect().right < box.left) { x += f.offsetWidth + GAP; f.remove(); }   // it has gone past the left side
         ptrack.style.transform = `translateX(${x}px)`; }
-      if (seen && !busy && t > wait && end < box.right + 220) more();   // room on the right: one more random project
+      if (!busy && t > wait && end < box.right + 220) more();   // room on the right: one more random project (it fills before you scroll to it)
       requestAnimationFrame(tick); };
     pbar.addEventListener('mouseenter', () => { hold = true; }); pbar.addEventListener('mouseleave', () => { hold = false; });
     pbar.addEventListener('focusin', () => { hold = true; }); pbar.addEventListener('focusout', () => { hold = false; });
