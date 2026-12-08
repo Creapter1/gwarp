@@ -226,7 +226,7 @@
       styleSections: arr(s.styleSections),
       my: isObject(s.my) ? clone(s.my) : {},
       myMelody: clone(s.myMelody == null ? null : s.myMelody),
-      motifs: arr(s.motifs),
+      motifs: isObject(s.motifs) ? clone(s.motifs) : arr(s.motifs),   // Claude (8 Dec): the Song maker keeps its tune ideas in an object ({ A, B, ... }); arr() saved []
       voice: isObject(o.voice) ? clone(o.voice) : isObject(s.voice) ? clone(s.voice) : { mode: 'off', on: [], vol: 0.7 },
       audio: normalizeAudio(audio),
       nameAtSave: text(o.nameAtSave, text(o.name, text(s.name, 'Song')))
