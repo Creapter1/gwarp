@@ -640,3 +640,6 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
 - Fix found while checking around it: after 3 failed tries the strip used to stop for good (empty bar after a short Scratch
   outage). Now it keeps trying every 10 s and shows the cards again (t_site_proj.js outage check: new build PASS, old FAIL).
 - Released: main 0c7689f (from 3a9613a). raw main says 15.70.26 and has the strip.
+- Live check (built-in browser, real Scratch): real projects with makers and pictures, but ~1 in 7 random numbers is shared and
+  each answer takes ~0.6 s, so the bar sat half empty for about a minute. Now 4 numbers are asked at a time and the row fills
+  before it slides (t_site_proj.js slow-network check). Pushed to main as a second commit.

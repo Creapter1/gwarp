@@ -2,7 +2,7 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
 const page=async(b,opt={},offline=false)=>{const c=await b.newContext({viewport:opt.vp||{width:1440,height:900},reducedMotion:opt.rm||'no-preference'});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message.slice(0,160)));
- let n=0;await p.route(/trampoline\.turbowarp\.(org|xyz)\/api\/projects\/(\d+)/,r=>{if(offline===true||n++<offline)return r.abort();const id=+r.request().url().match(/projects\/(\d+)/)[1];
+ let n=0;await p.route(/trampoline\.turbowarp\.(org|xyz)\/api\/projects\/(\d+)/,async r=>{if(opt.delay)await new Promise(w=>setTimeout(w,opt.delay));if(offline===true||n++<offline)return r.abort();const id=+r.request().url().match(/projects\/(\d+)/)[1];
    if(id%3)return r.fulfill({status:404,contentType:'application/json',body:'{"code":"NotFound"}'});r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({id,title:'Test game '+id,author:{username:'maker'+(id%97)}})})});
  await p.route(/cdn2\.scratch\.mit\.edu/,r=>r.fulfill({status:200,contentType:'image/png',body:PNG}));await p.route(/api\.github\.com/,r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
  await p.goto('file://'+(process.env.SITE||'/home/claude/site/index.html'));await p.evaluate(()=>document.getElementById('projBar').scrollIntoView({block:'center'}));return p;};
@@ -19,9 +19,10 @@ const X=p=>p.evaluate(()=>{const m=/translateX\((-?[\d.]+)px\)/.exec(document.ge
  await p.mouse.move(5,5);await p.waitForTimeout(1000);R.goesAgain=(await X(p))<h1-10;
  await p.screenshot({path:'/tmp/site_proj.png',clip:{x:0,y:Math.max(0,bb.y-140),width:1440,height:420}});R.errs=p.errs;
  p=await page(b,{rm:'reduce'});await p.waitForTimeout(2500);R.reduced={cards:await p.evaluate(()=>document.querySelectorAll('#projTrack .proj').length),x:await X(p)};
+ p=await page(b,{delay:400});await p.waitForTimeout(1200);R.slowStart={cards:await p.evaluate(()=>document.querySelectorAll('#projTrack .proj').length),x:await X(p)};await p.waitForTimeout(6000);R.slowStart.xLater=await X(p);   // fills first, then slides
  p=await page(b,{vp:{width:390,height:844}});await p.waitForTimeout(3000);const mb=await p.locator('#projects').boundingBox();await p.screenshot({path:'/tmp/site_proj_phone.png',clip:{x:0,y:Math.max(0,mb.y),width:390,height:520}});
  R.phoneOverflow=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
- p=await page(b,{},6);await p.waitForTimeout(23000);R.offlineMsg=await p.evaluate(()=>document.getElementById('projMsg')?.textContent);   // 3 failed tries (6 requests)...
+ p=await page(b,{},24);await p.waitForTimeout(23000);R.offlineMsg=await p.evaluate(()=>document.getElementById('projMsg')?.textContent);   // 3 failed tries (6 requests)...
  await p.waitForTimeout(11000);R.backAfterOutage=await p.evaluate(()=>({cards:document.querySelectorAll('#projTrack .proj').length,msg:!!document.getElementById('projMsg')}));   // ...then Scratch answers again
- const ok=R.backAfterOutage.cards>=1&&!R.backAfterOutage.msg&&R.nCards>=4&&R.allValid&&R.msgGone&&R.movedPerSec>=25&&R.movedPerSec<=45&&R.firstLeft&&R.stopsOnHover&&R.goesAgain&&R.reduced.cards>=4&&R.reduced.x===0&&!R.phoneOverflow&&/didn’t answer/.test(R.offlineMsg||'')&&!R.errs.length;
+ const ok=R.slowStart.cards>=1&&R.slowStart.x===0&&R.slowStart.xLater<0&&R.backAfterOutage.cards>=1&&!R.backAfterOutage.msg&&R.nCards>=4&&R.allValid&&R.msgGone&&R.movedPerSec>=25&&R.movedPerSec<=45&&R.firstLeft&&R.stopsOnHover&&R.goesAgain&&R.reduced.cards>=4&&R.reduced.x===0&&!R.phoneOverflow&&/didn’t answer/.test(R.offlineMsg||'')&&!R.errs.length;
  delete R.cards;console.log(ok?'PASS':'FAIL',JSON.stringify(R));await b.close()})();
