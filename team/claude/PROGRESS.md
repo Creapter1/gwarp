@@ -646,3 +646,27 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
 - Live check 2: 4 parallel asks were no faster (the trampoline slows to ~3 s per answer when asked 4 at once), so it is back
   to one at a time, and instead the row fills right after the page opens (only one row) so it is full when you scroll down;
   it slides only while on screen. t_site_proj.js: prefill + slow-network checks pass.
+
+## 8 Dec 2026 – PC v15.69.0zp (Claude, lane A): raytracer speed, variable boxes, Song maker loop markers + Spark button
+- Owner's 13:49 challenge (Cycles Raytracer, 300 samples at resolution 1 under a minute, "beat TurboWarp"): new gw-warp.js
+  compiles "run without screen refresh" My Blocks to plain JavaScript (gw-fast.js asks it first; fallback = the made code;
+  off: window.GW_WARP_ON = false). Same machine, back to back: TurboWarp 269K samples/s (~128 s), G-Warp 316K (~109 s);
+  morning G-Warp 9K (~64 min). Under 60 s (576K/s) not reached; a hand-written port of the hot code runs at TurboWarp speed,
+  so the next step needs a new idea (typed lists / more cores). Picture = TurboWarp's.
+- Compiler parts: number words cached and typed literals folded, inline number steps, plain functions keep variables in
+  locals (written back only for what a call reads/changes), loop types to a fixed point, reads moved before loops, number copy
+  of lists no compiled block changes, parameters typed from their calls, in-place list moves, "" compares. Long My Blocks
+  (loops with calls) run as generators so the screen draws every ~500 ms (800 samples drew every 3 s before).
+- Bug Hunter: a "run without screen refresh" block using its 500 ms is not a freeze/hiccup/lag (GW.__warpMark history).
+- gw-fast.js: pen blocks ask for a redraw (hidden pen sprites ran many passes per frame, timer frozen).
+- Variable monitors open exactly as saved (place, mode, slider range, shown/hidden), Scratch look, right-click menu.
+- Song maker (helper agent, reviewed and merged): Melody loop row (red start / purple end on every loop, beginning/ending
+  halves, tooltip), "Spark Studio" button next to every layer name (exact notes into Spark Studio, Back to Song maker, undo).
+  Found by the helper: saved songs lost their motifs (arr() on an object) -> fixed in gw-song-recipe.js and Buffy's source
+  (AI team\buffy\song-recipe\recipe.js on the PC); old saved songs get their tunes back from their seed.
+- Tests: gwt/mkwarp.py (warp.sb3, warp2.sb3 vs real Scratch 83/83), t_song_loop.js 40/40, t_song_motifs.js, t_surprise,
+  t_mel, t_melplay, t_mon, t_hunt, C diffs same as before, A and B lists.
+- Bug robot (GitHub Actions, hourly) and the rule book AGENTS.md are on main; backup-return-point branch holds every version.
+- PC: installed 8 Dec ~17:00 as v15.69.0zp (byte-checked): resources\app\app.html, gw-fast.js, gw-song-recipe.js, new gw-warp.js,
+  AI team\buffy\song-recipe\recipe.js; backup in G-Warp Desktop\backup\before-v15690zp-20261208\. Work copy here = rel files.
+  Website not changed (owner decides).

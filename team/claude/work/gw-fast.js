@@ -49,7 +49,10 @@
   /* ---------- helpers the made code calls ---------- */
   // run one block the old way. 1 = done, 0 = its answer is not ready yet (run it again after a pause)
   rt.xy = (th, k) => { const s = th.sprite; if (!s) return k === 2 ? 90 : 0; const r = k === 0 ? s.x : k === 1 ? s.y : s.direction; if (r === undefined || r === null) return k === 2 ? 90 : 0; if (k === 2 || typeof r !== 'number') return r; const q = Math.round(r); return Math.abs(r - q) < 1e-9 ? q : r; };
-  rt.pen = (th, op, a) => { try { GW.__penFast(op, th.sprite, a); } catch (e) { console.warn('[G-Warp fast] pen', op, e); try { window.GW_HEALTH?.blockError?.(th, th.__gwLast, e); } catch (x) {} } };
+  /* 8 Dec 2026 (Claude, found with the Cycles Raytracer): a pen block asks for a redraw like in the step-by-step runner (VIS_ALWAYS,
+     Scratch's pen blocks call requestRedraw); the made code skipped it, so a hidden sprite drawing in a loop ran many passes in one
+     frame and the timer did not move between them. */
+  rt.pen = (th, op, a) => { GW.__redraw = true; try { GW.__penFast(op, th.sprite, a); } catch (e) { console.warn('[G-Warp fast] pen', op, e); try { window.GW_HEALTH?.blockError?.(th, th.__gwLast, e); } catch (x) {} } };
   rt.run = (th, b) => { try { R.runOne(th, b); } catch (e) { if (e && e === R.RETRY()) { th.__gwPMb = null; return 0; } console.warn('[G-Warp fast]', b.dataset.type, e); try { window.GW_HEALTH?.blockError?.(th, b, e); } catch (x) {} } th.__gwPMb = null; return 1; };
   rt.rc = th => { const cs = th.callStack, f = cs[cs.length - 1]; return !!f && f.type === 'custom' && !f.warp && R.recCall(th); };   // a call just pushed its frame: recursive? (Episode 6)
   rt.pm = (th, b, vals) => { th.__gwPM = vals; th.__gwPMb = b; };   // 2 Dec: a menu's worked-out values, used once by the block's next run (app.html applyMenuExpr)
@@ -97,7 +100,12 @@
     }
   };
   // hot loops (29 Nov): true = this frame's warp time is used up (the normal loop then takes over and pauses like before)
-  rt.hot = () => performance.now() - rt.start > R.WARP_MS;
+  // 8 Dec 2026 (Claude): when a "run without screen refresh" block has used its 500 ms, the time is noted (GW.__warpLongAt) so the
+  // Bug Hunter does not call that long frame a freeze (it ran long because the project asked for it, like in Scratch/TurboWarp)
+  // ahead (ms, optional): stop now when one more piece of work that long would not fit any more (gw-warp.js passes the last pass's time)
+  // GW.__warpMark(t): note it (the last 64 times are kept: the Bug Hunter reads them a little later, after newer frames)
+  GW.__warpMark = GW.__warpMark || (t => { const a = GW.__warpLong || (GW.__warpLong = []); a.push(t); if (a.length > 64) a.shift(); GW.__warpLongAt = t; });
+  rt.hot = (ahead) => { const t = performance.now(); if (t + (ahead > 0 ? ahead : 0) - rt.start > R.WARP_MS) { GW.__warpMark(t); return true; } return false; };
   // not warp: may a loop go on inside this frame without a pause? (the same rules as rt.pass: no redraw asked, no other script running)
   rt.solo1 = th => { const G = window.GW; return window.GW_FAST_SOLO !== false && !!G.__frameAt && !G.__redraw && alone(th); };
   // not warp: this frame's script time (or this turn's 10 ms) is used up
@@ -694,6 +702,9 @@
     if (!blocks.length) return null; const ep = GW.__wsEpoch, k = key || blocks[0]; const m = made.get(k);
     if (m && m.ep === ep && m.n === blocks.length && m.first === blocks[0] && m.te === GW.__typeEp) return m.fn;
     let fn = null; const w0 = performance.now(); try { fn = write(blocks); stats.compiled++; stats.writeMs = (stats.writeMs || 0) + (performance.now() - w0); } catch (e) { stats.lastError = String(e && e.message || e); console.warn('[G-Warp fast] could not make code, the old way is used', e); }
+    /* 8 Dec 2026 (Claude, speed mission "beat TurboWarp"): the inside of a "run without screen refresh" My Block is run by its plain
+       JavaScript (gw-warp.js) when that file could write it; the made code stays as the fallback. Off: window.GW_WARP_ON = false */
+    if (fn && key && window.GW_WARP) { try { const w = window.GW_WARP.fnFor(key, fn); if (w) fn = w; } catch (e) { console.warn('[G-Warp fast] warp', e); } }
     made.set(k, { ep, te: GW.__typeEp, n: blocks.length, first: blocks[0], fn }); return fn;
   }
 
@@ -708,8 +719,11 @@
   }
   function drive(th, start) {
     const o = rt.ops, nx = rt.nx, s = rt.start; rt.ops = 0; rt.nx = 50; rt.start = start; let r;
+    const wf = f => f.type === 'custom' && f.warp, w0 = !!(th.callStack && th.callStack.some(wf)), t0 = performance.now();
     try { r = th.__gen.next(); } catch (e) { console.warn('[G-Warp fast] script stopped by an error', e); stats.lastError = String(e && e.message || e); th.finished = true; r = null; }
     rt.ops = o; rt.nx = nx; rt.start = s;
+    // 8 Dec 2026 (Claude): a long step inside a "run without screen refresh" block is long because the project asked for it (see rt.hot)
+    { const t = performance.now(); if (t - t0 > 50 && (w0 || (th.callStack && th.callStack.some(wf)))) GW.__warpMark(t); }
     if (rt.mv) { rt.mv = 0; GW.refreshVariableMonitors?.(); } if (rt.ml) { rt.ml = 0; GW.refreshListMonitors?.(); }
     if (r && r.done) th.finished = true;
   }

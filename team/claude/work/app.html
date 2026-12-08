@@ -1443,7 +1443,7 @@ body.gw-calm #gwSndAdd .gw7-btn.recording{animation:none}
 .gwarr-meter i:nth-child(1){height:5px}.gwarr-meter i:nth-child(2){height:9px}.gwarr-meter i:nth-child(3){height:13px}.gwarr-meter i:nth-child(4){height:17px}
 .gwarr-cell[data-lv="1"] .gwarr-meter i:nth-child(-n+1),.gwarr-cell[data-lv="2"] .gwarr-meter i:nth-child(-n+2),.gwarr-cell[data-lv="3"] .gwarr-meter i:nth-child(-n+3),.gwarr-cell[data-lv="4"] .gwarr-meter i{opacity:1;box-shadow:0 0 4px rgba(255,255,255,.9),0 0 0 1px rgba(0,0,0,.3)}
 .gwarr-cell[data-lv=""] .gwarr-meter,.gwarr-cell[aria-pressed="false"] .gwarr-meter{display:none}
-.gwarr-cell.gwarr-ph,.gwarr-time.gwarr-ph,.gwarr-energy.gwarr-ph,.gwarr-dyn.gwarr-ph,.gwarr-chord.gwarr-ph{box-shadow:-3px 0 0 -1px rgba(168,85,247,.55)}
+.gwarr-cell.gwarr-ph,.gwarr-time.gwarr-ph,.gwarr-energy.gwarr-ph,.gwarr-dyn.gwarr-ph,.gwarr-chord.gwarr-ph{box-shadow:-3px 0 0 -1px rgba(148,163,184,.38)}/* Claude (8 Dec, owner): the phrase line is grey - red and purple now mean melody start / melody end */
 .gwarr-cell.gwarr-flash{animation:gwarrFlash 1s ease-out 1}@keyframes gwarrFlash{0%{outline:3px solid #fde047;outline-offset:-1px}100%{outline:0 solid transparent}}
 .gwarr-cell[data-lv="4"]{box-shadow:0 0 10px var(--c),inset 0 -3px 0 rgba(0,0,0,.25)!important}
 .gwarr-grid .now.gwarr-cell,.gwarr-grid .now.gwarr-energy{outline:2px solid #fff;outline-offset:-2px}
@@ -1455,6 +1455,23 @@ body.gw-calm #gwSndAdd .gw7-btn.recording{animation:none}
 .gwarr-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;font-size:11.5px;color:var(--gw7-mute)}
 .gwarr-legend span{display:inline-flex;align-items:center;gap:5px}
 .gwarr-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+/* Claude (8 Dec, owner): melody loop markers - one melody = beginning + ending, then it starts again. Red = melody start,
+   purple = melody end; the Melody loop row shows the two halves (light red = beginning, light purple = ending). */
+.gwarr-mel{position:relative;height:20px;align-self:center;border-radius:6px;display:flex;align-items:center;gap:5px;padding:0 5px;overflow:hidden;white-space:nowrap;font:700 10px/1 system-ui,sans-serif;color:#cbd5e1;background:rgba(239,68,68,.13)}
+.gwarr-mel[data-half="e"]{background:rgba(168,85,247,.17)}
+.gwarr-mel[data-half="s"]{background:linear-gradient(90deg,rgba(239,68,68,.13) 50%,rgba(168,85,247,.17) 50%)}
+.gwarr-mlab{min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.9}
+.gwarr-mlab.e2{position:absolute;left:calc(50% + 5px);max-width:calc(50% - 10px)}
+.gwarr-mtag{flex:none;padding:2px 5px;border-radius:4px;color:#fff;font-size:9.5px;letter-spacing:.2px}
+.gwarr-mtag.s{background:#dc2626}
+.gwarr-mtag.e{background:#9333ea;margin-left:auto;position:relative;z-index:1}
+.gwarr-corner.gwarr-melhead{gap:5px;white-space:nowrap;cursor:help}.gwarr-melhead i{color:#ef4444;font-size:10px}
+#gwArrMelLines{position:absolute;left:0;top:0;width:0;pointer-events:none;z-index:4}
+#gwArrMelLines i{position:absolute;top:0;bottom:0;width:2px;border-radius:1px}
+#gwArrMelLines i.s{background:#ef4444;box-shadow:0 0 4px rgba(239,68,68,.55)}
+#gwArrMelLines i.e{background:#a855f7;box-shadow:0 0 4px rgba(168,85,247,.55)}
+.gwarr-legend i.gwarr-lg-line{width:3px;height:12px;border-radius:1px}
+.gwarr-mel-tight .gwarr-mlab{display:none}.gwarr-mel-tiny .gwarr-mel{padding:0 2px}.gwarr-mel-tiny .gwarr-mtag{padding:2px 2px;font-size:8.5px;letter-spacing:0}
 .gwarr-save{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--gw7-line)}
 .gwarr-status{flex:1 1 220px;margin:0;font-size:12px;font-weight:600;color:var(--gw7-ok);min-height:16px}
 details.gw7-classic{background:var(--gw7-ink1);border:1px solid var(--gw7-line);border-radius:14px;padding:11px 14px}
@@ -1490,6 +1507,13 @@ details.gw7-classic[open] > summary{margin-bottom:10px}
 #gwArrLayerPop[hidden]{display:none}
 .gwarr-pop-head{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
 .gwarr-pop-head b{font-size:13px;color:var(--gw7-text)}
+/* Claude (8 Dec, owner): the "Spark Studio" button right next to the layer name */
+.gwarr-pop-title{display:flex;align-items:center;gap:8px;min-width:0}
+.gwarr-pop-title b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gwarr-pop-spark{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;border:1px solid var(--c);background:var(--gw7-ink2);color:var(--gw7-text);font:700 11.5px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.gwarr-pop-spark i{color:#facc15;font-size:11px}
+.gwarr-pop-spark:hover,.gwarr-pop-spark:focus-visible{background:var(--c);color:#fff;outline:none}
+.gwarr-pop-spark:hover i,.gwarr-pop-spark:focus-visible i{color:#fff}
 .gwarr-pop-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 6px;border-radius:8px}
 .gwarr-pop-row.on{background:var(--gw7-ink2)}
 .gwarr-pop-row input{width:16px;height:16px;margin:0;accent-color:var(--c);cursor:pointer}
@@ -5015,7 +5039,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.26',label:'Beta v15.70.26',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.25',label:'Beta v15.70.25',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -10191,7 +10215,9 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (hp) add('highpass', hp); if (bp) add('bandpass', bp, 0.9); if (lp) add('lowpass', lp);
     if (!head) return dest; tail.connect(dest); return (dest.__chains[key] = head);
   }
+  let LCAP = null; /* Claude (8 Dec, owner): set only while layerNotes() reads one layer (see there) */
   function playSpec(ctx, dest, stem, spec, midi, t, dur, vel) {
+    if (LCAP) { if (stem === LCAP.stem) LCAP.out.push([t, dur, midi]); return; } /* Claude (8 Dec, owner): layerNotes() writes the notes down, no sound */
     if (spec.startsWith('studio:') && IS()?.scheduleInstrumentNote) {
       try { const p = { ...PATCH[stem] }; p.brightness = Math.round(p.brightness * (S.bright || 1) * (modern() ? 0.62 : 1)); IS().scheduleInstrumentNote(ctx, midi, t, dur, vel, dest, spec.slice(7), p); return; } catch {} // modern: darker, less toy-like
     }
@@ -10201,6 +10227,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   // so they add punch and grit without fighting the foundation's low end.
   function layerPlan(ctx, b, stem) {
     const ls = layers(stem), k = ls.length === 1 ? 1 : 1.2 / Math.sqrt(ls.length);
+    if (LCAP) return [{ name: ls[0], spec: specOf(stem, ls[0]), vel: k, dest: b[stem] }]; /* Claude (8 Dec, owner): layerNotes() reads the lead layer only (the first one leads) */
     return ls.map((name, i) => ({ name, spec: specOf(stem, name), vel: k * (i === 0 ? 1 : 0.8), dest: stem === 'bass' && i > 0 ? chain(ctx, b.bass, 150, 0, 0) : b[stem] }));
   }
   const metals = new WeakMap();
@@ -10209,6 +10236,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     for (let i = 0; i < n; i++) { let v = 0; for (const x of fr) v += ((i * x / sr) % 1) < 0.5 ? 1 : -1; d[i] = v / 6 + (Math.random() * 2 - 1) * 0.15; } metals.set(ctx, b); return b;
   }
   function drum(ctx, dest, kind, t, vel, kit) {
+    if (LCAP) { if (kind !== 'dust') LCAP.out.push([t, 0, kind]); return; } /* Claude (8 Dec, owner): layerNotes() writes the hits down, no sound */
     const g = dest;
     const hatTo = () => dest.__hatPan || (dest.__hatPan = (() => { try { const p = ctx.createStereoPanner(); p.pan.value = 0.32; p.connect(dest); return p; } catch (e) { return dest; } })());
     const nz = (hp, lp, dur, amp, at = t, bp, to = g) => { const s = ctx.createBufferSource(); s.buffer = noise(ctx); const a = ctx.createGain(); s.connect(a); a.connect(chain(ctx, to, hp, bp, lp)); a.gain.setValueAtTime(Math.max(0.0002, amp), at); a.gain.exponentialRampToValueAtTime(0.0001, at + dur); s.start(at, Math.random() * Math.max(0, 1.9 - dur)); s.stop(at + dur + 0.02); };
@@ -10401,6 +10429,13 @@ nodes.push(el);cur=b.next;}return nodes;};
      part p plays its own 2-bar slice. Notes with n (a MIDI note) play that exact note instead of a scale step. */
   const myK = layer => Math.max(1, Math.min(8, (S.my && S.my.len && S.my.len[layer]) | 0 || 1));
   function mySlice(layer, arr, p) { const K = myK(layer); if (K === 1 || !Array.isArray(arr)) return arr || []; const off = 32 * (((p % K) + K) % K); return arr.filter(x => x.step >= off && x.step < off + 32).map(x => ({ ...x, step: x.step - off })); }
+  /* Claude (8 Dec, owner: "people can't tell where one melody starts and ends"): ONE MELODY = a beginning + an ending, then it
+     starts again. How many parts: the Song maker's own tunes play motif [p % 4] (A A B A, A A nA B ...) over chords that repeat
+     every 2 parts, so 4 parts (the owner's 160 BPM song: 12 s - measured, part 1 sounds like part 5, not like part 3); your own
+     or a library melody lasts S.my.len.melody parts. Part p plays melody piece gi(p) % loop, so moved or copied parts keep their
+     place. The first half of the loop is the beginning, the second half the ending. */
+  const melLoop = () => (S.tune === 'mine' && Array.isArray(S.myMelody) && S.myMelody.length ? myK('melody') : 4);
+  const melPos = p => { const K = melLoop(); return ((gi(p) % K) + K) % K; };
   /* Claude (9 Nov, owner): the melody library - every melody the three Buffys wrote in the Melody Lab (57, checked for
      copies of famous tunes). Pick one in "Melody": the song gets a matching genre, mood, theme and key (major / minor), and
      the melody plays as the lead. Like SoundDraw: lots of styles to start from. Data: n = "step,len,scale-degree" per note.
@@ -10434,6 +10469,33 @@ nodes.push(el);cur=b.next;}return nodes;};
     return S.myMelody;
   }
   function melodyNotes(p = 0) { if (!S.motifs) generate(false); const e = S.energy[p] || 'intense'; return melodyLine(gi(p), Math.max(2, level(e)), chordsOfPart(p), !!S.dyn?.[p]).map(([st, len, n]) => [st, +len.toFixed(2), n]); }
+  /* Claude (8 Dec, owner: "Place in Spark Studio"): the notes ONE layer plays now - made-up or your own - for one whole melody
+     loop, read from the real scheduler with no sound (playSpec / drum only write them down while LCAP is set). Slice k = the
+     music of a part whose piece is k (gi % parts), so it lines up with the loop markers and goes back to the same parts; backing
+     and bass also cover their 2-part chord pattern. Per slice the fullest part wins (square on, no twist, main style, most
+     notes). Drum hits keep their own kind (rim, shaker, crash...) - Spark Studio shows them on its nearest row. */
+  let capCtx = null;
+  function layerNotes(stem) {
+    if (!STEMS.some(x => x.id === stem)) return null;
+    const K = melLoop(), mel = stem === 'melody', c = mel ? K : S.my?.[stem]?.length ? myK(stem) : stem === 'backing' || stem === 'bass' ? 2 : 1;
+    const gcd = (a, b) => b ? gcd(b, a % b) : a, span = [1, 2, 4, 8].find(n => n >= Math.min(8, K * c / gcd(K, c))) || 8;
+    const step = 60 / S.bpm / 4, notes = [], at = t => Math.max(0, Math.min(31, Math.round(t / step))), bus = {};
+    capCtx = capCtx || new OfflineAudioContext(2, 128, 44100); STEMS.forEach(x => { bus[x.id] = capCtx.createGain(); });
+    const read = p => { const keep = STEMS.map(x => S.grid[x.id][p]), out = []; STEMS.forEach(x => { if (x.id !== stem) S.grid[x.id][p] = 0; });
+      LCAP = { stem, out }; try { schedulePart(capCtx, bus, p, 0); } catch (e) {} finally { LCAP = null; STEMS.forEach((x, i) => { S.grid[x.id][p] = keep[i]; }); } return out; };
+    const rank = p => (S.grid[stem][p] ? 4 : 0) + (S.dyn?.[p] ? 0 : 2) + (sectionAt(p)?.i ? 0 : 1), seen = new Set();
+    for (let k = 0; k < span; k++) {
+      let best = -1, got = [], score = -1; const off = 32 * k;
+      for (let p = 0; p < S.parts; p++) { if (((gi(p) % span) + span) % span !== k) continue;
+        const o = mel ? [] : read(p), sc = rank(p) * 1000 + o.length; if (sc > score) { score = sc; best = p; got = o; } }
+      if (best < 0) continue;
+      if (mel) (() => { try { return melodyNotes(best); } catch (e) { return []; } })().forEach(([st, len, n]) => notes.push({ step: off + Math.max(0, Math.min(31, Math.round(st))), len: Math.max(1, Math.round(len / 0.92)), n }));
+      else if (stem === 'drums' || stem === 'fills') got.forEach(([t, , kind]) => { const s = off + at(t); if (!seen.has(s + kind)) { seen.add(s + kind); notes.push({ step: s, kind }); } }); // a crash on the next downbeat stays in its own part (last 16th)
+      else { const own = !!S.my?.[stem]?.length, m = new Map(); got.forEach(([t, dur, n]) => { const s = at(t), len = own ? Math.max(1, Math.round(dur / step / 0.95)) : Math.max(1, Math.min(32 - s, Math.ceil(dur / step - 0.05))), key = s * 256 + n; if (!m.has(key) || m.get(key).len < len) m.set(key, { step: off + s, len, n }); }); notes.push(...m.values()); } // your own notes play len x 0.95, so they come back exact
+    }
+    notes.sort((a, b) => a.step - b.step || (a.n ?? 0) - (b.n ?? 0) || String(a.kind || '').localeCompare(String(b.kind || '')));
+    return { parts: span, loop: K, notes, lead: specOf(stem, layers(stem)[0]), kit: (layers('drums').map(n => specOf('drums', n)).find(sp => sp.startsWith('kit:')) || 'kit:pop').slice(4) };
+  }
   /* Claude (2 Nov, to-do M1): every square has its own level. 0 off, 1 = follows the part's energy (old songs),
      2 light, 3 medium, 4 hard, 5 extreme. A square with its own level is played with that energy (richer parts at
      higher levels: busier beat, strums, arps, octave bass) and a little louder/softer. */
@@ -10816,7 +10878,10 @@ nodes.push(el);cur=b.next;}return nodes;};
         h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrAddPart', title: 'Add an empty phrase (2 parts) at the end', onclick: () => addPart(), html: '<i class="fa-solid fa-plus"></i> Add phrase' }),
         h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrDupPart', title: 'Copy the picked phrase(s) - or the last phrase - right after them', onclick: () => duplicateParts(), html: '<i class="fa-regular fa-copy"></i> Duplicate' }),
         h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrRemovePart', title: 'Remove the picked phrase(s) - or the last phrase (Undo brings it back)', onclick: removeParts, html: '<i class="fa-solid fa-minus"></i> Remove' })),
-      h('p', { class: 'gwarr-legend' }, ENERGY.map(e => h('span', {}, h('i', { style: `background:${e.color}` }), h('i', { class: 'fa-solid ' + e.emoji, 'aria-hidden': 'true' }), ' ' + e.label)), h('span', { title: 'From the middle of a song over 1 minute' }, h('i', { style: 'background:#34d399' }), h('i', { class: 'fa-solid fa-shuffle', 'aria-hidden': 'true' }), ' Style change')),
+      h('p', { class: 'gwarr-legend' }, ENERGY.map(e => h('span', {}, h('i', { style: `background:${e.color}` }), h('i', { class: 'fa-solid ' + e.emoji, 'aria-hidden': 'true' }), ' ' + e.label)), h('span', { title: 'From the middle of a song over 1 minute' }, h('i', { style: 'background:#34d399' }), h('i', { class: 'fa-solid fa-shuffle', 'aria-hidden': 'true' }), ' Style change'),
+        /* Claude (8 Dec, owner): what the two melody lines mean */
+        h('span', { title: 'Red line: a melody starts. One melody = beginning + ending, then it starts again.' }, h('i', { class: 'gwarr-lg-line', style: 'background:#ef4444' }), ' Melody start'),
+        h('span', { title: 'Purple line: the melody ends here, then it starts again from the red line.' }, h('i', { class: 'gwarr-lg-line', style: 'background:#a855f7' }), ' Melody end')),
       h('div', { class: 'gwarr-save' },
         h('p', { id: 'gwArrStatus', role: 'status', class: 'gwarr-status' }),
         h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrDownload', html: '<i class="fa-solid fa-download"></i> Download WAV', onclick: download }),
@@ -10824,6 +10889,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       h('div', { id: 'gwArrLayerPop', role: 'dialog', 'aria-label': 'Instrument layers', hidden: '' }));
     mount.appendChild(root);
     by('gwArrGrid').addEventListener('click', onGridClick);
+    try { new ResizeObserver(() => paintMelLines()).observe(by('gwArrGrid')); } catch (e) {} /* Claude (8 Dec, owner): the melody lines follow the grid's width */
     // A7: remember the song BEFORE any setting or Generate / Surprise changes it (capture runs before the control's own handler)
     root.addEventListener('change', e => { if (e.target.closest('select,input') && !e.target.closest('#gwArrGrid,#gwArrSecPop')) pushSong(); }, true);
     root.addEventListener('click', e => { if (e.target.closest('#gwArrGenerate,#gwArrSurprise,.gwarr-tag')) pushSong(); }, true);
@@ -10895,7 +10961,10 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (!pop.hidden && pop.dataset.stem === stem) { closeLayers(); return; }
     pop.dataset.stem = stem; pop.innerHTML = '';
     pop.style.setProperty('--c', st.color);
-    pop.appendChild(h('div', { class: 'gwarr-pop-head' }, h('b', { text: st.label + ' layers' }), h('span', { class: 'gw7-sub', style: 'margin:0', text: `Pick up to ${MAX_LAYERS}. The first one leads.` })));
+    /* Claude (8 Dec, owner): "Spark Studio" right next to the layer name opens THIS layer's notes in Spark Studio */
+    pop.appendChild(h('div', { class: 'gwarr-pop-head' }, h('div', { class: 'gwarr-pop-title' }, h('b', { text: st.label + ' layers' }),
+      h('button', { type: 'button', class: 'gwarr-pop-spark', id: 'gwArrToSpark', title: `Open the ${st.label} of this song in Spark Studio - the same notes it plays now, one whole melody. Change any note, then go back: the Song maker plays your version (Undo takes it back).`, 'aria-label': `Open ${st.label} in Spark Studio`, html: '<i class="fa-solid fa-bolt" aria-hidden="true"></i>Spark Studio', onclick: () => toSpark(stem) })),
+      h('span', { class: 'gw7-sub', style: 'margin:0', text: `Pick up to ${MAX_LAYERS}. The first one leads.` })));
     const cur = layers(stem);
     CATALOG[stem].forEach(([name]) => {
       const on = cur.includes(name), full = cur.length >= MAX_LAYERS && !on, id = 'gwArrLayer-' + stem + '-' + name.replace(/\W+/g, '');
@@ -10913,6 +10982,17 @@ nodes.push(el);cur=b.next;}return nodes;};
     pop.style.top = (ar.bottom - wr.top + 6) + 'px';
     anchor.setAttribute('aria-expanded', 'true');
     pop.querySelector('input:not(:disabled)')?.focus();
+  }
+  /* Claude (8 Dec, owner): open one layer in Spark Studio, Advanced (its piano roll shows every exact note). Spark Studio loads it
+     with its own "From Song maker" path (GW_SPARK3.fromSong(stem)) and sends it back with its "Use in Song maker" path. */
+  function toSpark(stem) {
+    closeLayers(false); stop(true); stopPreview();
+    try { window.GW_SPARK_TAB?.setMode?.('advanced'); } catch (e) {}
+    by('gwSndTab-instruments')?.click();
+    let n = 0; const go = () => { const sp = window.GW_SPARK3, R = by('gwSpark3');
+      if (sp?.fromSong && R && R.offsetParent) { sp.fromSong(stem); try { R.scrollIntoView({ block: 'start' }); } catch (e) {} return; }
+      if (++n < 40) setTimeout(go, 100); else setStatus('Spark Studio is not ready yet - try again in a moment.'); };
+    go();
   }
   function closeLayers(refocus) {
     const pop = by('gwArrLayerPop'); if (!pop || pop.hidden) return; const stem = pop.dataset.stem; pop.hidden = true;
@@ -10944,6 +11024,18 @@ nodes.push(el);cur=b.next;}return nodes;};
     const ps = partSeconds();
     g.appendChild(h('div', { class: 'gwarr-corner', text: 'Time' }));
     for (let p = 0; p < S.parts; p++) { const chosen = S.sel instanceof Set && S.sel.has(p); g.appendChild(h('button', { type: 'button', class: 'gwarr-time' + (chosen ? ' sel' : '') + (sectionAt(p).i ? ' alt alt' + sectionAt(p).i : ''), 'data-col': String(p), 'data-seek': String(p), 'aria-selected': String(chosen), style: chosen ? 'outline:2px solid #fff;outline-offset:-2px' : '', title: `Play from ${fmt(p * ps)} (${GENRE[sectionAt(p).genre].label} sounds)`, text: fmt(p * ps) })); }
+    /* Claude (8 Dec, owner): the Melody loop row - where each melody starts (red), where it ends (purple) and its two halves
+       (beginning, ending), so you can see that one melody = beginning + ending, then it starts again (see melLoop) */
+    const K = melLoop();
+    g.appendChild(h('div', { class: 'gwarr-corner gwarr-melhead', title: `One melody = a beginning + an ending (${K} part${K > 1 ? 's' : ''}, ${fmt(K * ps)}), then it starts again. Red line: a melody starts. Purple line: it ends.${K === 2 * PH ? ' To repeat only the beginning, copy its phrase with Duplicate.' : ''}`, html: '<i class="fa-solid fa-repeat" aria-hidden="true"></i>Melody loop' }));
+    for (let p = 0; p < S.parts; p++) {
+      const k = melPos(p), half = 2 * k + 1 === K ? 's' : 2 * k < K ? 'b' : 'e';
+      g.appendChild(h('div', { class: 'gwarr-mel', 'data-col': String(p), 'data-half': half, 'data-mpos': String(k), title: `Melody loop, part ${k + 1} of ${K} (${half === 's' ? 'beginning, then ending' : half === 'b' ? 'beginning' : 'ending'}).${k === 0 ? ' Red line: the melody starts here.' : ''}${k === K - 1 ? ' Purple line: the melody ends here, then it starts again.' : ''} One melody = beginning + ending, then it loops.` },
+        k === 0 ? h('span', { class: 'gwarr-mtag s', text: 'Start' }) : null,
+        K > 1 && (k === 0 || (half === 'e' && 2 * k === K)) ? h('span', { class: 'gwarr-mlab', text: k === 0 ? 'Beginning' : 'Ending' }) : null,
+        K > 1 && half === 's' ? h('span', { class: 'gwarr-mlab e2', text: 'Ending' }) : null,
+        k === K - 1 ? h('span', { class: 'gwarr-mtag e', text: 'End' }) : null));
+    }
     g.appendChild(h('div', { class: 'gwarr-corner', text: 'Energy' }));
     for (let p = 0; p < S.parts; p++) { const e = realEnergy(p), m = e < 0 ? { color: '#3a3f5a', emoji: '·', label: 'Silent' } : EN[ENERGY_ORDER[e]]; g.appendChild(h('button', { type: 'button', class: 'gwarr-energy' + (e < 0 ? ' silent' : ''), 'data-energy': String(p), 'data-col': String(p), style: `--c:${m.color};opacity:${e < 0 ? .45 : 1}`, title: e < 0 ? `Part ${p + 1}: silent - click a square in this part to add melody, bass or drums.` : `Part ${p + 1}: ${m.label}. Click to make the whole part wilder.`, 'aria-label': `Part ${p + 1} energy ${m.label}`, ...(m.emoji === '·' ? { text: '·' } : { html: `<i class="fa-solid ${m.emoji}" aria-hidden="true"></i>` }) })); }
     g.appendChild(h('div', { class: 'gwarr-corner', text: 'Twist', title: 'A twist plays a new tune, other chords and a busier beat. Songs over 1 minute get them after the first minute.' }));
@@ -10967,9 +11059,22 @@ nodes.push(el);cur=b.next;}return nodes;};
       g.appendChild(h('div', { class: 'gwarr-phbar', 'data-col': String(p), style: `grid-column:span ${w}` },
         h('button', { type: 'button', class: 'gwarr-phbtn', 'data-phdup': String(p), title: `Duplicate this phrase (${t}) - the copy goes right after it`, 'aria-label': `Duplicate phrase, ${t}`, html: '<i class="fa-regular fa-copy" aria-hidden="true"></i>' }),
         h('button', { type: 'button', class: 'gwarr-phbtn', 'data-phadd': String(p + w), title: `Add an empty phrase after this one (${t})`, 'aria-label': `Add a phrase after ${t}`, html: '<i class="fa-solid fa-plus" aria-hidden="true"></i>' }))); }
-    g.querySelectorAll('[data-col]').forEach(el => { const c = +el.dataset.col; if (c > 0 && c % 2 === 0) el.classList.add('gwarr-ph'); }); // a thin purple line where each phrase starts
-    P.cols = [...g.querySelectorAll('.gwarr-time')]; P.col = null;
+    g.querySelectorAll('[data-col]').forEach(el => { const c = +el.dataset.col; if (c > 0 && c % 2 === 0 && melPos(c) !== 0) el.classList.add('gwarr-ph'); }); // a thin line where each phrase starts (Claude 8 Dec, owner: grey now, and not where a melody starts - the red line is there)
+    P.cols = [...g.querySelectorAll('.gwarr-time')]; P.col = null; paintMelLines();
     paintPlayhead(P.out ? Math.max(0, P.ctx.currentTime - P.t0 + P.from * partSeconds()) : -1);
+  }
+  /* Claude (8 Dec, owner): the red (melody start) and purple (melody end) lines through the whole grid. Like the needle they are
+     placed from the time boxes, in the gaps between parts, so they never cover a square; they move when the grid resizes. */
+  function paintMelLines() {
+    const g = by('gwArrGrid'), wrap = by('gwArrGridWrap'); if (!g || !wrap) return;
+    let box = by('gwArrMelLines'); if (!box) { box = h('div', { id: 'gwArrMelLines', 'aria-hidden': 'true' }); wrap.appendChild(box); }
+    const cols = P.cols || [], K = melLoop(), last = cols.length - 1; let html = '';
+    cols.forEach((c, p) => { const k = melPos(p);
+      if (k === 0) html += `<i class="s" style="left:${c.offsetLeft - 3}px"></i>`;
+      if (k === K - 1) html += `<i class="e" style="left:${c.offsetLeft + c.offsetWidth + (p === last ? -2 : 1)}px"></i>`; });
+    box.style.top = g.offsetTop + 'px'; box.style.height = g.offsetHeight + 'px';
+    if (box.__html !== html) { box.__html = html; box.innerHTML = html; }
+    const w = cols[0]?.offsetWidth || 0; g.classList.toggle('gwarr-mel-tight', w < 100); g.classList.toggle('gwarr-mel-tiny', w < 40); // narrow parts: only the Start / End tags
   }
   /* playhead: one needle above the whole grid, moved with transform every frame from AudioContext time */
   function paintPlayhead(t) {
@@ -11016,11 +11121,18 @@ nodes.push(el);cur=b.next;}return nodes;};
   /* 8 Nov (Claude): A3 - open a saved G-Warp song (its gwSong recipe) back in the Song maker, even after a Scratch round-trip. */
   function loadRecipe(r) { if (!r || typeof r !== 'object' || !r.grid) return false; try { pushSong(); } catch (e) {}
     ['genre','mood','theme','root','mode','bpm','tempo','parts','seed','prog','prog2','energy','grid','dyn','inst','motifs','bright','vol','sound','space','tune','genres','moods','themes','partMeta','styleSections','my','myMelody'].forEach(k => { if (r[k] !== undefined && r[k] !== null) S[k] = JSON.parse(JSON.stringify(r[k])); });
+    /* Claude (8 Dec): songs saved before 8 Dec kept no tune ideas (motifs: []), so their melody could not play after opening them
+       again. Their tunes are made again from the song's own seed (the same way Generate made them); everything else stays as saved. */
+    if (!(S.motifs && typeof S.motifs === 'object' && !Array.isArray(S.motifs) && S.motifs.A)) {
+      const keep = {}; ['mode', 'modeOverride', 'prog', 'bright', 'energy', 'grid', 'prog2', 'dyn', 'alt', 'partMeta'].forEach(k => { keep[k] = S[k]; });
+      try { generate(false); } catch (e) { console.warn('[Song maker] tunes of an old saved song', e); } const mot = S.motifs; Object.assign(S, keep); S.motifs = mot; }
     S.modeOverride = true; S.sel = new Set();
     try { if (r.voice) window.GW_SONG_VOICE?.restore?.(r.voice); } catch (e) {}
     try { refresh(true); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {}
     setStatus('Loaded "' + (r.name || 'your song') + '" - edit it and press Save to sprite again.'); return true; }
-  window.GW_SONG_ARRANGER = { surprise, melodyLib: () => MEL_LIB.map(m => ({ id: m.id, title: m.t, feel: MEL_FEELS[m.f], genre: m.gl, mode: m.mode, parts: m.p })), useLibMelody, loadRecipe, movePart, removeParts, addPart, duplicateParts, setMyPart: (layer, notes) => { S.my = S.my || {}; S.my[layer] = Array.isArray(notes) && notes.length ? notes : null; try { refresh(); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {} return S.my[layer]; }, myParts: () => S.my || {}, keyInfo: () => ({ root: S.root, scale: [...(S.modeOverride ? SCALES[S.mode] : moodTune()[0])], name: keyName(), bpm: S.bpm }), setMyLen: (layer, k) => { S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), [layer]: Math.max(1, Math.min(8, k | 0 || 1)) }; }, drumAt: (dest, kind, t, vel, kit) => { try { drum(audio(), dest, kind, t, vel == null ? 0.9 : vel, kit || 'pop'); } catch (e) {} }, tapDrum: (kind, kit) => { try { const ctx = audio(); drum(ctx, ctx.destination, kind, ctx.currentTime + 0.01, 0.9, kit || 'pop'); } catch (e) {} }, state: S, generate, setStyle, melodyNotes, setMyMelody, play, stop, previewLayer, renderOffline, saveToSprite, diagnostics, catalog: CATALOG, genres: GENRES, moods: MOODS, themes: THEMES, maxLayers: MAX_LAYERS, twists, lengths: LENGTHS, lenSec: LEN_SEC, tempos: TEMPOS, snapBpm, tempoFor, refresh, partsFor, realEnergy, energyScore, shiftAt, altOn, sectionsFor, sectionAt, addTag, removeTag, maxTags: MAX_TAGS, mix: MIX, loudness, limit };
+  window.GW_SONG_ARRANGER = { surprise, melodyLib: () => MEL_LIB.map(m => ({ id: m.id, title: m.t, feel: MEL_FEELS[m.f], genre: m.gl, mode: m.mode, parts: m.p })), useLibMelody, loadRecipe, movePart, removeParts, addPart, duplicateParts, setMyPart: (layer, notes) => { S.my = S.my || {}; S.my[layer] = Array.isArray(notes) && notes.length ? notes : null; try { refresh(); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {} return S.my[layer]; }, myParts: () => S.my || {}, keyInfo: () => ({ root: S.root, scale: [...(S.modeOverride ? SCALES[S.mode] : moodTune()[0])], name: keyName(), bpm: S.bpm }), setMyLen: (layer, k) => { S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), [layer]: Math.max(1, Math.min(8, k | 0 || 1)) }; }, drumAt: (dest, kind, t, vel, kit) => { try { drum(audio(), dest, kind, t, vel == null ? 0.9 : vel, kit || 'pop'); } catch (e) {} }, tapDrum: (kind, kit) => { try { const ctx = audio(); drum(ctx, ctx.destination, kind, ctx.currentTime + 0.01, 0.9, kit || 'pop'); } catch (e) {} }, state: S, generate, setStyle, melodyNotes, setMyMelody, play, stop, previewLayer, renderOffline, saveToSprite, diagnostics, catalog: CATALOG, genres: GENRES, moods: MOODS, themes: THEMES, maxLayers: MAX_LAYERS, twists, lengths: LENGTHS, lenSec: LEN_SEC, tempos: TEMPOS, snapBpm, tempoFor, refresh, partsFor, realEnergy, energyScore, shiftAt, altOn, sectionsFor, sectionAt, addTag, removeTag, maxTags: MAX_TAGS, mix: MIX, loudness, limit,
+    /* Claude (8 Dec, owner): melody loop markers + "Place in Spark Studio" (read one layer, undo point, status line) */
+    melodyLoop: () => ({ parts: melLoop(), seconds: melLoop() * partSeconds(), pos: [...Array(S.parts).keys()].map(melPos) }), layerNotes, toSpark, pushUndo: () => pushSong(), status: m => setStatus(m) };
   window.GW_RUN_V1570_SONG_MAKER_TEST = diagnostics;
   const tryMount = () => { if (!mount()) setTimeout(tryMount, 300); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(tryMount, 50), { once: true }); else setTimeout(tryMount, 50);
@@ -11823,6 +11935,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (th.__wgOff > 0 && --th.__wgOff === 0 && th.__wg) { th.__wg.heavy = 0; th.__wg.ms = 0; }
   }
   function heavy(th, start) {
+    GW.__warpMark?.(performance.now());   // 8 Dec 2026 (Claude): this frame ran long on purpose (see the Bug Hunter's freezes)
     if (!guardOn() || th.__wgOff > 0) return;
     const wf = outerWarp(th); if (!wf) return;
     let g = th.__wg; if (!g || g.f !== wf) g = th.__wg = { f: wf, heavy: 0, ms: 0, rounds: 0, since: wf.started || performance.now() };
@@ -12986,6 +13099,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       const addVars = t => { Object.values(t.variables || {}).forEach(([n, v]) => { if (!(n in GV)) { GV[n] = v; Engine.variableVisible[n] = false; } }); Object.values(t.lists || {}).forEach(([n, v]) => { if (!(n in GL)) { GL[n] = Array.isArray(v) ? v.slice() : []; Engine.listVisible[n] = false; } }); };
       addVars(stage); if (!window.GW_VARS) sprites.forEach(addVars);
       (pj.monitors || []).forEach(m => { const n = m.params?.VARIABLE ?? m.params?.LIST; if (m.opcode === 'data_variable' && n in Engine.variables) Engine.variableVisible[n] = !!m.visible; if (m.opcode === 'data_listcontents' && n in Engine.lists) Engine.listVisible[n] = !!m.visible; });
+      try { window.GW_MONITORS?.fromProject?.(pj.monitors || []); } catch (e) { console.warn('[G-Warp monitors]', e); }   // 8 Dec 2026: the saved boxes come back as they were (gw-monitors-js)
       // backdrops
       const bds = [];
       const bdK = await Promise.all((stage.costumes || []).map(c => zip ? run(() => costumeFrom(zip, c, warn)) : null)); // v15.17.5: in parallel
@@ -14224,6 +14338,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     return { B, chain, add };
   }
+  /* 8 Dec 2026 (Claude, speed mission "beat TurboWarp" with the Cycles Raytracer): one sprite's scripts in Scratch's own block
+     format, made by the same converter the .sb3 save uses, for the run-without-screen-refresh compiler (gw-warp.js).
+     Returns { blocks, tops: Map(stack element -> id of its top block) }. Reads the code area only, changes nothing. */
+  window.GW_SCRATCH_JSON = { spriteBlocks(s) {
+    const ctx = { varIds: {}, listIds: {}, bcIds: {}, procs: {}, procsAll: {}, dropped: new Set(), exts: new Set() };
+    document.querySelectorAll('#workspaceCanvas .scratch-block[data-type="define_custom"]').forEach(d => { const names = JSON.parse(d.dataset.argnames || '[]'); ctx.procsAll[d.dataset.proc || ''] = { ids: names.map((_, i) => 'arg' + i + '_' + md5(new TextEncoder().encode((d.dataset.proc || '') + i)).slice(0, 8)), types: JSON.parse(d.dataset.argtypes || '[]'), warp: d.dataset.warp === 'true' }; });
+    Object.entries(ctx.procsAll).forEach(([k, v]) => { ctx.procs[k] = v; });
+    const X = exporter(ctx), tops = new Map(), E = window.Engine;
+    for (const st of document.querySelectorAll('#workspaceCanvas > .block-stack')) { if (E.sprites[Number(st.dataset.owner)] !== s) continue;
+      const kids = [...st.children].filter(x => x.classList.contains('scratch-block')); if (!kids.length) continue;
+      const f = X.chain(kids, null); if (f) { X.B[f].topLevel = true; X.B[f].parent = null; tops.set(st, f); } }
+    return { blocks: X.B, tops };
+  } };
   async function exportSB3(opts = {}) {
     const E = window.Engine; if (!E) return null;
     const G = s => s && !s.isClone;
@@ -14270,7 +14397,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     spriteTargets.forEach(({ s, blocks }) => {
       targets.push({ isStage: false, name: s.name, variables: Object.fromEntries(Object.entries(s.localVars || {}).map(([nm, v]) => [vid(nm), [nm, v]])), lists: Object.fromEntries(Object.entries(s.localLists || {}).map(([nm, v]) => [lid(nm), [nm, Array.isArray(v) ? v.slice() : []]])), broadcasts: {}, blocks, comments: commentsFor(s, blocks), currentCostume: s.activeCostume || 0, costumes: (s.costumes || []).map(costume), sounds: (s.sounds || []).map(sound).filter(Boolean), volume: s.volume ?? 100, layerOrder: order.indexOf(s) + 1, visible: s.visible !== false, x: Math.round(s.x * 1000) / 1000, y: Math.round(s.y * 1000) / 1000, size: s.size ?? 100, direction: s.direction ?? 90, draggable: !!s.draggable, rotationStyle: s.rotationStyle || 'all around' });
     });
-    const monitors = Object.keys(GV).filter(nm => E.variableVisible?.[nm]).map(nm => ({ id: ctx.varIds[nm], mode: 'default', opcode: 'data_variable', params: { VARIABLE: nm }, spriteName: null, value: E.variables[nm], width: 0, height: 0, x: 5, y: 5, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true }));
+    const monitors = (() => { try { return window.GW_MONITORS?.toProject?.({ GV, GL, E, vid, lid }) || null; } catch (e) { console.warn('[G-Warp monitors]', e); return null; } })() || Object.keys(GV).filter(nm => E.variableVisible?.[nm]).map(nm => ({ id: ctx.varIds[nm], mode: 'default', opcode: 'data_variable', params: { VARIABLE: nm }, spriteName: null, value: E.variables[nm], width: 0, height: 0, x: 5, y: 5, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true }));
     // v15.10.0: list the extensions the project uses (and where TurboWarp can load them from)
     const extIds = [...ctx.exts].filter(x => x && !/^(motion|looks|sound|event|control|sensing|operator|data|procedures|argument)$/.test(x)), knownURLs = { ...(window.GW?.__projectExt?.urls || {}) };
     try { window.GW_EXT_BRIDGE?.registry?.forEach((r, id) => { if (r.url && /^https?:/.test(r.url)) knownURLs[id] = r.url; }); } catch {}
@@ -14857,7 +14984,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   setInterval(() => {
     if (!E.isRunning || E.isPaused || document.hidden) { slowFor = 0; return; }
     const fps = Number(E.actualFps) || 60, target = window.GW_SETTINGS?.targetFps?.() || 60;
-    if (fps < Math.min(20, target * 0.5)) slowFor++; else slowFor = 0;
+    // 8 Dec 2026 (Claude): not while a "run without screen refresh" block works on purpose (few frames, like in Scratch/TurboWarp)
+    const wl = window.GW && GW.__warpLong, warpNow = !!(wl && wl.length && performance.now() - wl[wl.length - 1] < 1500);
+    if (fps < Math.min(20, target * 0.5) && !warpNow) slowFor++; else slowFor = 0;
     if (slowFor >= 5 && performance.now() - lastSlowLog > 30000) { lastSlowLog = performance.now(); slowFor = 0; const clones = E.sprites.filter(s => s.isClone).length; health.event('slow', `Running slowly (${fps} FPS) with ${E.threads?.length || 0} scripts running, ${clones} clones, ${E.sprites.length} sprites on the stage.`); }
   }, 1000);
   addEventListener('error', e => { if (E.isRunning) health.event('error', String(e.message || 'error').slice(0, 180)); });
@@ -23840,6 +23969,9 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
       if (document.visibilityState !== 'visible' || at < 15000 || at < busyAt + 1000) return;
       if (d >= 1000) { if (!runAt && inAt < at - 5000) return; /* editing: only when someone was editing right then */ award('freeze', `${(d / 1000).toFixed(1)} s while ${runAt ? 'a project ran' : 'editing'}`); return; }
       if (d < 80 || !runAt || at < runAt + 3000) return; // the first 3 s of a run: costumes and scripts get ready
+      // 8 Dec 2026 (Claude, owner: the Cycles Raytracer "gives a lot of bugs" online): a "run without screen refresh" block that used its
+      // time (500 ms, like Scratch/TurboWarp) ran long because the project asked for it, so that frame is not a hiccup
+      { const ws = (window.GW && GW.__warpLong) || []; for (let i = ws.length - 1; i >= 0 && ws[i] >= at - 5; i--) if (ws[i] <= at + d + 100) return; }
       hic = hic.filter(x => at - x.at < 10000); hic.push({ at, d });
       if (hic.length >= 6) { award('stutter', `${hic.length} freezes in 10 s, the longest ${Math.round(Math.max(...hic.map(x => x.d)))} ms`); hic = []; }
     };
@@ -28488,6 +28620,12 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
 #gwSpark3 .sp3-voice{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #gwSpark3 .sp3-voice .rec[aria-pressed=true]{background:#b91c1c;border-color:#ef4444}
 #gwSpark3 .sp3-help{color:var(--sub);font-size:11px;padding:0 14px 8px}
+/* Claude (8 Dec, owner): the bar that links a layer opened from the Song maker back to it */
+#gwSpark3 .sp3-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 14px 10px;padding:6px 8px 6px 12px;border:1px solid var(--c,var(--acc));border-left-width:4px;border-radius:10px;background:var(--panel)}
+#gwSpark3 .sp3-link[hidden]{display:none}
+#gwSpark3 .sp3-link .t{flex:1;min-width:180px;color:var(--sub)}
+#gwSpark3 .sp3-link .t b{color:var(--txt)}
+#gwSpark3 .sp3-link .t i{color:#facc15;margin-right:6px}
 </style>
 <script id="gw-claude-spark3">/* Claude (8 Nov, owner: "rework Spark Studio 100%") - Spark Studio 3.
    One studio: Melody, Backing, Bass, Drums and Fills are stacked tracks on ONE timeline with one play line, plus a Voice track.
@@ -28631,15 +28769,48 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
  function nudge(ds,dr){const t=TD(st.sel),L=[...st.pick];if(!L.length)return;push();L.forEach(x=>{const len=t.drum?1:x.l;x.s=Math.max(0,Math.min(steps()-len,x.s+ds));if(t.drum)x.k=Math.max(0,Math.min(DR.length-1,x.k+dr));else x.n=Math.max(t.lo,Math.min(t.hi,x.n+dr));});draw();}
  /* ---------- Song maker link ---------- */
  const parts=()=>Math.max(1,st.bars/2);
- function useTrack(id,quiet){const sa=SA();if(!sa?.setMyPart)return say('The Song maker is not ready yet.'),false;const t=TD(id),N=st.T[id].notes.filter(x=>x.s<steps());
+ /* Claude (8 Dec, owner): a layer opened from the Song maker's layer list ("Spark Studio" button) - see fromLayer below.
+    Drum hits Spark has no row for (rim, shaker, crash...) sit on the nearest row and go back as what they were. */
+ const NEAR={shaker:'hat',cowbell:'hat',ride:'ohat',crash:'ohat',rim:'clap',timp:'kick',tom1:'snare',tom2:'snare',tom3:'snare'},near=k=>Math.max(0,DR.findIndex(d=>d[0]===(NEAR[k]||k)));
+ const LINK={id:null,sig:'',ins:'',song:'',undo:0};
+ function useTrack(id,quiet,link){const sa=SA();if(!sa?.setMyPart)return say('The Song maker is not ready yet.'),false;const t=TD(id),N=st.T[id].notes.filter(x=>x.s<steps());
+  if(!link&&LINK.id===id)endLink(); /* Claude (8 Dec, owner): sending the track by hand ends the link to the Song maker's layer */
   if(!N.length){if(!quiet)say(t.name+' is empty - draw some notes first.');return false;}
   sa.setMyLen?.(id,parts());
-  if(id==='melody')sa.setMyMelody(N.map(x=>({step:x.s,len:x.l,deg:0,n:x.n})),st.T[id].ins[0]);
-  else if(t.drum)sa.setMyPart(id,N.map(x=>({step:x.s,kind:DR[x.k][0]})));
+  if(id==='melody')sa.setMyMelody(N.map(x=>({step:x.s,len:x.l,deg:0,n:x.n})),link&&link.keepIns?undefined:st.T[id].ins[0]); /* Claude (8 Dec, owner): a melody opened from the Song maker keeps the Song maker's instruments */
+  else if(t.drum)sa.setMyPart(id,N.map(x=>({step:x.s,kind:x.o&&near(x.o)===x.k?x.o:DR[x.k][0]})));
   else sa.setMyPart(id,N.map(x=>({step:x.s,len:x.l,deg:0,n:x.n})));
   if(!quiet)say('The Song maker now plays your '+t.name+' ('+st.bars+' bars = '+parts()+' part'+(parts()>1?'s':'')+', then it repeats).');return true;}
  function useAll(){const done=TR.filter(t=>useTrack(t.id,true)).map(t=>t.name);say(done.length?'Song maker now plays your '+done.join(', ')+'. Empty tracks stay the Song maker\'s own.':'Draw something first - nothing was changed.');try{done.length&&window.GW?.toast?.('Spark Studio: '+done.join(', ')+' sent to the Song maker');}catch(e){}}
- function fromSong(){const sa=SA();if(!sa)return say('Open the Song maker once first.');push();const my=sa.myParts?.()||{},S=sa.state||{},len=my.len||{};let got=[];
+ /* Claude (8 Dec, owner: "Place in Spark Studio"): the Song maker's layer list opens ONE layer here - exactly the notes it plays
+    now, made-up or yours (GW_SONG_ARRANGER.layerNotes), one whole melody loop long. Change anything, then "Back to Song maker"
+    (or the Song maker tab) sends it with useTrack - the normal "Use in Song maker" path - after an undo point in the Song maker.
+    Nothing changes there if you changed nothing, or if that song changed in the meantime. */
+ const sigOf=id=>JSON.stringify([st.bars,st.T[id].notes.filter(x=>x.s<steps()).map(x=>TD(id).drum?[x.s,x.k]:[x.s,x.l,x.n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||(a[2]||0)-(b[2]||0))]);
+ const songSig=id=>{const S=SA()?.state||{};return JSON.stringify([S.seed,S.parts,S.bpm,S.genre,S.mood,S.tune,S.grid&&S.grid[id],(S.my&&S.my[id])||null,S.myMelody||null,(S.partMeta||[]).map(m=>m&&m.g)]);};
+ function endLink(){LINK.id=null;const b=by('sp3Link');if(b)b.hidden=true;}
+ function linkBar(){const R=by('gwSpark3');if(!R)return null;let b=by('sp3Link');if(b)return b;
+  b=document.createElement('div');b.id='sp3Link';b.className='sp3-link';b.hidden=true;b.setAttribute('role','region');b.setAttribute('aria-label','Opened from the Song maker');
+  (R.querySelector('.sp3-top')||R.firstChild).after(b);
+  b.addEventListener('click',e=>{const a=e.target.closest('[data-link]')?.dataset.link;if(a==='back')linkBack(true);else if(a==='close'){endLink();say('Closed. The Song maker stays as it was.');}});
+  R.addEventListener('click',e=>{if(!LINK.id)return;const u=e.target.closest('[data-use]');if((u&&u.dataset.use===LINK.id)||e.target.closest('#sp3UseAll,#sp3From,#sp3Last'))endLink();},true);
+  return b;}
+ function fromLayer(id){const sa=SA(),t=TD(id),L=sa?.layerNotes?.(id);if(!L)return say('Open the Song maker once first.'),false;push();
+  st.bars=L.parts*2;st.x=0;st.from=0;st.pick.clear();const hs=by('sp3Hs');if(hs)hs.scrollLeft=0;
+  st.T[id].notes=t.drum?L.notes.map(x=>({s:x.step,k:near(x.kind),...(DR.some(d=>d[0]===x.kind)?{}:{o:x.kind})})):L.notes.map(x=>({s:x.step,l:Math.max(1,x.len|0),n:x.n}));
+  if(t.drum){if(['pop','lofi','break','808'].includes(L.kit))st.kit=L.kit;}else if(/^studio:/.test(L.lead||'')&&names().includes(L.lead.slice(7)))st.T[id].ins=[L.lead.slice(7)];
+  Object.assign(LINK,{id,sig:sigOf(id),ins:st.T[id].ins[0],song:songSig(id),undo:st.undo.length});
+  selTrack(id);syncUI();draw();
+  const b=linkBar();if(b){b.style.setProperty('--c',t.c);b.innerHTML=`<span class="t"><i class="fa-solid fa-bolt" aria-hidden="true"></i><b>${t.name}</b> from the Song maker: ${st.bars} bars = ${L.parts} part${L.parts>1?'s':''}${L.loop===L.parts?', one whole melody':''}. Change any note, then go back.</span><button type="button" class="use" data-link="back" id="sp3LinkBack" title="Put your ${t.name} into the Song maker and go back. Nothing changes there if you changed nothing. Undo in the Song maker takes it back."><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Song maker</button><button type="button" data-link="close" id="sp3LinkClose" title="Close this bar - the Song maker stays as it was" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;b.hidden=false;}
+  say('Loaded the Song maker\'s '+t.name+': the notes it plays now'+(t.drum?' (on Spark Studio\'s 5 drum rows)':'')+'. Change anything, then press Back to Song maker.');return true;}
+ function linkBack(go){const id=LINK.id,sa=SA();if(!id||!sa)return false;const t=TD(id),keepIns=st.T[id].ins[0]===LINK.ins,changed=st.undo.length>=LINK.undo&&sigOf(id)!==LINK.sig,same=songSig(id)===LINK.song;endLink();
+  let msg='',done=false;
+  if(!changed)msg=go?'Nothing changed in Spark Studio - the Song maker keeps its own '+t.name+'.':'';
+  else if(!same)msg='The Song maker\'s song changed since you opened '+t.name+' here, so it was not put in. Use the arrow next to '+t.name+' to send it anyway.';
+  else if(!st.T[id].notes.some(x=>x.s<steps()))msg=t.name+' is empty here, so the Song maker keeps its own. To make it quiet, turn its squares off.';
+  else{sa.pushUndo?.();done=useTrack(id,true,{keepIns});if(done){sa.setMyLen?.(id,parts());sa.refresh?.();msg='The Song maker now plays your '+t.name+' from Spark Studio. Undo takes it back.';}}
+  if(msg)say(msg);if(go)by('gwSndTab-song')?.click();if(msg){try{sa.status?.(msg);}catch(e){}try{window.GW?.toast?.(msg);}catch(e){}}return done;}
+ function fromSong(only){if(only&&TD(only))return fromLayer(only);endLink();const sa=SA();if(!sa)return say('Open the Song maker once first.');push();const my=sa.myParts?.()||{},S=sa.state||{},len=my.len||{};let got=[];
   const mm=Array.isArray(S.myMelody)&&S.myMelody.length&&S.tune==='mine'?S.myMelody:null;
   if(mm&&mm.every(x=>Number.isFinite(x.n))){st.T.melody.notes=mm.map(x=>({s:x.step,l:Math.max(1,x.len),n:x.n}));got.push('Melody');}
   else{try{const N=[];for(let p=0;p<parts();p++)(sa.melodyNotes?.(p)||[]).forEach(([s,l,n])=>N.push({s:Math.round(s)+32*p,l:Math.max(1,Math.round(l)),n}));if(N.length){st.T.melody.notes=N.filter(x=>x.s<steps());got.push('Melody (the song\'s own tune)');}}catch(e){}}
@@ -28749,7 +28920,9 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
    const buf=await a.decodeAudioData(await new Blob(parts).arrayBuffer());const asset=S.addSound('Spark mix',buf,{source:'spark'});
    say(asset?'Saved as the sound “'+asset.name+'” in this sprite’s sounds.':'Could not save the sound.');}
   catch(e){say('Could not save the mix: '+(e.message||e));}finally{try{G.out.disconnect(dest);}catch(e){}st.loop=keep.loop;st.from=keep.from;st.bouncing=false;if(btn)btn.disabled=false;}}
- window.GW_SPARK3={bounce,state:st,tracks:TR,play,stop,undo,redo,useTrack,useAll,fromSong,select:selTrack,draw,voice:V,lastSession};
+ /* Claude (8 Dec, owner): going back with the Song maker tab works like "Back to Song maker" */
+ document.addEventListener('click',e=>{if(LINK.id&&e.target.closest?.('#gwSndTab-song'))linkBack(false);},true);
+ window.GW_SPARK3={bounce,state:st,tracks:TR,play,stop,undo,redo,useTrack,useAll,fromSong,select:selTrack,draw,voice:V,lastSession,link:()=>({...LINK}),back:linkBack};
 })();</script>
 <style id="gw-claude-spark-tab-css">
 #gwSparkHost{display:flex;flex-direction:column;gap:14px;padding:4px}
@@ -30810,7 +30983,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     tick.gwRunCritical = true; setInterval(tick, 1000); // not slowed down by gw-run-throttle.js while a project runs
   }
 })();</script>
-<script src="gw-fast.js" onerror="this.remove()"></script><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
+<script src="gw-fast.js" onerror="this.remove()"></script><script src="gw-warp.js" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
 <script id="gw-claude-typed-undo">/* Claude (22 Nov, fuzzer find): a value typed into a block lives only in the input's .value, but undo snapshots copy the
    code area's HTML - so the snapshot kept the OLD value, typing never made an undo step, and Undo+Redo lost what was typed.
    Now every snapshot first writes the typed values into the HTML, and finishing an edit (change / Enter / Tab / leaving the
@@ -30983,6 +31156,147 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
       try { window.GW_LOADER?.stop?.(load); } catch {}
     }
   })();
+})();
+</script>
+<style id="gw-monitors-css">/* 8 Dec 2026 (Claude, owner): variable boxes in Scratch's look (see gw-monitors-js) */
+[data-var-monitor].gwm{background:#e6f0ff!important;color:#575e75!important;border:1px solid #c3cfe2!important;border-radius:5px!important;padding:3px 6px!important;font:600 12px/1.25 "Helvetica Neue",Helvetica,Arial,sans-serif!important;box-shadow:none!important;max-width:none!important;display:flex;flex-direction:column;gap:3px;transform-origin:0 0;white-space:nowrap}
+[data-var-monitor].gwm .gwm-r{display:flex;align-items:center;gap:6px}
+[data-var-monitor].gwm .gwm-l{font-weight:700}
+[data-var-monitor].gwm .gwm-v{background:#ff8c1a;color:#fff;border-radius:4px;padding:1px 6px;min-width:40px;max-width:300px;overflow:hidden;text-overflow:ellipsis;text-align:center}
+[data-var-monitor].gwm.gwm-large{background:#ff8c1a!important;border-color:#ff8c1a!important;padding:2px 8px!important}
+[data-var-monitor].gwm.gwm-large .gwm-l{display:none}
+[data-var-monitor].gwm.gwm-large .gwm-v{font-size:15px;padding:1px 0;min-width:0}
+[data-var-monitor].gwm .gwm-s{width:100%;min-width:120px;margin:0 0 1px;accent-color:#4c97ff;cursor:pointer}
+.gwm-menu button[aria-checked="true"]{color:#93c5fd}
+.gwm-menu form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:6px 10px 10px;font-size:12px}
+.gwm-menu form input{width:100px;padding:4px 6px;border-radius:7px;border:1px solid #3b2a77;background:#0d1222;color:#e8eaf6}
+.gwm-menu form .gwm-ok{grid-column:1/3;justify-content:center;background:#4c3fb0}
+</style>
+<script id="gw-monitors-js">/* 8 Dec 2026 (Claude, owner: "the project will open exactly how it was left ... the sliders on top ... the exact location"):
+   variable boxes the way Scratch and TurboWarp show them.
+   - Opening a project brings its boxes back as they were saved: normal readout, large readout or slider (its range and whole
+     number setting), at the saved place (stage units, so it stays right at any stage size), shown or hidden, at once (before,
+     saved boxes only appeared when a "show variable" block ran, stacked on the left). List boxes: saved place and size.
+   - A sprite's own variable shows "Sprite: name" with that sprite's value. Numbers show like Scratch (at most 6 decimals).
+   - Right-click a variable box: normal readout, large readout, slider, change slider range, hide.
+   - Saving (.sb3 / .gb3) keeps all of it.
+   Off: window.GW_MONITORS_OFF = true before the page loads (the old "name: value" boxes). */
+(() => {
+  if (window.GW_MONITORS_OFF === true || !window.GW) return;
+  const GW = window.GW, E = () => window.Engine || {}, by = id => document.getElementById(id);
+  const META = {};                                     // variable name -> { mode, min, max, discrete, sprite }
+  const K = () => { const c = by('stageCanvas'), w = c && c.getBoundingClientRect().width; return w ? w / 480 : 1; };
+  const meta = n => META[n] || (META[n] = { mode: 'default', min: 0, max: 100, discrete: true, sprite: null });
+  const owner = n => { const m = META[n]; if (!m || !m.sprite) return null; return (E().sprites || []).find(s => s && !s.isClone && s.name === m.sprite) || null; };
+  const value = n => { const s = owner(n); if (s && s.localVars && s.localVars[n] !== undefined) return s.localVars[n]; return E().variables ? E().variables[n] : undefined; };
+  const setValue = (n, v) => { const s = owner(n); if (s && s.localVars && s.localVars[n] !== undefined) s.localVars[n] = v; else if (E().variables) E().variables[n] = v; };
+  const show = v => (typeof v === 'number' ? String(Number(v.toFixed(6))) : v === true ? 'true' : v === false ? 'false' : String(v ?? ''));
+  const VP = () => (window.GW_STAGE_DRAG && window.GW_STAGE_DRAG.varPos) || null;
+  function place(el, n, k) { const P = VP(), p = P && P[n]; if (!p) return; const l = p.x * k + 'px', t = p.y * k + 'px', S = el.style;
+    if (S.left !== l) S.setProperty('left', l, 'important'); if (S.top !== t) S.setProperty('top', t, 'important'); if (S.right !== 'auto') S.setProperty('right', 'auto', 'important'); }
+  function paint(el, n, x) {
+    const m = META[n], mode = m ? m.mode : el.classList.contains('gw16-large') ? 'large' : 'default';
+    let p = el.__gwm;
+    if (!p || p.mode !== mode || !p.v.isConnected || !el.classList.contains('gwm')) {
+      el.classList.add('gwm'); el.classList.toggle('gwm-large', mode === 'large'); el.textContent = '';
+      const r = document.createElement('div'), l = document.createElement('span'), v = document.createElement('span'); r.className = 'gwm-r'; l.className = 'gwm-l'; v.className = 'gwm-v'; r.append(l, v); el.append(r);
+      let s = null;
+      if (mode === 'slider') { s = document.createElement('input'); s.type = 'range'; s.className = 'gwm-s'; s.setAttribute('aria-label', n + ' slider');
+        s.addEventListener('input', () => { const y = Number(s.value); setValue(n, y); v.textContent = show(y); if (el.__gwm) el.__gwm.val = y; try { GW.markDirty?.(); } catch (e) {} });
+        el.append(s); }
+      p = el.__gwm = { mode, l, v, s, lab: null, val: {}, rng: '' };
+    }
+    const lab = m && m.sprite ? m.sprite + ': ' + n : n; if (p.lab !== lab) { p.l.textContent = lab; p.lab = lab; }
+    if (p.s) { const rng = m.min + ',' + m.max + ',' + m.discrete; if (p.rng !== rng) { p.s.min = String(m.min); p.s.max = String(m.max); p.s.step = m.discrete ? '1' : '0.01'; p.rng = rng; p.val = {}; } }
+    if (p.val !== x) { p.val = x; p.v.textContent = show(x); if (p.s && document.activeElement !== p.s) p.s.value = String(Number(x) || 0); }
+  }
+  let cache = null, cacheT = 0;
+  const mons = () => { const now = performance.now(); if (!cache || now - cacheT > 1000) { const b = by('stageCanvas')?.parentElement || document; cache = [...b.querySelectorAll('[data-var-monitor]')]; cacheT = now; } return cache; };
+  function refresh() {
+    const e = E(), k = K(), tf = k === 1 ? '' : `scale(${k})`;
+    for (const el of mons()) { if (!el.isConnected) continue;
+      const n = el.getAttribute('data-var-monitor'), x = value(n), d = e.variableVisible?.[n] === false || x === undefined ? 'none' : '';
+      if (el.style.display !== d) el.style.display = d; if (d) continue;
+      paint(el, n, x); if (el.style.transform !== tf) el.style.transform = tf; place(el, n, k); }
+  }
+  let queued = false;
+  const refreshSoon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; try { refresh(); } catch (err) { console.warn('[G-Warp monitors]', err); } }); };
+  GW.refreshVariableMonitors = refreshSoon;
+  const baseEnsure = GW.ensureMonitor;
+  if (typeof baseEnsure === 'function') GW.ensureMonitor = function (kind, name) { const el = baseEnsure.apply(this, arguments); cache = null; if (el && kind !== 'list') refreshSoon(); return el; };
+  let lastK = 0; setInterval(() => { const k = K(); if (k !== lastK) { lastK = k; refreshSoon(); } }, 500);   // the stage changed size
+
+  // ---- a project's saved boxes (called by the .sb3 import, before its sprites are made)
+  function fromProject(list) {
+    for (const k in META) delete META[k];
+    const P = VP(), L = window.GW_LIST_MONITORS && window.GW_LIST_MONITORS.POS, e = E(), shown = [];
+    if (P) for (const k in P) delete P[k];
+    if (L) for (const k in L) delete L[k];
+    for (const m of list || []) {
+      const n = m && m.params && (m.params.VARIABLE ?? m.params.LIST); if (n == null) continue;
+      const x = Number(m.x), y = Number(m.y), xy = Number.isFinite(x) && Number.isFinite(y);
+      if (m.opcode === 'data_variable') {
+        const mm = meta(n); mm.mode = m.mode === 'large' ? 'large' : m.mode === 'slider' ? 'slider' : 'default'; mm.sprite = m.spriteName || null;
+        if (m.sliderMin !== null && m.sliderMin !== undefined && Number.isFinite(+m.sliderMin)) mm.min = +m.sliderMin;
+        if (m.sliderMax !== null && m.sliderMax !== undefined && Number.isFinite(+m.sliderMax)) mm.max = +m.sliderMax;
+        mm.discrete = m.isDiscrete !== false;
+        if (P && xy) P[n] = { x, y };
+        if (mm.sprite && e.variableVisible) e.variableVisible[n] = !!m.visible;
+        if (m.visible) shown.push(n);
+      } else if (m.opcode === 'data_listcontents' && L && xy) L[n] = { x, y, w: +m.width > 0 ? +m.width : 100, h: +m.height > 0 ? +m.height : 170 };
+    }
+    cache = null;
+    const showAll = () => { for (const n of shown) { try { GW.ensureMonitor('var', n); } catch (err) {} } refreshSoon(); };
+    showAll(); setTimeout(showAll, 400); setTimeout(showAll, 1500);   // again once the sprites (their own variables) exist
+  }
+  // ---- saving: the boxes as Scratch keeps them (used by the .sb3 / .gb3 export)
+  function toProject({ GV, GL, E: e, vid, lid }) {
+    const P = VP() || {}, L = (window.GW_LIST_MONITORS && window.GW_LIST_MONITORS.POS) || {}, out = [], k = K();
+    const names = new Set([...Object.keys(META), ...Object.keys(GV || {}).filter(n => e.variableVisible?.[n])]);
+    for (const n of names) {
+      if (!(n in (GV || {})) && !owner(n)) continue;                 // a variable that is gone
+      const m = META[n] || { mode: 'default', min: 0, max: 100, discrete: true, sprite: null };
+      let p = P[n]; if (!p) { const el = document.querySelector(`[data-var-monitor="${CSS.escape(n)}"]`); p = el && el.offsetParent ? { x: el.offsetLeft / k, y: el.offsetTop / k } : { x: 5, y: 5 }; }
+      out.push({ id: vid(n), mode: m.mode, opcode: 'data_variable', params: { VARIABLE: n }, spriteName: m.sprite || null, value: value(n) ?? 0, width: 0, height: 0,
+        x: Math.round(p.x), y: Math.round(p.y), visible: e.variableVisible?.[n] !== false && (n in META ? !!e.variableVisible?.[n] : true), sliderMin: m.min, sliderMax: m.max, isDiscrete: m.discrete });
+    }
+    for (const n of Object.keys(GL || {})) { const q = L[n], vis = e.listVisible?.[n] === true; if (!q && !vis) continue; const r = q || { x: 5, y: 5, w: 100, h: 170 };
+      out.push({ id: lid(n), mode: 'list', opcode: 'data_listcontents', params: { LIST: n }, spriteName: null, value: [], width: Math.round(r.w || 100), height: Math.round(r.h || 170), x: Math.round(r.x), y: Math.round(r.y), visible: vis }); }
+    return out;
+  }
+  // ---- right-click a variable box
+  const mk = (tag, cls, txt) => { const d = document.createElement(tag); if (cls) d.className = cls; if (txt != null) d.textContent = txt; return d; };
+  const closeMenu = () => document.querySelectorAll('.gwm-menu').forEach(m => m.remove());
+  function openAt(root, x, y) { root.style.left = Math.max(4, Math.min(x, innerWidth - 300)) + 'px'; root.style.top = Math.max(4, Math.min(y, innerHeight - 300)) + 'px'; document.body.append(root); root.querySelector('button,input')?.focus(); }
+  function menu(x, y, n) {
+    closeMenu(); const m = meta(n), root = mk('div', 'gw16-menu gwm-menu'); root.setAttribute('role', 'menu'); root.setAttribute('aria-label', 'Variable box');
+    root.append(mk('div', 'gw16-sec', m.sprite ? m.sprite + ': ' + n : n));
+    const item = (icon, label, on, fn) => { const b = mk('button'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.append(mk('i', 'fa-solid ' + icon), mk('span', null, label));
+      b.addEventListener('click', () => { closeMenu(); fn(); try { GW.markDirty?.(); } catch (e) {} }); root.append(b); };
+    item('fa-font', 'Normal readout', m.mode === 'default', () => { m.mode = 'default'; refreshSoon(); });
+    item('fa-text-height', 'Large readout', m.mode === 'large', () => { m.mode = 'large'; refreshSoon(); });
+    item('fa-sliders', 'Slider', m.mode === 'slider', () => { m.mode = 'slider'; refreshSoon(); });
+    if (m.mode === 'slider') item('fa-ruler-horizontal', 'Change slider range', false, () => range(x, y, n));
+    item('fa-eye-slash', 'Hide', false, () => { const e = E(); if (e.variableVisible) e.variableVisible[n] = false; refreshSoon(); });
+    openAt(root, x, y);
+  }
+  // Scratch's rule: a decimal point in either number makes the slider go in decimals
+  function range(x, y, n) {
+    closeMenu(); const m = meta(n), root = mk('div', 'gw16-menu gwm-menu'), f = mk('form'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Slider range for ' + n);
+    root.append(mk('div', 'gw16-sec', 'Slider range: ' + n));
+    const lo = mk('input'), hi = mk('input'); lo.type = hi.type = 'text'; lo.inputMode = hi.inputMode = 'decimal'; lo.value = String(m.min); hi.value = String(m.max);
+    const ok = mk('button', 'gwm-ok', 'OK'); ok.type = 'submit';
+    f.append(mk('label', null, 'Minimum'), lo, mk('label', null, 'Maximum'), hi, ok);
+    f.addEventListener('submit', ev => { ev.preventDefault(); const a = Number(lo.value), b = Number(hi.value); if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) { hi.setCustomValidity('The maximum must be bigger than the minimum'); hi.reportValidity(); return; }
+      m.min = a; m.max = b; m.discrete = !(lo.value.includes('.') || hi.value.includes('.')); closeMenu(); refreshSoon(); try { GW.markDirty?.(); } catch (e) {} });
+    hi.addEventListener('input', () => hi.setCustomValidity(''));
+    root.append(f); openAt(root, x, y);
+  }
+  addEventListener('contextmenu', ev => { const el = ev.target.closest?.('[data-var-monitor]'); if (!el) return; ev.preventDefault(); ev.stopImmediatePropagation(); menu(ev.clientX, ev.clientY, el.getAttribute('data-var-monitor')); }, true);
+  addEventListener('pointerdown', ev => { if (!ev.target.closest?.('.gwm-menu')) closeMenu(); }, true);
+  addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMenu(); }, true);
+  window.GW_MONITORS = { fromProject, toProject, meta: META, refresh: refreshSoon };
+  refreshSoon();
 })();
 </script>
 </body>
