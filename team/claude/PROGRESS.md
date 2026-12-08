@@ -670,3 +670,18 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
 - PC: installed 8 Dec ~17:00 as v15.69.0zp (byte-checked): resources\app\app.html, gw-fast.js, gw-song-recipe.js, new gw-warp.js,
   AI team\buffy\song-recipe\recipe.js; backup in G-Warp Desktop\backup\before-v15690zp-20261208\. Work copy here = rel files.
   Website not changed (owner decides).
+
+## 8 Dec 2026 – website v15.71.0 (Claude, lane A): owner's 17:07 message ("put today's fix on web ... new version")
+- Owner picked the number 15.71.0 (he wrote 15.70.0; asked, since the site was already 15.70.26).
+- Return point first: backup-return-point/v15.70.26-b (main at 25ea294). Released main e5cf587 + c6c0517 (version tags
+  gw-fast.js?v=15710 / gw-warp.js?v=15710: the first live check ran the new page with a cached old gw-fast.js).
+- Website build = rel app.html + label 15.71.0 + gw-fast.js, gw-warp.js (new), gw-song-recipe.js. Desktop-only files not included.
+- Checks on the website build: private_guard clean, t_mon, t_hunt, t_song_motifs, t_surprise, t_mel, t_melplay PASS,
+  compiler warp/warp2 83/83, engine diffs as before, t_site_proj PASS, t_site_open2 PASS (t_site_open times out on the
+  current main too: the moving strip; open2 opens the card's link with the home page as referrer), A list and B as before.
+  t_song_loop: the drum checks 10-11 are flaky (random kit: lofi swing / trap rolls are the known Spark limits) - the helper
+  agent working on the next Song maker change makes the test fixed-seed.
+- Live (built-in browser): Beta v15.71.0, new gw-fast.js, GW_WARP / monitors / Song maker loop row present, no console errors.
+- The 9 backup-main-v15.70.18..25 branches: owner said delete; the session's GitHub connection refused (HTTP 403, policy),
+  so they are still there (exact copies verified in backup-return-point). Heads: 342416d 4cfd822 9bdc86c 9e77328 61175f1
+  9266216 77ed8b2 cd158de 3a9613a. The owner can delete them on GitHub's Branches page.

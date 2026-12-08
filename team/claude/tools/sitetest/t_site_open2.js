@@ -1,0 +1,20 @@
+// website: clicking a random-project card on the home page opens that Scratch project in G-Warp at once (no question);
+// the same link from anywhere else still asks first. Scratch answers stubbed (a small project).
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});const ctx=await b.newContext({viewport:{width:1440,height:900}});const errs=[];
+await ctx.route(/trampoline\.turbowarp\.(org|xyz)\/api\/projects\/(\d+)/,r=>{const id=+r.request().url().match(/projects\/(\d+)/)[1];if(id%3)return r.fulfill({status:404,contentType:'application/json',body:'{}'});
+  r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({id,title:'Stub game '+id,author:{username:'maker'+(id%97)},project_token:'tok'})})});
+await ctx.route(/projects\.scratch\.mit\.edu\/\d+/,r=>r.fulfill({status:200,contentType:'application/octet-stream',headers:{'access-control-allow-origin':'*'},body:fs.readFileSync('/home/claude/gwt/mini.sb3')}));
+await ctx.route(/cdn2\.scratch\.mit\.edu/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')}));
+await ctx.route(/api\.github\.com/,r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
+const home=await ctx.newPage();home.on('pageerror',e=>errs.push('home: '+e.message.slice(0,120)));await home.goto('http://127.0.0.1:8123/index.html');
+await home.evaluate(()=>document.getElementById('projBar').scrollIntoView({block:'center'}));await home.waitForFunction(()=>document.querySelectorAll('#projTrack .proj').length>=3,null,{timeout:30000});
+const bb=await home.locator('#projBar').boundingBox();await home.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await home.waitForTimeout(300);
+const href=await home.evaluate(()=>document.querySelectorAll('#projTrack .proj .open')[1].getAttribute('href'));
+const id=href.match(/\d{10}/)[0];
+const app=await ctx.newPage();await app.goto('http://127.0.0.1:8123/'+href,{referer:'http://127.0.0.1:8123/index.html'});   // the card's link, opened with the home page as referrer (the strip moves under a click)app.on('pageerror',e=>errs.push('app: '+e.message.slice(0,120)));
+const wait=async(pg,ms)=>{const t0=Date.now();let r;while(Date.now()-t0<ms){await pg.waitForTimeout(500);r=await pg.evaluate(()=>({sprites:(window.Engine?.sprites||[]).filter(s=>!s.isClone).map(s=>s.name),busy:!!document.getElementById('gw8ImportBusy'),asked:!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Load project'&&b.offsetParent)}));if((r.sprites.includes('A')&&!r.busy)||r.asked)break;}return r;};
+const fromHome=await wait(app,40000);
+const other=await ctx.newPage();await other.goto('http://127.0.0.1:8123/app.html#scratch='+id);const elsewhere=await wait(other,15000);
+const ok=fromHome.sprites.includes('A')&&!fromHome.asked&&elsewhere.asked&&!elsewhere.sprites.includes('A')&&!errs.length;
+console.log(ok?'PASS':'FAIL',JSON.stringify({id,fromHome,elsewhere,url:app.url()}),errs.slice(0,3));await b.close()})();
