@@ -32,7 +32,7 @@ Only the current version is supported: the live website (https://creapter1.githu
 - The editor: `app.html`, the `gw-*.js` files and the other scripts it loads from this repository.
 - Opening projects: `.sb3`, `.pmp` and other project files, and "Load a project from the web" (Scratch, TurboWarp and PenguinMod links). For example, a project, title or file that runs code or changes the page when it shouldn't.
 - The home page's Random Scratch projects strip and Bug Hunter board.
-- Extension safety labels and warnings: an extension that gets past them, or a label that is wrong.
+- Extension safety labels and warnings (Safe, Moderate, Dangerous, and Unverified from the next update): an extension that gets past them, or a label that is wrong.
 - Cloud variables and LAN rooms: sending data without asking, or more data than the page says.
 - The visit counter (`gw-stats.js`): for example, a way to store anything other than counts, or to read or change data you shouldn't.
 - The bug robot (`.github/workflows/bug-robot.yml` and `tools/bug-robot/`): for example, a Scratch project that could make the robot leak its GitHub token or post harmful content.

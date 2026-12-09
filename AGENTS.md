@@ -4,6 +4,14 @@ Read this whole file before you touch anything. If you cannot follow a rule, sto
 
 **Freebuff:** also read [FREEBUFF.md](FREEBUFF.md). It says what your job is: bug hunting and fixing bugs only.
 
+## The team (9 Dec 2026)
+- **The owner (Creapter1)** decides everything and is the only one who merges pull requests into `main`.
+- **Claude** leads the AI team: features, the website, the docs and the tests. Claude changes `main` only when the owner asks, and only after `tools/return-point.sh` (rule 1).
+- **Freebuff:** bug hunting and fixing only ([FREEBUFF.md](FREEBUFF.md)), on `fix/...` branches with pull requests.
+- **Any other AI** the owner brings in does only the job it was given, on its own branch, through a pull request.
+- **Only the owner and Claude touch `main`.** The one backup branch is `backup-return-point`. The older `backup-main-...` branches are history: keep them, don't make new ones.
+- The `ai-team` branch keeps the team's notes and logs. If a file there says something different from this file, this file wins.
+
 ## The rules
 1. **Backup first, always.**
    - In this git repository: make a new branch `fix/<issue-number>-<short-name>` from `main` and work only there. Never edit or push `main` itself.
