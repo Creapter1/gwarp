@@ -41,7 +41,7 @@ small{color:var(--muted)}
       <div class="row"><span>Opens</span><b id="appVisits">-</b></div>
       <div class="row"><span>People</span><b id="appPeople">-</b></div></div>
   </div>
-  <p style="margin-top:18px"><small>Visits = every time a page opens. People = different browsers (one person on two computers counts twice).
+  <p style="margin-top:18px"><small>Totals count from 9 December 2026. Visits = every time a page opens. People = different browsers (one person on two computers counts twice).
   Online now = a G-Warp tab open and on screen in the last minute. Last update: <span id="when">-</span></small></p>
 </div>
 <script src="gw-stats.js"></script>
@@ -58,7 +58,10 @@ async function online(where) {
 }
 async function refresh() {
   const c = await get('counts') || {};
-  for (const k of ['siteVisits', 'sitePeople', 'appVisits', 'appPeople']) $(k).textContent = (c[k] || 0).toLocaleString();
+  /* 9 Dec 2026 (owner): totals start again from here - before, the visitors were only the owner and his friends.
+     The database keeps counting (it can only go up); the page shows what came after these numbers. */
+  const BASE = { siteVisits: 178, sitePeople: 22, appVisits: 56, appPeople: 8 };
+  for (const k of ['siteVisits', 'sitePeople', 'appVisits', 'appPeople']) $(k).textContent = Math.max(0, (c[k] || 0) - BASE[k]).toLocaleString();
   $('onSite').textContent = await online('site'); $('onApp').textContent = await online('app');
   $('when').textContent = new Date().toLocaleTimeString();
 }
