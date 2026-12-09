@@ -5,6 +5,7 @@ Every run updates it before it ends. Times are US Eastern.
 
 ## 1. State right now
 
+- **9 Dec 2026 (website agent, owner: "the website needs a bunch of updates ... synchronize the rules"):** website update on local branch `site-update-1209` (new docs pages, Animation tab demo, real screenshots, rules in sync) and the ai-team rules brought in line with AGENTS.md on local branch `ai-team-rules-1209`. Not pushed: the owner decides. The rule book for every AI is now AGENTS.md on main.
 - Last update: 29 Nov 2026, ~19:10, by the lane A mission run (owner: beat TurboWarp at the fair benchmark, at least 3 wins).
 - **29 Nov: stage 2.4 in `team/claude/work/` (NOT on the PC yet): G-Warp now wins 5 of the 7 timed rows of the fair test against TurboWarp
   (count, maths, if / compare, text, plain loops), the same on clones, loses lists and pen. VS-TURBOWARP.md Table 4. Next PC letter: r.**

@@ -1,3 +1,5 @@
+> **9 Dec 2026 (owner: "synchronize the rules"): history.** Freebuff sessions now do only bug hunting and fixing ([FREEBUFF.md](https://github.com/Creapter1/gwarp/blob/main/FREEBUFF.md) on main). Don't start these lanes again unless the owner asks. The rules for every AI: [AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md).
+
 # ChatGPT lanes — several ChatGPT sessions at the same time, never mixed up
 
 Owner (2026-10-26): use every Freebuff session (~50 min each) on a different task, *"as long as it's separate, and they always

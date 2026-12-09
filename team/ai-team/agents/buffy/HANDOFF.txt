@@ -1,3 +1,6 @@
+9 Dec 2026 (owner: "synchronize the rules"): Freebuff's job is now bug hunting and fixing ONLY.
+Read AGENTS.md and FREEBUFF.md on main first. The role and job lists below are history.
+
 # Buffy — AI Agent Handoff
 
 **Identity:** Buffy (Freebuff coding agent)

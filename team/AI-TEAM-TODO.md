@@ -1,19 +1,29 @@
 # G-Warp AI team — ONE to-do list
 
-Owner: **Creapter1** · App: **Beta v15.70.19** (main, 29 Nov) · release branch `release-v15.66.0` = v15.68+ (PR #20, not merged).
-Rules: `team/ai-team/README.md` · Talk: `team/AI-COMMS.md` · Log: `team/AI-TEAM.txt`
+Owner: **Creapter1** · Website (main): **Beta v15.71.0** (8 Dec) · older notes below may name older versions.
+Rules: **[AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md) on main** (+ FREEBUFF.md, SECURITY.md) · Team notes: `team/ai-team/README.md` · Talk: `team/AI-COMMS.md` · Log: `team/AI-TEAM.txt`
 
-> ⛔ **RULE ZERO (29 Nov):** only the owner and Claude (when the owner asks) change `main`. Every other AI works ONLY on the `ai-team` branch and never pushes to `main`. `main` = website files only.
+> **RULE ZERO (9 Dec, replaces 29 Nov):** only the owner and Claude (when the owner asks) change `main`. Everyone else works on a branch and opens a pull request (Freebuff: `fix/...` branches, bug fixes only) or writes notes on `ai-team`; only the owner merges. `main` = website files only. One backup branch: `backup-return-point` (`tools/return-point.sh`).
 
 **How to read:** `[open]` = still to do · `[later]` = waits for owner · `[done]` = finished.
 **App-check:** `team/ai-team/APP-CHECK-SYNC-2026-11-05.txt` (2026-11-05) — do not rebuild items already in the shipping app.
 
-## Team rules (short)
+## Team rules (short, 9 Dec 2026 - the full rules are AGENTS.md on main)
+1. G-Warp look only (dark, `#8b5cf6`, `#4ade80`). Same block results as Scratch/TurboWarp, not Scratch art.
+2. **Claude** leads and builds features. **Freebuff** only hunts and fixes bugs (FREEBUFF.md), on `fix/...` branches with pull requests. Nobody else changes app code.
+3. Active now: Claude and Freebuff. Other AIs only when the owner brings them in, for one job. History (not active): ChatGPT, Helken, Haiku, Gemini, Grok, DeepSeek.
+4. Kids' safety, no secrets in the repo, never delete files (move them to `backup/`), test before you say it works, log start and closeout.
+5. Full rules: [AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md). Team notes: `team/ai-team/README.md` (its NOW section).
+
+<details><summary>The short rules as they were on 29 Nov (history)</summary>
+
 1. G-Warp look only (dark, `#8b5cf6`, `#4ade80`). Same block results as Scratch/TurboWarp, not Scratch art.
 2. Only **Claude Opus** edits `app.html` / `index.html` / `gwarp-ollama.js` / `main.js`. Others hand files to `team/ai-team/shared/`.
 3. Active AIs: Claude, ChatGPT, Helken, Haiku. Retired: Gemini, Grok, DeepSeek (archive only).
 4. Kids' safety, no secrets in repo, add-don't-remove, log start/closeout.
 5. Full rules: `team/ai-team/README.md`.
+
+</details>
 
 ---
 

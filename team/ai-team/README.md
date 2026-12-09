@@ -1,10 +1,47 @@
 # AI TEAM — all the rules (read this first, every session)
 
 Owner: **Creapter1** · Repo: `Creapter1/gwarp` · Written by Claude on the owner's request, 2026-10-26.
-This is the **one rulebook** for every AI that works on G-Warp. If another file says something different, **this file wins**
-The one to-do list for everybody is **`AI-TEAM-TODO.md`** (repo root). Old rule and plan files are in `team/ai-team/archive/` for history only.
+**Since 9 Dec 2026 the rule book is [AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md) on `main`: read the NOW section first.** (Until then this file was the one rulebook.)
+The one to-do list for everybody is **`team/AI-TEAM-TODO.md`**. Old rule and plan files are in `team/ai-team/archive/` for history only.
 
 ---
+
+## NOW (9 Dec 2026, owner order): the rule book is AGENTS.md on main
+Owner, 9 Dec 2026: "synchronize the rules and everything". The rules for every AI are now
+**[AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md)** on `main`, plus
+**[FREEBUFF.md](https://github.com/Creapter1/gwarp/blob/main/FREEBUFF.md)** for Freebuff and
+**[SECURITY.md](https://github.com/Creapter1/gwarp/blob/main/SECURITY.md)** for security problems.
+If this file or any other file on `ai-team` says something different, **AGENTS.md wins**.
+This file keeps the ai-team branch's own habits (logs, the comms file, proof words) and the history below.
+
+**The team now**
+
+| Who | Job |
+|---|---|
+| **Owner (Creapter1)** | Decides everything. The only one who merges pull requests into `main`. |
+| **Claude** | Leads the AI team: features, website, docs, tests. Changes `main` only when the owner asks, and only after `tools/return-point.sh`. |
+| **Freebuff** | Bug hunting and fixing only (FREEBUFF.md): one bug per `fix/<issue>-<short-name>` branch made from `main`, one pull request, never merged by itself. No features, no website, rules or legal edits. |
+| **Any other AI the owner brings in** | Only the job it was given, on its own branch, through a pull request. |
+
+- **Rule Zero now:** only the owner and Claude touch `main`. Everyone else works on a branch and opens a pull request
+  (Freebuff: `fix/...` branches), or writes notes on `ai-team`. Nobody else merges, pushes to `main`, force-pushes, tags or changes settings.
+- **Backups:** one backup branch, `backup-return-point` (one folder per version, made by `tools/return-point.sh` before anything goes
+  into `main`). The older `backup-main-...` branches are history: keep them, don't make new ones.
+- **Never delete files** (move them into a `backup/` folder). **Test before you say it works.** **One bug per change.**
+- **Privacy:** never commit or post the owner's own projects or games, projects people sent for testing, passwords, keys or tokens.
+- **Security problems stay private:** report them as SECURITY.md says, never in a public issue.
+- **Stuck?** If you can't follow a rule, stop and ask the owner (AGENTS.md). This replaces "no questions, never stop" below.
+
+What changed on 9 Dec, so the old notes below still make sense:
+- The ChatGPT lanes, Claude Haiku, Helken, Buffy and their job lists (`CHATGPT-JOBS.md`, `lanes/`) are history. Don't start them again unless the owner asks.
+- "No new branches for other AIs" (Rule Zero of 29 Nov) is replaced: Freebuff makes `fix/...` branches and pull requests.
+- "Only Claude Opus edits `app.html`" is replaced: Claude builds features; Freebuff may fix bugs in `app.html` and `gw-*.js`, only on a `fix/...` branch. Nobody else changes app code.
+- "Claude backs up `main` on a `backup-main-...` branch" is replaced by `tools/return-point.sh` and the one branch `backup-return-point`.
+
+---
+
+## HISTORY: the rules from 26 Oct to 29 Nov 2026
+Kept so old notes and logs make sense. Where they say something different from the NOW section above, the NOW section wins.
 
 ## ⛔ RULE ZERO – ABSOLUTE, NON-NEGOTIABLE (owner order, 29 Nov 2026 – replaces 1 Nov)
 **Only TWO may change `main`: the owner (Creapter1) and Claude (Opus). Every other AI works ONLY on the `ai-team` branch.**
