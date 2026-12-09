@@ -685,3 +685,14 @@ Owner 00:56 + 01:00 + 01:39 (full words in AI-CHAT-LOG.txt). MISSION.md has the 
 - The 9 backup-main-v15.70.18..25 branches: owner said delete; the session's GitHub connection refused (HTTP 403, policy),
   so they are still there (exact copies verified in backup-return-point). Heads: 342416d 4cfd822 9bdc86c 9e77328 61175f1
   9266216 77ed8b2 cd158de 3a9613a. The owner can delete them on GitHub's Branches page.
+
+## 8 Dec 2026 – PC v15.69.0zq (Claude + helper agent, lane A): owner's 17:10-17:18 messages
+- Song maker and Spark Studio (Simple + Advanced) fit the window, no outer scroll (1920x1000 .. 1366x768; tighter steps with
+  icon-only buttons only when needed). Piano roll and very long songs still scroll inside their own box.
+- Layer "Spark Studio" button opens in the view in use; Simple shows the layer on its squares (2 bars a page); same Back bar.
+- Advanced: brush cursor (draw), brush with a red X (erase / right button); left-drag paints, right-drag erases, one Undo per stroke.
+- Tune "Mix (old + new + mine)" (mixmine): set after Back with changes; switching to Mix/Classic/Fresh with Spark edits asks
+  first (GW_CONFIRM), then removes them ("New music made..."), Undo brings them back.
+- Tests (tools/gwt): t_fit.js 131/131, t_abc.js 36/36, t_song_loop2.js 42/42 (fixed seed; old t_song_loop.js expects the
+  earlier behavior), t_surprise, t_mel, t_melplay, t_song_motifs, t_mon, t_hunt, warp2 83/83, t_par, t_par2, B 19/19.
+- Installed on the PC (byte-checked): app.html, gw-song-parts.js; backup\before-v15690zq-20261208\. Website not changed.

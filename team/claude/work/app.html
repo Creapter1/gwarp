@@ -5039,7 +5039,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.71.0',label:'Beta v15.71.0',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.70.25',label:'Beta v15.70.25',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -10377,8 +10377,8 @@ nodes.push(el);cur=b.next;}return nodes;};
   }
   // v15.53.0 (Claude, merged A+B): the melody notes of one part, worked out without sound (schedulePart plays them; melodyNotes() shows them)
   function melodyLine(p, lv, chords, tw) {
-    if (S.tune === 'mine' && Array.isArray(S.myMelody) && S.myMelody.length) return myLine(p, lv, tw);
-    const mo = S.motifs, tune = S.tune === 'mine' ? 'mix' : S.tune || 'classic', fr = !!mo.nA;
+    if (ownTune() && Array.isArray(S.myMelody) && S.myMelody.length) return myLine(p, lv, tw);
+    const mo = S.motifs, tune = ownTune() ? 'mix' : S.tune || 'classic', fr = !!mo.nA; // Claude (8 Dec): "Mix (old + new + mine)" = the Mix tunes + your own
     const motif = (tune === 'fresh' && fr ? (tw ? [mo.nC, mo.nC, mo.nD, mo.nC] : [mo.nA, mo.nA, mo.nB, mo.nA]) : tune === 'mix' && fr ? (tw ? [mo.nC, mo.C, mo.nD, mo.nC] : [mo.A, mo.A, mo.nA, mo.B]) : (tw && mo.C ? [mo.C, mo.C, mo.D, mo.C] : [mo.A, mo.A, mo.B, mo.A]))[p % 4], inScale = new Set(SCALES[S.mode].map(v => (S.root + v) % 12));
     const sc = S.modeOverride ? SCALES[S.mode] : moodTune()[0], hiM = modern() ? 77 : 84, loM = modern() ? 57 : 62; let prev = (modern() ? 64 : 72) + chords[0].pc; // modern: an octave lower, less like a nursery tune
     const vr = modern() && p >= 2 ? rng(((S.seed >>> 0) ^ Math.imul(p + 1, 2654435761)) >>> 0) : null; // same tune, a little different every part (rhythm and main notes stay)
@@ -10434,7 +10434,12 @@ nodes.push(el);cur=b.next;}return nodes;};
      every 2 parts, so 4 parts (the owner's 160 BPM song: 12 s - measured, part 1 sounds like part 5, not like part 3); your own
      or a library melody lasts S.my.len.melody parts. Part p plays melody piece gi(p) % loop, so moved or copied parts keep their
      place. The first half of the loop is the beginning, the second half the ending. */
-  const melLoop = () => (S.tune === 'mine' && Array.isArray(S.myMelody) && S.myMelody.length ? myK('melody') : 4);
+  const melLoop = () => (ownTune() && Array.isArray(S.myMelody) && S.myMelody.length ? myK('melody') : 4);
+  /* Claude (8 Dec, owner): Tune "Mix (old + new + mine)" (mixmine) = the made-up old and new tunes for everything you did not
+     change, plus everything you changed in Spark Studio (your own layers and melody). "My melody" (mine) keeps them too. */
+  const ownTune = () => S.tune === 'mine' || S.tune === 'mixmine';
+  const sparkEdits = () => (Array.isArray(S.myMelody) && S.myMelody.length > 0 && !S.libMel) || ['backing', 'bass', 'drums', 'fills'].some(k => Array.isArray(S.my?.[k]) && S.my[k].length > 0);
+  function dropSparkEdits() { const len = { ...(S.my?.len || {}) }; if (!S.libMel) { S.myMelody = null; delete len.melody; } ['backing', 'bass', 'drums', 'fills'].forEach(k => { if (S.my) S.my[k] = null; delete len[k]; }); S.my = { ...(S.my || {}), len }; }
   const melPos = p => { const K = melLoop(); return ((gi(p) % K) + K) % K; };
   /* Claude (9 Nov, owner): the melody library - every melody the three Buffys wrote in the Melody Lab (57, checked for
      copies of famous tunes). Pick one in "Melody": the song gets a matching genre, mood, theme and key (major / minor), and
@@ -10452,7 +10457,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   const MEL_LIB = [{"id":"bounce-inspector","t":"Bounce Inspector","f":0,"g":"rock","gl":"rock","m":"happy","th":"gaming","mode":"major","p":1,"n":"0,2,0 2,1,1 3,1,2 4,2,4 6,2,2 8,2,5 10,2,4 16,2,5 18,2,4 20,2,2 22,2,0 24,2,1 26,2,2 28,4,4"},{"id":"checkpoint-cheer","t":"Checkpoint Cheer","f":0,"g":"techno","gl":"chiptune","m":"happy","th":"gaming","mode":"major","p":1,"n":"0,2,0 2,2,2 4,2,4 6,2,7 8,3,5 11,1,4 12,4,2 16,2,3 18,2,5 20,2,4 22,2,2 24,2,1 26,2,2 28,4,0"},{"id":"circuit-sunrise","t":"Circuit Sunrise","f":0,"g":"electro","gl":"edm","m":"happy","th":"vlog","mode":"major","p":1,"n":"0,1,0 1,1,0 2,1,2 3,1,4 4,2,5 6,2,4 8,4,2 12,2,1 14,2,0 16,1,2 17,1,4 18,1,5 19,1,7 20,2,6 22,2,5 24,4,4 28,2,2"},{"id":"disco-dumpling","t":"Disco Dumpling","f":0,"g":"electro","gl":"edm","m":"happy","th":"gaming","mode":"major","p":1,"n":"0,1,0 1,1,2 2,1,2 3,1,1 4,2,0 6,2,2 8,4,4 14,2,5 16,1,4 17,1,5 18,1,4 19,1,2 20,2,1 22,2,2 24,4,1 28,4,0"},{"id":"engine-smile","t":"Engine Smile","f":0,"g":"rock","gl":"rock","m":"happy","th":"vlog","mode":"major","p":1,"n":"2,2,2 4,2,4 6,2,2 8,2,0 10,2,1 12,4,2 16,2,4 18,2,5 20,2,4 22,2,2 24,2,1 26,2,2 28,4,0"},{"id":"kite-parade","t":"Kite Parade","f":0,"g":"citypop","gl":"pop","m":"happy","th":"vlog","mode":"major","p":1,"n":"0,2,4 2,2,5 4,2,4 6,2,2 8,4,0 12,2,1 14,2,2 16,2,4 18,2,5 20,2,7 22,2,5 24,4,4"},{"id":"picnic-wind","t":"Picnic Wind","f":0,"g":"country","gl":"folk","m":"happy","th":"travel","mode":"major","p":2,"n":"0,2,0 2,2,1 4,4,2 8,2,4 10,2,2 12,4,4 16,2,5 18,2,4 20,2,2 22,2,1 24,8,2 32,2,0 34,2,1 36,4,2 40,2,4 42,2,5 44,4,7 48,2,5 50,2,4 52,2,2 54,2,1 56,8,0"},{"id":"pocket-parade","t":"Pocket Parade","f":0,"g":"citypop","gl":"pop","m":"happy","th":"vlog","mode":"major","p":1,"n":"0,2,2 2,2,4 4,2,5 6,2,4 8,4,2 12,2,0 14,2,1 16,2,2 18,2,4 20,2,5 22,2,7 24,2,6 26,2,5 28,2,4"},{"id":"robot-pie","t":"Robot Pie","f":0,"g":"techno","gl":"chiptune","m":"happy","th":"gaming","mode":"major","p":1,"n":"0,1,2 1,1,1 2,1,0 3,1,1 4,2,2 6,2,2 8,4,4 12,2,5 16,1,4 17,1,2 18,1,0 19,1,2 20,2,4 22,2,5 24,4,7 28,2,6 30,2,4"},{"id":"sidewalk-snap","t":"Sidewalk Snap","f":0,"g":"jazz","gl":"jazz","m":"happy","th":"vlog","mode":"major","p":1,"n":"2,2,2 4,2,4 6,2,5 8,4,7 12,2,6 14,2,5 16,2,4 20,2,2 22,2,5 24,2,4 26,2,2 28,2,1 30,2,0"},{"id":"silly-goose-march","t":"Silly Goose March","f":0,"g":"citypop","gl":"pop","m":"happy","th":"gaming","mode":"major","p":2,"n":"0,2,0 2,2,1 4,2,2 6,2,1 8,2,0 10,2,2 12,4,4 16,2,5 18,2,4 20,2,2 22,2,0 24,2,1 26,2,2 32,2,0 34,2,1 36,2,2 38,2,4 40,2,5 42,2,4 44,4,2 48,2,1 50,2,2 52,2,4 54,2,5 56,2,4 58,2,2 60,4,0"},{"id":"sticker-shop","t":"Sticker Shop","f":0,"g":"citypop","gl":"pop","m":"happy","th":"vlog","mode":"major","p":1,"n":"0,1,4 1,2,4 3,1,5 4,2,4 6,2,2 8,3,1 11,1,2 12,4,4 16,1,5 17,2,5 19,1,7 20,2,5 22,2,4 24,3,2 27,1,1 28,4,0"},{"id":"tuba-tumble","t":"Tuba Tumble","f":0,"g":"orchestra","gl":"orchestral","m":"happy","th":"gaming","mode":"major","p":1,"n":"0,2,0 2,2,1 4,2,2 6,2,4 8,2,5 10,2,4 12,4,2 16,2,2 18,2,4 20,2,5 22,2,7 24,2,6 26,2,5 28,2,4"},{"id":"banner-at-dawn","t":"Banner at Dawn","f":1,"g":"orchestra","gl":"orchestral","m":"happy","th":"cinematic","mode":"major","p":2,"n":"0,3,0 3,1,0 4,4,4 8,2,3 10,2,4 12,4,5 16,3,4 19,1,2 20,4,4 24,8,2 32,3,0 35,1,0 36,4,4 40,2,5 42,2,6 44,4,7 48,3,6 51,1,5 52,4,4 56,8,7"},{"id":"brass-kite","t":"Brass Kite","f":1,"g":"jazz","gl":"jazz","m":"happy","th":"cinematic","mode":"major","p":1,"n":"2,2,4 4,2,5 6,2,7 8,4,6 12,2,5 14,2,4 16,2,2 18,2,4 20,2,5 22,2,6 24,2,5 26,2,4 28,4,2"},{"id":"crown-of-fields","t":"Crown of Fields","f":1,"g":"orchestra","gl":"orchestral","m":"happy","th":"cinematic","mode":"major","p":2,"n":"0,8,4 8,4,7 12,2,6 14,2,5 16,4,4 20,2,2 22,2,1 24,4,0 28,2,1 32,4,2 36,4,5 40,4,7 44,4,6 48,4,5 52,2,4 54,2,2 56,8,0"},{"id":"flag-on-the-hill","t":"Flag on the Hill","f":1,"g":"citypop","gl":"pop","m":"happy","th":"cinematic","mode":"major","p":2,"n":"0,4,2 4,4,4 8,4,5 12,2,7 14,2,6 16,4,5 20,2,4 22,2,2 24,4,0 28,4,1 32,2,2 34,2,4 36,2,5 38,2,7 40,2,6 42,2,5 44,4,4 48,2,2 50,2,4 52,2,5 54,2,2 56,4,0"},{"id":"forge-parade","t":"Forge Parade","f":1,"g":"rock","gl":"rock","m":"happy","th":"cinematic","mode":"major","p":2,"n":"0,4,0 4,2,4 6,2,2 8,2,1 10,2,2 12,4,5 16,4,7 20,2,6 22,2,5 24,4,4 30,2,2 32,4,0 36,2,4 38,2,2 40,2,1 42,2,2 44,4,7 48,4,5 52,2,4 54,2,2 56,2,1 58,2,0 60,4,0"},{"id":"high-street-anthem","t":"High Street Anthem","f":1,"g":"citypop","gl":"pop","m":"happy","th":"cinematic","mode":"major","p":1,"n":"0,4,0 4,2,4 6,2,2 8,2,1 10,2,2 12,4,5 16,2,7 18,2,6 20,4,5 24,2,4 26,2,2 30,2,2"},{"id":"iron-skyline","t":"Iron Skyline","f":1,"g":"electro","gl":"edm","m":"happy","th":"cinematic","mode":"major","p":2,"n":"0,2,0 2,2,1 4,2,2 6,2,0 8,2,5 10,2,4 12,4,2 16,2,0 18,2,2 20,2,4 22,2,5 24,4,7 28,2,6 30,2,5 32,2,4 34,2,5 36,2,7 38,2,6 40,2,5 42,2,4 44,4,2 48,2,1 50,2,2 52,2,4 54,2,5 56,4,7"},{"id":"neon-standard","t":"Neon Standard","f":1,"g":"techno","gl":"chiptune","m":"happy","th":"cinematic","mode":"major","p":2,"n":"0,1,0 1,1,2 2,1,4 3,1,7 4,2,6 6,2,5 8,4,4 12,2,2 14,2,4 16,1,5 17,1,7 18,1,6 19,1,5 20,2,4 22,2,2 24,4,0 28,2,2 32,1,0 33,1,1 34,1,2 35,1,5 36,2,4 38,2,2 40,4,0 44,2,1 46,2,2 48,1,2 49,1,4 50,1,5 51,1,7 52,2,6 54,2,5 56,4,4 60,4,7"},{"id":"river-of-banners","t":"River of Banners","f":1,"g":"rock","gl":"rock","m":"happy","th":"cinematic","mode":"major","p":2,"n":"0,4,2 4,4,5 8,4,7 12,2,6 14,2,5 16,4,4 20,4,2 26,2,0 28,4,1 32,4,2 36,4,4 40,4,5 44,4,7 48,2,6 50,2,5 52,4,4 56,4,2 60,4,0"},{"id":"shield-wall","t":"Shield Wall","f":1,"g":"rock","gl":"rock","m":"happy","th":"cinematic","mode":"major","p":1,"n":"0,2,0 2,2,0 4,2,2 6,2,4 8,6,4 14,2,2 16,2,3 18,2,4 20,2,5 22,2,4 24,8,2"},{"id":"sky-fortress","t":"Sky Fortress","f":1,"g":"orchestra","gl":"orchestral","m":"happy","th":"cinematic","mode":"major","p":1,"n":"0,2,4 2,2,4 4,4,7 8,2,6 10,2,5 12,4,4 16,2,5 18,2,4 20,2,2 22,2,4 24,8,0"},{"id":"summit-oath","t":"Summit Oath","f":1,"g":"orchestra","gl":"orchestral","m":"happy","th":"cinematic","mode":"major","p":2,"n":"0,6,0 6,2,4 8,4,2 12,4,5 16,4,4 20,2,7 22,2,6 24,4,5 28,4,4 32,4,4 36,4,2 40,2,0 44,4,1 48,4,2 52,4,4 56,4,5 60,4,7"},{"id":"tower-run","t":"Tower Run","f":1,"g":"techno","gl":"chiptune","m":"happy","th":"cinematic","mode":"major","p":1,"n":"0,1,0 1,1,1 2,1,2 3,1,0 4,2,5 6,2,4 8,4,2 12,2,1 16,1,2 17,1,4 18,1,5 19,1,7 20,2,6 22,2,5 24,4,4 28,4,7"},{"id":"afterglow","t":"Afterglow","f":2,"g":"trap","gl":"trap","m":"dreamy","th":"vlog","mode":"major","p":2,"n":"0,8,4 8,4,2 12,4,1 16,8,2 24,8,0 32,6,4 38,2,5 40,4,4 44,4,2 48,12,1 60,4,0"},{"id":"blue-hour","t":"Blue Hour","f":2,"g":"electronica","gl":"ambient","m":"dreamy","th":"vlog","mode":"major","p":2,"n":"0,8,4 8,4,2 12,2,1 16,4,0 20,2,1 22,2,2 24,2,4 26,2,2 32,4,5 36,4,4 40,2,2 42,2,1 48,8,0 56,2,1 58,2,0"},{"id":"cotton-wings","t":"Cotton Wings","f":2,"g":"electronica","gl":"ambient","m":"dreamy","th":"vlog","mode":"major","p":1,"n":"0,4,1 4,2,2 6,2,4 8,8,5 16,4,4 20,2,2 22,2,1 24,4,0"},{"id":"driftwood","t":"Driftwood","f":2,"g":"electronica","gl":"ambient","m":"chill","th":"travel","mode":"minor","p":1,"n":"0,2,5 2,2,4 4,4,2 8,2,1 10,2,2 12,4,4 16,4,5 20,2,4 22,2,2 24,4,0"},{"id":"half-light","t":"Half-Light","f":2,"g":"jazz","gl":"jazz","m":"chill","th":"vlog","mode":"minor","p":1,"n":"2,2,5 4,3,7 7,1,6 8,4,5 12,2,4 14,2,2 16,2,1 18,2,2 20,4,4 24,2,5 26,2,7 28,4,5"},{"id":"kitchen-at-2am","t":"Kitchen at 2am","f":2,"g":"lofi","gl":"lofi","m":"happy","th":"vlog","mode":"major","p":1,"n":"0,2,4 2,2,2 4,4,1 8,2,2 10,2,0 12,4,1 16,4,2 20,2,4 22,2,5 24,2,2 26,2,1 28,2,0"},{"id":"late-ferry","t":"Late Ferry","f":2,"g":"orchestra","gl":"orchestral","m":"chill","th":"vlog","mode":"minor","p":1,"n":"0,4,2 4,6,4 10,2,5 12,4,5 16,4,7 20,4,5 24,2,4 26,2,5"},{"id":"lemonade-shade","t":"Lemonade Shade","f":2,"g":"rnb","gl":"r&b","m":"happy","th":"vlog","mode":"major","p":1,"n":"1,2,2 3,1,4 4,8,5 16,4,0 20,2,1 22,2,2 24,3,1 27,1,4 28,4,0"},{"id":"low-orbit","t":"Low Orbit","f":2,"g":"trap","gl":"trap","m":"mysterious","th":"travel","mode":"minor","p":2,"n":"0,4,7 4,4,4 8,4,2 12,4,4 16,8,9 24,8,7 32,4,6 36,4,4 40,8,3 48,8,2 56,8,4"},{"id":"moss-garden","t":"Moss Garden","f":2,"g":"electronica","gl":"ambient","m":"dreamy","th":"travel","mode":"major","p":1,"n":"0,6,4 6,2,5 8,4,4 12,4,2 16,6,1 22,2,2 24,8,0"},{"id":"night-bakery","t":"Night Bakery","f":2,"g":"jazz","gl":"jazz","m":"chill","th":"vlog","mode":"major","p":1,"n":"2,2,2 4,2,4 6,4,6 10,2,5 12,4,4 16,2,2 18,2,3 20,4,2 24,2,1 26,6,0"},{"id":"paper-lanterns","t":"Paper Lanterns","f":2,"g":"electronica","gl":"ambient","m":"dreamy","th":"travel","mode":"major","p":1,"n":"0,4,2 4,2,4 6,2,2 8,4,1 12,2,0 14,2,1 16,4,2 20,2,4 22,2,5 24,4,4"},{"id":"postcard-from-nowhere","t":"Postcard from Nowhere","f":2,"g":"country","gl":"folk","m":"dreamy","th":"vlog","mode":"major","p":2,"n":"0,2,1 2,2,2 4,4,4 8,2,5 10,2,4 12,4,2 16,4,1 20,2,0 22,2,1 24,2,2 26,2,4 28,2,4 32,2,5 34,2,4 36,4,2 40,2,1 42,2,0 44,4,1 48,2,2 50,2,4 52,4,5 56,2,4 58,2,2 60,4,0"},{"id":"rain-on-the-bus-window","t":"Rain on the Bus Window","f":2,"g":"lofi","gl":"lofi","m":"chill","th":"vlog","mode":"minor","p":1,"n":"0,4,5 4,2,7 6,2,6 8,2,5 10,2,4 12,4,2 16,2,4 18,2,5 20,4,2 24,2,1 26,2,0 28,2,-2"},{"id":"salt-flat","t":"Salt Flat","f":2,"g":"electronica","gl":"ambient","m":"chill","th":"travel","mode":"minor","p":2,"n":"0,8,2 8,4,5 12,2,4 14,2,2 16,4,1 20,4,0 24,6,-2 32,2,0 34,2,1 36,8,2 44,4,4 48,4,5 52,2,4 54,2,5 56,2,4 58,2,2"},{"id":"skyline-at-3am","t":"Skyline at 3am","f":2,"g":"trap","gl":"trap","m":"chill","th":"travel","mode":"minor","p":1,"n":"0,4,2 4,4,4 8,4,6 12,4,4 16,8,2 24,8,0"},{"id":"slow-sunday","t":"Slow Sunday","f":2,"g":"jazz","gl":"jazz","m":"dreamy","th":"vlog","mode":"major","p":1,"n":"2,2,0 4,3,2 7,1,5 8,4,4 12,2,3 14,2,2 16,4,2 20,2,0 22,2,-1 24,6,0"},{"id":"snow-globe","t":"Snow Globe","f":2,"g":"citypop","gl":"pop","m":"dreamy","th":"travel","mode":"major","p":2,"n":"0,2,2 2,2,4 4,4,5 8,2,4 10,2,5 12,4,7 16,4,5 20,2,4 22,2,2 24,2,1 26,2,2 28,4,4 32,2,2 34,2,4 36,4,5 40,2,4 42,2,2 44,2,1 48,2,2 50,2,1 52,4,0 56,2,1 58,2,2 60,4,0"},{"id":"soft-static","t":"Soft Static","f":2,"g":"lofi","gl":"lofi","m":"dreamy","th":"travel","mode":"major","p":2,"n":"0,2,5 4,2,4 6,2,2 8,4,1 12,3,2 15,1,0 16,2,1 18,2,2 20,2,4 22,2,2 24,4,1 28,4,0 32,2,2 34,2,4 36,4,5 40,2,4 42,2,5 44,4,7 48,4,5 52,2,4 54,2,2 56,2,1 60,4,0"},{"id":"underwater-post-office","t":"Underwater Post Office","f":2,"g":"electro","gl":"edm","m":"chill","th":"travel","mode":"minor","p":2,"n":"0,2,5 2,2,4 4,4,2 8,2,1 10,2,2 12,4,4 16,4,5 20,2,4 22,2,2 24,4,0 32,2,2 34,2,1 36,4,0 40,2,1 42,2,2 44,4,-2 48,2,0 50,2,1 52,4,2 56,2,4 58,2,2 60,4,-2"},{"id":"velvet-smoke","t":"Velvet Smoke","f":2,"g":"sexydrill","gl":"trap","m":"chill","th":"vlog","mode":"minor","p":2,"n":"2,2,2 4,6,4 10,2,3 12,4,2 16,8,0 24,4,-1 28,4,0 34,2,2 36,6,4 42,2,5 44,4,4 48,8,2 56,8,0"},{"id":"window-fog","t":"Window Fog","f":2,"g":"lofi","gl":"lofi","m":"chill","th":"vlog","mode":"major","p":2,"n":"0,4,2 4,2,1 6,2,0 8,8,4 16,4,5 20,2,4 22,2,2 24,8,1 32,4,2 36,2,4 38,2,5 40,8,4 48,4,2 52,2,1 54,2,-1 56,8,0"},{"id":"cold-glass","t":"Cold Glass","f":3,"g":"drill","gl":"trap","m":"dark","th":"cinematic","mode":"minor","p":2,"n":"0,8,2 8,4,-1 12,4,0 16,12,4 28,4,3 32,8,2 40,4,0 44,4,-1 48,16,-3"},{"id":"empty-chair","t":"Empty Chair","f":3,"g":"orchestra","gl":"orchestral","m":"dark","th":"cinematic","mode":"minor","p":2,"n":"0,8,5 8,4,0 12,2,2 14,2,1 16,4,0 20,2,-1 22,2,-2 24,8,-2 32,2,5 34,2,0 36,4,2 40,4,1 44,4,0 48,2,-1 50,2,0 52,4,1 56,2,2 58,2,0 60,2,-2"},{"id":"faded-photo","t":"Faded Photo","f":3,"g":"lofi","gl":"lofi","m":"dreamy","th":"vlog","mode":"minor","p":1,"n":"0,4,2 4,2,1 6,2,0 8,6,-2 14,2,-1 16,4,0 20,2,1 22,2,2 24,8,1"},{"id":"grey-morning","t":"Grey Morning","f":3,"g":"citypop","gl":"pop","m":"happy","th":"cinematic","mode":"major","p":1,"n":"0,4,4 4,2,2 6,2,1 8,4,0 12,2,-2 16,4,2 20,2,1 22,2,0 24,4,1 28,4,2"},{"id":"hollow-crown","t":"Hollow Crown","f":3,"g":"trap","gl":"trap","m":"dark","th":"cinematic","mode":"minor","p":2,"n":"0,6,4 6,2,5 8,4,4 12,4,2 16,8,3 24,4,2 28,4,0 32,6,1 38,2,2 40,4,1 44,4,0 48,12,-1 60,4,0"},{"id":"last-bus-seat","t":"Last Bus Seat","f":3,"g":"rnb","gl":"r&b","m":"dark","th":"cinematic","mode":"minor","p":1,"n":"0,2,2 2,2,1 4,4,0 8,2,-2 10,2,0 12,4,1 16,4,2 20,2,1 22,2,0 24,4,-2"},{"id":"quiet-hallway","t":"Quiet Hallway","f":3,"g":"rnb","gl":"r&b","m":"dark","th":"cinematic","mode":"minor","p":1,"n":"0,2,0 2,2,2 4,4,4 8,2,3 10,2,2 12,4,1 16,2,2 18,2,1 20,4,0 24,2,-1 26,6,-2"},{"id":"rain-delay","t":"Rain Delay","f":3,"g":"country","gl":"folk","m":"dark","th":"cinematic","mode":"minor","p":1,"n":"0,2,4 2,2,5 4,4,4 8,2,2 10,2,3 12,4,2 16,2,1 18,2,2 20,2,1 22,2,0 24,8,-1"},{"id":"the-worst-day","t":"The Worst Day","f":3,"g":"electronica","gl":"ambient","m":"dark","th":"cinematic","mode":"minor","p":2,"k":3,"tp":"slow","n":"0,3,0 3,1,1 4,4,2 8,2,4 10,2,5 12,4,4 16,3,3 19,1,2 20,4,1 24,8,-1 32,3,0 35,1,2 36,4,4 40,2,5 42,2,6 44,4,7 48,3,6 51,1,5 52,4,4 56,4,2 60,4,0"},{"id":"train-home-alone","t":"Train Home Alone","f":3,"g":"orchestra","gl":"orchestral","m":"dark","th":"cinematic","mode":"minor","p":2,"n":"0,4,5 4,2,5 6,2,4 8,4,2 12,4,0 16,2,1 18,2,2 20,4,4 24,2,2 26,2,1 28,4,0 32,2,5 34,2,4 36,4,7 40,4,6 44,4,5 48,2,2 50,2,1 52,4,0 56,4,-2"},{"id":"unsent-letter","t":"Unsent Letter","f":3,"g":"orchestra","gl":"orchestral","m":"dark","th":"cinematic","mode":"minor","p":2,"n":"0,4,4 4,2,3 6,2,2 8,8,2 16,4,1 20,2,2 22,2,0 24,8,-1 32,4,4 36,2,5 38,2,4 40,8,3 48,4,2 52,2,1 54,2,-1 56,8,0"},{"id":"wilted-bouquet","t":"Wilted Bouquet","f":3,"g":"country","gl":"folk","m":"dark","th":"cinematic","mode":"minor","p":1,"n":"0,2,5 2,2,2 4,2,1 6,2,0 8,4,-2 16,2,0 18,2,1 20,4,2 24,2,4 26,2,5 28,4,5"},{"id":"boarded-windows","t":"Boarded Windows","f":4,"g":"orchestra","gl":"orchestral","m":"scary","th":"horror","mode":"minor","p":2,"n":"0,4,0 4,4,1 8,4,0 12,4,-1 16,2,0 18,2,2 20,4,3 24,8,2 32,4,4 36,4,5 40,2,4 42,2,3 44,4,2 48,4,1 52,2,0 54,2,-1 56,8,0"},{"id":"chalk-outline","t":"Chalk Outline","f":4,"g":"trap","gl":"trap","m":"mysterious","th":"documentary","mode":"minor","p":1,"n":"1,1,5 3,1,6 4,2,7 8,1,4 9,1,3 10,2,2 16,2,1 18,2,0 20,3,6 23,1,5 24,4,4 28,4,5"},{"id":"coil-spring","t":"Coil Spring","f":4,"g":"techno","gl":"chiptune","m":"angry","th":"gaming","mode":"minor","p":1,"n":"0,1,-2 1,1,-2 2,1,0 3,1,-2 4,1,-2 5,1,0 6,2,2 8,1,3 9,1,2 10,1,1 11,1,0 12,4,-2 16,1,-2 17,1,0 18,1,2 19,1,4 20,1,4 21,1,3 22,1,2 23,1,1 24,2,0 28,4,-2"},{"id":"cold-draft","t":"Cold Draft","f":4,"g":"orchestra","gl":"orchestral","m":"scary","th":"horror","mode":"minor","p":1,"n":"0,1,-2 1,1,-2 2,2,-2 4,2,-1 8,4,0 13,1,2 14,2,4 16,1,4 17,1,3 18,2,2 20,4,1 24,2,0 26,2,-1 28,4,-2"},{"id":"dead-signal","t":"Dead Signal","f":4,"g":"techno","gl":"chiptune","m":"mysterious","th":"gaming","mode":"minor","p":1,"n":"0,2,7 2,2,6 4,2,4 6,2,6 8,4,5 12,4,4 16,2,2 18,2,3 20,2,4 22,2,3 24,4,2 28,4,0"},{"id":"deadline","t":"Deadline","f":4,"g":"electro","gl":"edm","m":"angry","th":"gaming","mode":"minor","p":2,"n":"0,1,0 1,1,0 2,1,0 3,1,0 4,2,-2 6,2,0 8,2,1 10,2,2 12,4,3 16,1,2 17,1,2 18,1,2 19,1,2 20,2,0 22,2,2 24,2,4 26,2,3 28,4,2 32,1,1 33,1,1 34,1,1 35,1,1 36,2,2 38,2,4 40,2,5 42,2,6 44,4,7 48,2,6 50,2,5 52,2,4 54,2,3 58,2,2 60,4,-2"},{"id":"flicker-lamp","t":"Flicker Lamp","f":4,"g":"electro","gl":"edm","m":"suspense","th":"cinematic","mode":"minor","p":1,"n":"0,1,0 1,1,0 2,1,2 3,1,0 4,2,3 6,2,2 8,1,0 9,1,0 10,1,2 11,1,0 12,4,-1 16,1,0 17,1,0 18,1,2 19,1,3 20,2,4 22,2,3 24,2,2 26,2,1 28,4,0"},{"id":"ghost-bus","t":"Ghost Bus","f":4,"g":"jazz","gl":"jazz","m":"mysterious","th":"documentary","mode":"minor","p":1,"n":"2,2,-2 4,2,-1 6,2,0 8,4,2 12,2,0 16,2,1 18,2,2 20,2,4 22,2,3 24,2,2 26,2,1 28,4,-2"},{"id":"ghost-lights","t":"Ghost Lights","f":4,"g":"trap","gl":"trap","m":"suspense","th":"horror","mode":"minor","p":2,"n":"0,8,0 8,8,1 16,4,0 20,4,-1 24,8,-2 32,8,0 40,8,1 48,4,2 52,4,1 56,8,0"},{"id":"grinning-mask","t":"Grinning Mask","f":4,"g":"rock","gl":"rock","m":"scary","th":"horror","mode":"minor","p":1,"n":"0,1,-2 1,1,-2 2,2,-2 4,4,-1 8,1,0 9,1,-1 10,2,-2 12,4,-3 16,2,-2 18,2,0 20,1,1 21,1,0 22,2,-1 24,3,-2 28,4,-2"},{"id":"iron-hymn","t":"Iron Hymn","f":4,"g":"orchestra","gl":"orchestral","m":"angry","th":"gaming","mode":"minor","p":1,"n":"0,6,-2 8,2,0 10,2,2 12,4,3 16,4,2 21,1,1 22,2,0 24,2,-1 26,6,-2"},{"id":"iron-rain","t":"Iron Rain","f":4,"g":"drill","gl":"trap","m":"angry","th":"gaming","mode":"minor","p":1,"n":"0,6,0 6,2,0 8,4,3 12,4,2 16,6,0 22,2,-1 24,8,-3"},{"id":"kneecap","t":"Kneecap","f":4,"g":"rock","gl":"rock","m":"angry","th":"gaming","mode":"minor","p":1,"n":"0,4,-2 4,1,-2 5,1,-2 6,2,0 8,2,3 10,2,2 12,2,1 16,2,0 18,2,-1 20,3,-2 23,1,-3 24,2,-2 26,2,0 28,4,-2"},{"id":"low-battery","t":"Low Battery","f":4,"g":"electro","gl":"edm","m":"scary","th":"horror","mode":"minor","p":1,"n":"0,1,-2 1,1,-2 3,1,-2 4,1,-1 5,1,-1 6,2,0 8,1,1 9,1,0 10,2,-1 12,4,-2 16,1,-2 17,1,0 18,1,1 19,1,0 20,4,-1 24,1,4 25,1,3 26,2,2 28,4,-2"},{"id":"midnight-pluck","t":"Midnight Pluck","f":4,"g":"phonk","gl":"trap","m":"dark","th":"gaming","mode":"minor","p":1,"n":"0,4,0 4,4,4 8,6,7 16,4,0 20,4,4 24,8,5"},{"id":"neon-escape","t":"Neon Escape","f":4,"g":"techno","gl":"chiptune","m":"suspense","th":"cinematic","mode":"minor","p":2,"n":"0,1,5 1,1,6 2,1,0 3,1,6 4,1,0 5,1,1 6,2,2 8,1,3 9,1,4 10,1,5 11,1,4 12,1,2 13,1,3 14,2,4 16,1,5 17,1,4 18,1,3 19,1,2 20,1,1 21,1,2 22,2,3 24,1,5 25,1,6 26,1,7 27,1,6 28,2,4 30,2,2 32,1,5 33,1,6 34,1,0 35,1,6 36,1,0 37,1,1 38,2,2 40,1,3 41,1,4 42,1,5 43,1,4 44,4,7 48,2,6 50,2,5 52,2,4 56,2,2 58,2,1 60,4,5"},{"id":"owl-in-the-rafters","t":"Owl in the Rafters","f":4,"g":"jazz","gl":"jazz","m":"mysterious","th":"documentary","mode":"minor","p":1,"n":"1,1,0 3,1,1 4,3,2 7,1,3 8,4,4 12,2,2 16,1,1 17,1,2 18,1,3 19,1,2 20,4,1 24,2,0 26,2,-1 28,4,-2"},{"id":"servo-failure","t":"Servo Failure","f":4,"g":"techno","gl":"chiptune","m":"angry","th":"gaming","mode":"minor","p":1,"n":"0,1,5 1,1,5 3,1,0 4,1,5 5,1,2 6,2,0 8,1,1 9,1,0 10,1,1 11,1,2 12,4,5 16,1,4 17,1,3 18,1,2 19,1,1 20,2,0 22,2,2 24,2,-1 26,2,-2 28,4,5"},{"id":"smoke-signal","t":"Smoke Signal","f":4,"g":"trap","gl":"trap","m":"dark","th":"gaming","mode":"minor","p":2,"n":"0,4,4 4,4,2 8,6,0 14,2,-1 16,4,0 20,4,4 24,8,7 32,4,6 36,4,4 40,6,2 46,2,3 48,4,2 52,4,0 56,8,-1"},{"id":"static-cathedral","t":"Static Cathedral","f":4,"g":"techno","gl":"chiptune","m":"scary","th":"horror","mode":"minor","p":2,"n":"0,1,5 1,1,6 2,1,7 3,1,6 4,1,5 5,1,4 6,2,2 8,1,0 9,1,1 10,1,2 11,1,1 12,4,0 16,1,5 17,1,6 18,1,7 19,1,6 20,1,5 21,1,4 22,2,2 24,1,3 25,1,2 26,1,1 27,1,0 28,4,-2 32,2,-2 35,1,-2 36,2,0 38,2,1 40,2,2 42,2,3 44,4,4 48,2,4 50,2,2 52,2,1 54,2,0 58,2,-1 60,4,-2"},{"id":"third-rail","t":"Third Rail","f":4,"g":"electro","gl":"edm","m":"suspense","th":"cinematic","mode":"minor","p":2,"n":"0,1,5 1,1,5 2,1,0 3,1,1 4,1,2 5,1,1 6,2,0 8,2,5 12,4,-2 16,1,5 17,1,5 18,1,0 19,1,1 20,1,2 21,1,3 22,2,4 24,1,4 25,1,3 26,1,2 27,1,1 28,4,0 32,1,5 33,1,0 34,1,2 35,1,4 36,2,3 38,2,2 40,2,1 42,2,0 44,4,-1 48,2,5 50,2,0 52,1,2 53,1,1 54,2,0 58,2,-2 60,4,5"},{"id":"under-the-stairs","t":"Under the Stairs","f":4,"g":"lofi","gl":"lofi","m":"suspense","th":"cinematic","mode":"minor","p":1,"n":"0,2,-2 4,2,0 6,2,1 8,2,2 10,2,3 12,4,2 16,2,1 19,1,0 20,3,-1 23,1,-2 24,4,-3 28,4,-2"},{"id":"vault-door","t":"Vault Door","f":4,"g":"lofi","gl":"lofi","m":"mysterious","th":"documentary","mode":"minor","p":1,"n":"0,2,5 4,2,6 6,2,7 8,4,7 14,2,6 16,2,5 18,2,4 20,4,3 24,2,2 26,2,1 28,4,-2"},{"id":"wet-alley","t":"Wet Alley","f":4,"g":"trap","gl":"trap","m":"suspense","th":"cinematic","mode":"minor","p":1,"n":"0,3,-2 4,1,0 5,1,1 6,2,2 8,4,3 16,1,2 17,1,1 18,2,0 20,3,0 23,1,1 24,2,2 26,2,3 28,4,-2"},{"id":"worst-day-echo","t":"Worst Day Echo","f":3,"g":"electronica","gl":"ambient","m":"dark","th":"cinematic","mode":"minor","p":2,"k":3,"tp":"slow","n":"0,3,0 3,1,1 4,4,2 8,2,4 10,2,5 12,4,4 16,2,6 18,2,5 20,4,4 24,2,2 26,2,1 28,4,2 32,3,2 35,1,3 36,4,4 40,2,6 42,2,7 44,4,6 48,4,5 52,2,4 54,2,2 56,8,0"},{"id":"hose-runner","t":"Hose Runner","f":4,"g":"phonk","gl":"trap","m":"mysterious","th":"gaming","mode":"minor","p":2,"k":2,"n":"0,3,0 3,1,0 4,2,3 6,2,2 8,4,0 12,2,2 14,2,2 16,2,4 18,2,3 20,3,2 23,1,3 24,4,4 28,4,2 32,3,0 35,1,0 36,2,5 38,2,4 40,4,2 44,2,1 46,2,-1 48,4,0 52,2,-2 54,2,-1 56,8,0"},{"id":"no-chose-dash","t":"No Chose Dash","f":4,"g":"electro","gl":"edm","m":"suspense","th":"gaming","mode":"minor","p":2,"k":0,"tp":"fast","n":"0,2,0 2,2,2 4,2,0 6,2,2 8,4,2 12,2,4 14,2,5 16,4,4 20,2,2 22,2,1 24,6,-1 30,2,0 32,2,2 34,2,4 36,2,2 38,2,4 40,4,4 44,2,6 46,2,7 48,4,5 52,4,4 56,8,0"},{"id":"banding-line","t":"Banding Line","f":2,"g":"lofi","gl":"lofi","m":"chill","th":"vlog","mode":"minor","p":2,"k":9,"tp":"slow","n":"0,2,0 2,4,3 6,2,1 8,2,-6 10,6,0 16,2,2 18,4,4 22,2,3 24,2,1 26,6,2 32,2,4 34,4,6 38,2,5 40,2,4 42,6,2 48,4,1 52,2,-1 54,2,1 56,8,0"},{"id":"menu-sparkle","t":"Menu Sparkle","f":2,"g":"electro","gl":"chiptune","m":"dreamy","th":"gaming","mode":"minor","p":2,"k":1,"n":"0,2,0 2,2,7 4,2,9 6,2,9 8,4,0 12,2,4 14,2,6 16,2,7 18,2,6 20,2,4 22,2,2 24,4,4 28,4,2 32,2,-1 34,2,6 36,2,8 38,2,8 40,4,4 44,4,6 48,2,4 50,2,2 52,4,1 56,8,0"},{"id":"super-fun-jump","t":"Super Fun Jump","f":1,"g":"electro","gl":"edm","m":"happy","th":"gaming","mode":"minor","p":2,"k":1,"tp":"fast","n":"0,4,7 4,2,6 6,2,3 8,4,7 12,2,0 14,2,2 16,2,4 18,2,6 20,4,7 24,2,9 26,2,7 28,4,6 32,2,4 34,2,2 36,4,4 40,2,6 42,2,4 44,4,3 48,2,2 50,2,4 52,4,6 56,8,7"}];
   function useLibMelody(id) {
     const m = MEL_LIB.find(x => x.id === id);
-    if (!m) { S.libMel = ''; if (S.tune === 'mine') { S.tune = 'mix'; S.myMelody = null; } refresh(true); if (P.out) play(0); return; }
+    if (!m) { const lib = !!S.libMel; S.libMel = ''; if (S.tune === 'mine') { S.tune = 'mix'; S.myMelody = null; } else if (S.tune === 'mixmine' && lib) S.myMelody = null; if (S.tune === 'mix' && sparkEdits()) S.tune = 'mixmine'; refresh(true); if (P.out) play(0); return; }
     setStyle({ genre: m.g, mood: m.m, theme: m.th }); applyGenre({ setTempo: true }); generate(true);
     S.mode = m.mode; S.modeOverride = true;
     if (Number.isInteger(m.k)) S.root = m.k;   /* 6 Dec: a melody can ask for its own key (0 = C ... 11 = B) and speed */
@@ -10749,7 +10754,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     const btn = by('gwArrSave'); if (btn) btn.disabled = true; setStatus('Making your song…');
     try {
       const buf = await mixVoice(await renderOffline(22050, 1, f => setStatus(`Making your song… ${Math.round(f * 100)}%`)));
-      const a = ST()?.addSound?.(songName(), buf, { generator: 'G-Warp Song maker', sound: S.sound, space: S.space || 'stereo', tune: S.tune, myMelody: S.tune === 'mine' ? S.myMelody : undefined, sections: sectionsFor().map(x => ({ genre: x.genre, from: x.from })), genres: tagsOf('genres', S.genre, GENRE), moods: tagsOf('moods', S.mood, MOOD), themes: tagsOf('themes', S.theme, THEME), genre: S.genre, mood: S.mood, theme: S.theme, key: keyName(), bpm: S.bpm, parts: S.parts, seed: S.seed, layers: JSON.parse(JSON.stringify(S.inst)) });
+      const a = ST()?.addSound?.(songName(), buf, { generator: 'G-Warp Song maker', sound: S.sound, space: S.space || 'stereo', tune: S.tune, myMelody: ownTune() ? S.myMelody : undefined, sections: sectionsFor().map(x => ({ genre: x.genre, from: x.from })), genres: tagsOf('genres', S.genre, GENRE), moods: tagsOf('moods', S.mood, MOOD), themes: tagsOf('themes', S.theme, THEME), genre: S.genre, mood: S.mood, theme: S.theme, key: keyName(), bpm: S.bpm, parts: S.parts, seed: S.seed, layers: JSON.parse(JSON.stringify(S.inst)) });
       setStatus(a ? `Saved “${a.name}” (${fmt(buf.duration)}). Use it with a “play sound” block.${buf.duration > 225 ? ' It is over 3:45, so the Scratch website won’t take it (sounds there must be under 10 MB); G-Warp and TurboWarp play it fine.' : ''}` : 'Select a sprite first.');
       try { window.GW?.toast?.('Song saved to sprite sounds'); } catch {}
     } catch (e) { console.error('[Song maker]', e); setStatus('Could not make the song in this browser.'); }
@@ -10810,12 +10815,12 @@ nodes.push(el);cur=b.next;}return nodes;};
   const nextLibMelody = () => { if (!surpriseDeck.length) { surpriseDeck = MEL_LIB.map(m => m.id); for (let i = surpriseDeck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [surpriseDeck[i], surpriseDeck[j]] = [surpriseDeck[j], surpriseDeck[i]]; } } return surpriseDeck.pop(); };
   function surprise() {
     const pick = a => a[Math.floor(Math.random() * a.length)];
-    if (!(S.tune === 'mine' && !S.libMel) && Math.random() < 0.5) {
+    if (!(ownTune() && !S.libMel && S.myMelody?.length) && Math.random() < 0.5) {
       const oldBpm = S.bpm, id = nextLibMelody(); useLibMelody(id);
       if (S.bpm < oldBpm && S.parts * 8 * 60 / S.bpm > SCRATCH_MAX + 0.01 && !window.GW_NOT_SCRATCH?.get?.()) { S.bpm = oldBpm; refresh(true); if (P.out) play(0); }
       const m = MEL_LIB.find(x => x.id === id); setStatus(`Surprise: the melody “${m.t}”, ${G().label}, ${M().label}, ${T().label} - all ${S.parts} parts.`); return;
     }
-    if (S.libMel) { S.libMel = ''; S.tune = 'mix'; S.myMelody = null; }   // a library melody makes way for a new tune
+    if (S.libMel) { S.libMel = ''; S.myMelody = null; S.tune = sparkEdits() ? 'mixmine' : 'mix'; }   // a library melody makes way for a new tune (Claude 8 Dec: your Spark Studio layers stay -> Mix + mine)
     S.genre = pick(GENRES).id; S.mood = pick(MOODS).id; S.theme = pick(THEMES).id; S.root = Math.floor(Math.random() * 12);
     /* 23 Nov (Claude, owner): keep every part the user added or copied - Surprise fills ALL of them (it used to cut the song
        back to the old 45-second length). A slower surprise speed that would push the song past 3 minutes keeps the old speed. */
@@ -10843,7 +10848,16 @@ nodes.push(el);cur=b.next;}return nodes;};
     const root = h('div', { id: 'gwArr' },
       h('div', { class: 'gwarr-head' },
         h('div', {}, h('h3', { class: 'gw7-title', text: 'Song maker' }), h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds change at once), then press Generate for a new song. Click a square to make that part lighter or harder (or off), click an energy icon to make the whole part wilder, and stack up to 3 instruments on each row.' })),
+        /* Claude (8 Dec, owner: everything fits on the screen): Generate / Play / Stop / Clear all / Undo / Redo sit next to the title */
+        h('div', { class: 'gwarr-actions' },
+          h('button', { type: 'button', class: 'gw7-btn sound', id: 'gwArrGenerate', html: '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate', onclick: () => { generate(true); refresh(true); if (P.out) play(0); } }),
+          h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrPlay', 'aria-pressed': 'false', html: '<i class="fa-solid fa-play"></i> Play', onclick: () => play(0) }),
+          h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrStop', html: '<i class="fa-solid fa-stop"></i> Stop', onclick: () => { stop(); stopPreview(); } }),
+          h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrClear', title: 'Turn every square off - start from an empty song (Undo brings it back)', html: '<i class="fa-solid fa-broom"></i> Clear all', onclick: () => clearSong() }),
+          h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrUndo', title: 'Undo (Ctrl+Z)', html: '<i class="fa-solid fa-rotate-left"></i> Undo', disabled: '', onclick: () => undoSong() }), h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrRedo', title: 'Redo (Ctrl+Y)', html: '<i class="fa-solid fa-rotate-right"></i> Redo', disabled: '', onclick: () => redoSong() })),
         h('div', { class: 'gwarr-meta', id: 'gwArrMeta' })),
+      /* Claude (8 Dec, owner): the settings in one box, so a small window can lay them out as one tidy grid */
+      h('div', { class: 'gwarr-settings' },
       h('div', { class: 'gwarr-style' },
         h('div', { class: 'gwarr-field gwarr-tagfield' }, h('span', { text: 'Genre' }), genreSel, h('div', { class: 'gwarr-tags', id: 'gwArrTags-genres' })),
         h('div', { class: 'gwarr-field gwarr-tagfield' }, h('span', { text: 'Mood' }), moodSel, h('div', { class: 'gwarr-tags', id: 'gwArrTags-moods' })),
@@ -10852,8 +10866,13 @@ nodes.push(el);cur=b.next;}return nodes;};
           h('option', { value: 'modern', text: 'Modern (teen / adult)' }), h('option', { value: 'classic', text: 'Playful' }))),
         h('label', { class: 'gwarr-field' }, h('span', { text: 'Space' }), h('select', { id: 'gwArrSpace', class: 'gw7-field', title: 'Stereo: the normal wide sound. 3D: the music sits around you (melody in front, pads behind, hats to the side). 8D: the music moves around your head. 3D and 8D are made for headphones.', onchange: e => { S.space = e.target.value; refresh(true); if (P.out) play(0); setStatus(S.space === '8d' ? '8D: the music circles around your head. Put on headphones!' : S.space === '3d' ? '3D: the music sits all around you. Best with headphones.' : 'Stereo: the normal sound.'); } },
           h('option', { value: 'stereo', text: 'Stereo' }), h('option', { value: '3d', text: '3D surround (headphones)' }), h('option', { value: '8d', text: '8D, moves around you (headphones)' }))),
-        h('label', { class: 'gwarr-field' }, h('span', { text: 'Tune' }), h('select', { id: 'gwArrTune', class: 'gw7-field', title: 'Mix: the old tunes and new tunes in every song. Classic: only the old tunes. Fresh: only the new tunes (each genre, mood and theme gets its own).', onchange: e => { S.tune = e.target.value; refresh(true); if (P.out) play(0); setStatus(S.tune === 'mine' ? (S.myMelody?.length ? 'Your own melody (from Instruments → Create Melody), in this song\'s key.' : 'No melody yet: make one in Instruments → Create Melody, then press “Use in Song maker”. Until then the Mix tunes play.') : S.tune === 'classic' ? 'Classic tunes.' : S.tune === 'fresh' ? 'Fresh tunes: new melodies for every style.' : 'Mix: classic and fresh tunes together.'); } },
-          h('option', { value: 'mix', text: 'Mix (old + new)' }), h('option', { value: 'classic', text: 'Classic (old)' }), h('option', { value: 'fresh', text: 'Fresh (new)' }), h('option', { value: 'mine', text: 'My melody' }))),
+        h('label', { class: 'gwarr-field' }, h('span', { text: 'Tune' }), h('select', { id: 'gwArrTune', class: 'gw7-field', title: 'Mix: the old tunes and new tunes in every song. Mix + mine: the same, plus everything you changed in Spark Studio. Classic: only the old tunes. Fresh: only the new tunes (each genre, mood and theme gets its own).', onchange: e => { const v = e.target.value, was = S.tune || 'mix';
+            /* Claude (8 Dec, owner): Mix, Classic and Fresh are the made-up tunes only - your Spark Studio changes go, after a warning (Undo brings them back) */
+            if (['mix', 'classic', 'fresh'].includes(v) && sparkEdits()) { e.target.value = was; Promise.resolve(window.GW_CONFIRM ? window.GW_CONFIRM('Change the tune?', 'Changing the tune will remove your Spark Studio changes.', 'Change the tune', 'Cancel') : true).then(ok => {
+              if (!ok) { const sn = songSnap(); if (SUNDO[SUNDO.length - 1] === sn) { SUNDO.pop(); paintUR(); } refreshTop(); setStatus('The tune stays the same. Your Spark Studio changes are kept.'); return; }
+              pushSong(); dropSparkEdits(); S.tune = v; refresh(true); if (P.out) play(0); setStatus('New music made. Your Spark Studio changes were removed.'); }); return; }
+            S.tune = v; refresh(true); if (P.out) play(0); setStatus(S.tune === 'mixmine' ? 'Mix + mine: the made-up tunes, plus everything you changed in Spark Studio.' : S.tune === 'mine' ? (S.myMelody?.length ? 'Your own melody (from Instruments → Create Melody), in this song\'s key.' : 'No melody yet: make one in Instruments → Create Melody, then press “Use in Song maker”. Until then the Mix tunes play.') : S.tune === 'classic' ? 'Classic tunes.' : S.tune === 'fresh' ? 'Fresh tunes: new melodies for every style.' : 'Mix: classic and fresh tunes together.'); } },
+          h('option', { value: 'mix', text: 'Mix (old + new)' }), h('option', { value: 'mixmine', text: 'Mix (old + new + mine)' }), h('option', { value: 'classic', text: 'Classic (old)' }), h('option', { value: 'fresh', text: 'Fresh (new)' }), h('option', { value: 'mine', text: 'My melody' }))),
         h('label', { class: 'gwarr-field', title: 'Start from a ready-made melody: ' + MEL_LIB.length + ' melodies in many styles. The song gets a matching genre, mood and key.' }, h('span', { text: 'Melody' }), h('select', { id: 'gwArrLib', class: 'gw7-field', onchange: e => useLibMelody(e.target.value) },
           h('option', { value: '', text: 'Song maker\'s own' }), MEL_FEELS.map((f, i) => h('optgroup', { label: f }, MEL_LIB.filter(m => m.f === i).map(m => h('option', { value: m.id, text: m.t + ' · ' + m.gl }))))) ),
         h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrSurprise', html: '<i class="fa-solid fa-dice"></i> Surprise me', onclick: surprise })),
@@ -10862,17 +10881,13 @@ nodes.push(el);cur=b.next;}return nodes;};
         h('label', { class: 'gwarr-field gwarr-speed' }, h('span', {}, 'Speed ', h('output', { id: 'gwArrBpmVal' })), bpm),
 
         h('label', { class: 'gwarr-field gwarr-speed' }, h('span', {}, 'Volume ', h('output', { id: 'gwArrVolVal', text: S.vol + '%' })), vol),
-        h('label', { class: 'gwarr-field gwarr-shift', title: 'Change the style (sounds + beat) for a part of the song: you choose the style and from when to when. Same tune and chords.' }, h('span', { text: 'Style changes' }), h('span', { class: 'gwarr-pair' }, h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrSecBtn', html: '<i class="fa-solid fa-sliders" aria-hidden="true"></i> Edit', onclick: e => openSections(e.currentTarget) }), h('span', { id: 'gwArrShiftName', class: 'gw7-sub', style: 'margin:0' }))),
-        h('div', { class: 'gwarr-actions' },
-          h('button', { type: 'button', class: 'gw7-btn sound', id: 'gwArrGenerate', html: '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate', onclick: () => { generate(true); refresh(true); if (P.out) play(0); } }),
-          h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrPlay', 'aria-pressed': 'false', html: '<i class="fa-solid fa-play"></i> Play', onclick: () => play(0) }),
-          h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrStop', html: '<i class="fa-solid fa-stop"></i> Stop', onclick: () => { stop(); stopPreview(); } }),
-          h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrClear', title: 'Turn every square off - start from an empty song (Undo brings it back)', html: '<i class="fa-solid fa-broom"></i> Clear all', onclick: () => clearSong() }),
-          h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrUndo', title: 'Undo (Ctrl+Z)', html: '<i class="fa-solid fa-rotate-left"></i> Undo', disabled: '', onclick: () => undoSong() }), h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrRedo', title: 'Redo (Ctrl+Y)', html: '<i class="fa-solid fa-rotate-right"></i> Redo', disabled: '', onclick: () => redoSong() }))),
-      h('div', { class: 'gwarr-overview', id: 'gwArrOverview', title: 'Click to play from that part', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); play(Math.min(S.parts - 1, Math.floor((e.clientX - r.left) / r.width * S.parts))); } }, h('div', { class: 'gwarr-progress', id: 'gwArrProgress' })),
+        h('label', { class: 'gwarr-field gwarr-shift', title: 'Change the style (sounds + beat) for a part of the song: you choose the style and from when to when. Same tune and chords.' }, h('span', { text: 'Style changes' }), h('span', { class: 'gwarr-pair' }, h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrSecBtn', html: '<i class="fa-solid fa-sliders" aria-hidden="true"></i> Edit', onclick: e => openSections(e.currentTarget) }), h('span', { id: 'gwArrShiftName', class: 'gw7-sub', style: 'margin:0' }))))),
+      h('div', { class: 'gwarr-ovrow' }, h('div', { class: 'gwarr-overview', id: 'gwArrOverview', title: 'Click to play from that part', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); play(Math.min(S.parts - 1, Math.floor((e.clientX - r.left) / r.width * S.parts))); } }, h('div', { class: 'gwarr-progress', id: 'gwArrProgress' }))),
       h('div', { class: 'gwarr-gridwrap', id: 'gwArrGridWrap' },
         h('div', { class: 'gwarr-grid', id: 'gwArrGrid', role: 'grid', 'aria-label': 'Song parts' }),
         h('div', { id: 'gwArrNeedle', 'aria-hidden': 'true' })),
+      /* Claude (8 Dec, owner): phrase buttons, legend and save share one footer box (fewer rows, the timeline gets the room) */
+      h('div', { class: 'gwarr-foot' },
       h('div', { class: 'gwarr-addbar', style: 'display:flex;justify-content:flex-end;gap:8px;margin:6px 0 2px' },
         h('span', { class: 'gw7-sub', style: 'margin-right:auto;align-self:center', text: 'A phrase = 2 parts. Under each phrase: copy it or add one after it.' }),
         h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrAddPart', title: 'Add an empty phrase (2 parts) at the end', onclick: () => addPart(), html: '<i class="fa-solid fa-plus"></i> Add phrase' }),
@@ -10885,7 +10900,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       h('div', { class: 'gwarr-save' },
         h('p', { id: 'gwArrStatus', role: 'status', class: 'gwarr-status' }),
         h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrDownload', html: '<i class="fa-solid fa-download"></i> Download WAV', onclick: download }),
-        h('button', { type: 'button', class: 'gw7-btn sound', id: 'gwArrSave', html: '<i class="fa-solid fa-plus"></i> Save song to sprite', onclick: saveToSprite })),
+        h('button', { type: 'button', class: 'gw7-btn sound', id: 'gwArrSave', html: '<i class="fa-solid fa-plus"></i> Save song to sprite', onclick: saveToSprite }))),
       h('div', { id: 'gwArrLayerPop', role: 'dialog', 'aria-label': 'Instrument layers', hidden: '' }));
     mount.appendChild(root);
     by('gwArrGrid').addEventListener('click', onGridClick);
@@ -10979,18 +10994,23 @@ nodes.push(el);cur=b.next;}return nodes;};
     const wrap = by('gwArr'), ar = anchor.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
     pop.hidden = false;
     pop.style.left = Math.max(8, Math.min(wr.width - pop.offsetWidth - 8, ar.left - wr.left)) + 'px';
-    pop.style.top = (ar.bottom - wr.top + 6) + 'px';
+    /* Claude (8 Dec, owner: everything fits on the screen): the Song maker no longer scrolls, so the list opens below its row when it
+       fits there, else above it, and always stays inside the visible panel (a very small window: it scrolls inside its own box) */
+    const box = (wrap.closest('.gw7-pane') || wrap).getBoundingClientRect(), lo = Math.max(box.top, 0) + 4, hi = Math.min(box.bottom, innerHeight) - 4;
+    pop.style.maxHeight = ''; pop.style.overflowY = ''; if (pop.offsetHeight > hi - lo) { pop.style.maxHeight = (hi - lo) + 'px'; pop.style.overflowY = 'auto'; }
+    const ph = pop.offsetHeight, top = ar.bottom + 6 + ph <= hi ? ar.bottom + 6 : ar.top - 6 - ph >= lo ? ar.top - 6 - ph : Math.max(lo, Math.min(hi - ph, ar.bottom + 6));
+    pop.style.top = (top - wr.top) + 'px';
     anchor.setAttribute('aria-expanded', 'true');
     pop.querySelector('input:not(:disabled)')?.focus();
   }
-  /* Claude (8 Dec, owner): open one layer in Spark Studio, Advanced (its piano roll shows every exact note). Spark Studio loads it
-     with its own "From Song maker" path (GW_SPARK3.fromSong(stem)) and sends it back with its "Use in Song maker" path. */
+  /* Claude (8 Dec, owner): open one layer in Spark Studio. Spark Studio loads it with its own "From Song maker" path
+     (GW_SPARK3.fromSong(stem)) and sends it back with its "Use in Song maker" path. 8 Dec, later (owner: "it should show in both
+     advanced and simple"): it opens in the view you use - Advanced (piano roll, every exact note) or Simple (its own squares). */
   function toSpark(stem) {
     closeLayers(false); stop(true); stopPreview();
-    try { window.GW_SPARK_TAB?.setMode?.('advanced'); } catch (e) {}
     by('gwSndTab-instruments')?.click();
     let n = 0; const go = () => { const sp = window.GW_SPARK3, R = by('gwSpark3');
-      if (sp?.fromSong && R && R.offsetParent) { sp.fromSong(stem); try { R.scrollIntoView({ block: 'start' }); } catch (e) {} return; }
+      if (sp?.fromSong && R && by('gwSndPane-instruments')?.classList.contains('active')) { sp.fromSong(stem); return; }
       if (++n < 40) setTimeout(go, 100); else setStatus('Spark Studio is not ready yet - try again in a moment.'); };
     go();
   }
@@ -11008,7 +11028,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   }
   function refreshTop() {
     const set = (id, v) => { const el = by(id); if (el) el.value = String(v); };
-    set('gwArrGenre', S.genre); set('gwArrMood', S.mood); set('gwArrTheme', S.theme); set('gwArrSound', S.sound); set('gwArrSpace', S.space || 'stereo'); set('gwArrTune', S.tune || 'mix'); set('gwArrLib', S.tune === 'mine' ? (S.libMel || '') : ''); set('gwArrRoot', S.root); set('gwArrMode', S.mode); 
+    set('gwArrGenre', S.genre); set('gwArrMood', S.mood); set('gwArrTheme', S.theme); set('gwArrSound', S.sound); set('gwArrSpace', S.space || 'stereo'); set('gwArrTune', S.tune || 'mix'); set('gwArrLib', ownTune() ? (S.libMel || '') : ''); set('gwArrRoot', S.root); set('gwArrMode', S.mode); 
     const bv = by('gwArrBpmVal'); if (bv) bv.textContent = S.bpm + ' BPM';
 
     const sn = by('gwArrShiftName'); if (sn) { const L = sectionsFor(); sn.textContent = L.length > 1 ? L.slice(1).map(x => `→ ${GENRE[x.genre].label} at ${fmt(x.from * partSeconds())}`).join(' ') : 'none - click Edit to add one'; }
@@ -11130,7 +11150,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     try { if (r.voice) window.GW_SONG_VOICE?.restore?.(r.voice); } catch (e) {}
     try { refresh(true); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {}
     setStatus('Loaded "' + (r.name || 'your song') + '" - edit it and press Save to sprite again.'); return true; }
-  window.GW_SONG_ARRANGER = { surprise, melodyLib: () => MEL_LIB.map(m => ({ id: m.id, title: m.t, feel: MEL_FEELS[m.f], genre: m.gl, mode: m.mode, parts: m.p })), useLibMelody, loadRecipe, movePart, removeParts, addPart, duplicateParts, setMyPart: (layer, notes) => { S.my = S.my || {}; S.my[layer] = Array.isArray(notes) && notes.length ? notes : null; try { refresh(); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {} return S.my[layer]; }, myParts: () => S.my || {}, keyInfo: () => ({ root: S.root, scale: [...(S.modeOverride ? SCALES[S.mode] : moodTune()[0])], name: keyName(), bpm: S.bpm }), setMyLen: (layer, k) => { S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), [layer]: Math.max(1, Math.min(8, k | 0 || 1)) }; }, drumAt: (dest, kind, t, vel, kit) => { try { drum(audio(), dest, kind, t, vel == null ? 0.9 : vel, kit || 'pop'); } catch (e) {} }, tapDrum: (kind, kit) => { try { const ctx = audio(); drum(ctx, ctx.destination, kind, ctx.currentTime + 0.01, 0.9, kit || 'pop'); } catch (e) {} }, state: S, generate, setStyle, melodyNotes, setMyMelody, play, stop, previewLayer, renderOffline, saveToSprite, diagnostics, catalog: CATALOG, genres: GENRES, moods: MOODS, themes: THEMES, maxLayers: MAX_LAYERS, twists, lengths: LENGTHS, lenSec: LEN_SEC, tempos: TEMPOS, snapBpm, tempoFor, refresh, partsFor, realEnergy, energyScore, shiftAt, altOn, sectionsFor, sectionAt, addTag, removeTag, maxTags: MAX_TAGS, mix: MIX, loudness, limit,
+  window.GW_SONG_ARRANGER = { surprise, melodyLib: () => MEL_LIB.map(m => ({ id: m.id, title: m.t, feel: MEL_FEELS[m.f], genre: m.gl, mode: m.mode, parts: m.p })), useLibMelody, loadRecipe, movePart, removeParts, addPart, duplicateParts, setMyPart: (layer, notes) => { S.my = S.my || {}; S.my[layer] = Array.isArray(notes) && notes.length ? notes : null; if (S.my[layer] && (!S.tune || S.tune === 'mix')) S.tune = 'mixmine'; /* Claude (8 Dec): your layer is in -> Mix + mine (the same sound) */ try { refresh(); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {} return S.my[layer]; }, myParts: () => S.my || {}, keyInfo: () => ({ root: S.root, scale: [...(S.modeOverride ? SCALES[S.mode] : moodTune()[0])], name: keyName(), bpm: S.bpm }), setMyLen: (layer, k) => { S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), [layer]: Math.max(1, Math.min(8, k | 0 || 1)) }; }, drumAt: (dest, kind, t, vel, kit) => { try { drum(audio(), dest, kind, t, vel == null ? 0.9 : vel, kit || 'pop'); } catch (e) {} }, tapDrum: (kind, kit) => { try { const ctx = audio(); drum(ctx, ctx.destination, kind, ctx.currentTime + 0.01, 0.9, kit || 'pop'); } catch (e) {} }, state: S, generate, setStyle, melodyNotes, setMyMelody, play, stop, previewLayer, renderOffline, saveToSprite, diagnostics, catalog: CATALOG, genres: GENRES, moods: MOODS, themes: THEMES, maxLayers: MAX_LAYERS, twists, lengths: LENGTHS, lenSec: LEN_SEC, tempos: TEMPOS, snapBpm, tempoFor, refresh, partsFor, realEnergy, energyScore, shiftAt, altOn, sectionsFor, sectionAt, addTag, removeTag, maxTags: MAX_TAGS, mix: MIX, loudness, limit,
     /* Claude (8 Dec, owner): melody loop markers + "Place in Spark Studio" (read one layer, undo point, status line) */
     melodyLoop: () => ({ parts: melLoop(), seconds: melLoop() * partSeconds(), pos: [...Array(S.parts).keys()].map(melPos) }), layerNotes, toSpark, pushUndo: () => pushSong(), status: m => setStatus(m) };
   window.GW_RUN_V1570_SONG_MAKER_TEST = diagnostics;
@@ -28666,7 +28686,7 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
  const bpm=()=>st.bpm||key().bpm||120,stepDur=()=>60/bpm()/4;
  const names=()=>{try{return (IS()?.instruments||[]).map(i=>i.name);}catch(e){return ['Piano'];}};
  function rows(t){if(t.drum)return DR.map((d,i)=>i);const r=[];for(let n=t.hi;n>=t.lo;n--)if(!st.scaleOnly||inScale(n))r.push(n);return r;}
- const say=m=>{const e=by('sp3Status');if(e)e.textContent=m;};
+ const say=m=>{const e=by('sp3Status');if(e)e.textContent=m;const e2=document.querySelector('#gwspLink .gwcm-status');if(e2)e2.textContent=m;};
  /* ---------- undo ---------- */
  const snap=()=>JSON.stringify({bars:st.bars,n:TR.map(t=>st.T[t.id].notes)});
  function restore(s){const o=JSON.parse(s);st.pick.clear();st.bars=o.bars;TR.forEach((t,i)=>{st.T[t.id].notes=o.n[i]||[];});syncUI();draw();}
@@ -28708,10 +28728,10 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
  function playLine(g,h){const p=head();if(p<0)return;const x=p*cw()-st.x;g.fillStyle='#4ade80';g.fillRect(x,0,2,h);}
  function draw(fast){const root=by('gwSpark3');if(!root||!root.offsetParent)return;const c=cw();
   const r=by('sp3Ruler');if(r){const [g,w]=fit(r,22);g.fillStyle='#17172a';g.fillRect(0,0,w,22);g.font='11px system-ui';for(let b=0;b<=st.bars;b++){const x=b*16*c-st.x;if(x>w)break;if(x<-60)continue;g.fillStyle='#3a3a6a';g.fillRect(x,10,1,12);if(b<st.bars){g.fillStyle='#a3a3c2';g.fillText(String(b+1)+(b%2===0?'  · part '+(b/2+1):''),x+4,14);}}if(st.from>0){const fx=st.from*c-st.x;g.fillStyle='#facc15';g.beginPath();g.moveTo(fx-6,0);g.lineTo(fx+6,0);g.lineTo(fx,9);g.closePath();g.fill();}playLine(g,22);}
-  TR.forEach(t=>{const cv=by('sp3Lane-'+t.id);if(!cv)return;const [g,w]=fit(cv,58);gridBg(g,w,58);if(st.sel===t.id){g.fillStyle='rgba(139,92,246,.10)';g.fillRect(0,0,w,58);}
+  TR.forEach(t=>{const cv=by('sp3Lane-'+t.id);if(!cv)return;const LH=cv.clientHeight||58,[g,w]=fit(cv,LH);g.scale(1,LH/58);gridBg(g,w,58); /* Claude (8 Dec, owner: fit on the screen): drawn in 58 px units, scaled to the lane's real height */if(st.sel===t.id){g.fillStyle='rgba(139,92,246,.10)';g.fillRect(0,0,w,58);}
    const T=st.T[t.id];g.fillStyle=t.c;T.notes.forEach(x=>{if(x.s>=steps())return;const X=x.s*c-st.x;if(X>w||X+c<0)return;
     const y=t.drum?6+x.k*10:6+(1-(x.n-t.lo)/(t.hi-t.lo))*42;g.globalAlpha=T.mute?0.3:0.95;g.fillRect(X+1,y,Math.max(3,(t.drum?1:x.l)*c-2),t.drum?8:5);});g.globalAlpha=1;playLine(g,58);});
-  const vc=by('sp3VLane');if(vc){const [g,w]=fit(vc,58);gridBg(g,w,58);if(V.url){const len=(V.dur||0)/stepDur()*c;g.fillStyle='#f43f5e';g.globalAlpha=V.mute?0.3:0.8;g.fillRect(-st.x,20,Math.min(len,steps()*c),18);g.globalAlpha=1;}playLine(g,58);}
+  const vc=by('sp3VLane');if(vc){const LH=vc.clientHeight||58,[g,w]=fit(vc,LH);g.scale(1,LH/58);gridBg(g,w,58);if(V.url){const len=(V.dur||0)/stepDur()*c;g.fillStyle='#f43f5e';g.globalAlpha=V.mute?0.3:0.8;g.fillRect(-st.x,20,Math.min(len,steps()*c),18);g.globalAlpha=1;}playLine(g,58);}
   const t=TD(st.sel),R=rows(t),rh=RH(t),H=R.length*rh,ed=by('sp3Ed');if(!ed)return;const [g,w]=fit(ed,H);gridBg(g,w,H);
   R.forEach((n,i)=>{const y=i*rh;if(t.drum){g.fillStyle=i%2?'rgba(255,255,255,.02)':'rgba(255,255,255,.04)';}else{const k=key(),rt=(((n-k.root)%12)+12)%12===0;g.fillStyle=rt?'rgba(139,92,246,.16)':inScale(n)?'rgba(255,255,255,.045)':black(n)?'rgba(0,0,0,.35)':'rgba(0,0,0,.12)';}
    g.fillRect(0,y,w,rh);g.fillStyle='#1d1d38';g.fillRect(0,y+rh-1,w,1);});
@@ -28734,27 +28754,45 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
  function hit(t,p){const N=st.T[t.id].notes;for(let j=N.length-1;j>=0;j--){const x=N[j];if(t.drum?(x.k===p.v&&x.s===p.s):(x.n===p.v&&p.s>=x.s&&p.s<x.s+x.l))return j;}return -1;}
  function monoFix(t,x){if(!t.mono)return;const N=st.T[t.id].notes;st.T[t.id].notes=N.filter(y=>y===x||y.s+y.l<=x.s||y.s>=x.s+x.l);}
  let drag=null;
- function down(e){if(e.button===2)return;const p=at(e),t=p.t,N=st.T[t.id].notes;e.preventDefault();by('sp3Ed').setPointerCapture?.(e.pointerId);const before=snap();
+ /* Claude (8 Dec, owner: "your mouse should change to a little brush ... and a brush with an X to delete"): the mouse is a small
+    brush where a click adds notes and a brush with an X where it removes them (Erase, the right button, a drum square that is
+    on). Drag the brush = a note on every square you pass; drag with the right button = remove every note you pass. One Undo
+    step for each stroke. Dragging a note still moves it, its right edge still changes its length. */
+ const CUR=x=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12.2 11.8 20.6 3.4' stroke='#0b0b14' stroke-width='5.2' stroke-linecap='round'/><path d='M12.2 11.8 20.6 3.4' stroke='#e9d5ff' stroke-width='3' stroke-linecap='round'/><path d='M11.6 12.4 C8.4 11.6 5.6 13.4 5 16.4 4.7 18.2 3.8 20.2 2 22 4.7 21.9 7.4 21.1 9.3 19.4 11.2 17.6 12.1 15 11.6 12.4Z' fill='#a855f7' stroke='#0b0b14' stroke-width='1.3' stroke-linejoin='round'/>${x?"<circle cx='17.6' cy='17.6' r='5.6' fill='#ef4444' stroke='#fff' stroke-width='1.3'/><path d='M15.4 15.4l4.4 4.4M19.8 15.4l-4.4 4.4' stroke='#fff' stroke-width='1.8' stroke-linecap='round'/>":''}</svg>`)}") 2 22,${x?'not-allowed':'crosshair'}`;
+ const CUR_B=CUR(0),CUR_X=CUR(1);
+ const ptOf=(t,fx,row)=>{const R=rows(t),i=Math.max(0,Math.min(R.length-1,row));return {s:Math.max(0,Math.min(steps()-1,Math.floor(fx))),fx,row:i,v:R[i],t};};
+ function along(a,b,f){if(!a){f(b);return;}const n=Math.max(1,Math.ceil(Math.max(Math.abs(b.fx-a.fx),Math.abs(b.row-a.row))*2));for(let i=1;i<=n;i++){const k=i/n;f(ptOf(b.t,a.fx+(b.fx-a.fx)*k,Math.round(a.row+(b.row-a.row)*k)));}} /* every square between two mouse positions */
+ const rub=(t,q)=>{const N=st.T[t.id].notes;let j;while((j=hit(t,q))>=0)N.splice(j,1);};
+ function brushAt(t,q){const N=st.T[t.id].notes,L=st.len,s=drag.s0+Math.floor((q.s-drag.s0)/L)*L;if(s<0||s>=steps()||N.some(y=>y.n===q.v&&s<y.s+y.l&&y.s<s+L))return;const x={s,l:Math.min(L,steps()-s),n:q.v};N.push(x);monoFix(t,x);if(q.v!==drag.pv){drag.pv=q.v;preview(t,q.v);}}
+ const rightBtn=e=>e.button===2||(e.button===0&&e.ctrlKey&&/Mac/i.test(navigator.platform||''));
+ function setCur(e){const ed=by('sp3Ed');if(!ed||!e)return;let c='';
+  if(drag)c=drag.mode==='erase'||(drag.mode==='drum'&&!drag.on)?CUR_X:/brush|paint|drum/.test(drag.mode)?CUR_B:/move/.test(drag.mode)?'grabbing':drag.mode==='len'?'ew-resize':'';
+  else if(e.buttons&2||st.tool==='erase')c=CUR_X;
+  else if(st.tool!=='select'&&e.target===ed){const p=at(e),j=hit(p.t,p),x=j>=0?st.T[p.t.id].notes[j]:null;c=p.t.drum?(x?CUR_X:CUR_B):x&&st.tool==='draw'?(p.fx>x.s+x.l-0.35?'ew-resize':'grab'):CUR_B;}
+  if(ed.style.cursor!==c)ed.style.cursor=c;}
+ function down(e){if(e.button===1)return;const p=at(e),t=p.t,N=st.T[t.id].notes;e.preventDefault();by('sp3Ed').setPointerCapture?.(e.pointerId);const before=snap();
+  if(rightBtn(e)){rub(t,p);drag={mode:'erase',before,pt:p};setCur(e);draw();return;}
   if(st.tool==='select'){const j=hit(t,p);if(j>=0){const x=N[j];if(e.shiftKey){st.pick.has(x)?st.pick.delete(x):st.pick.add(x);draw();return;}if(!st.pick.has(x)){st.pick.clear();st.pick.add(x);}
     drag={mode:'smove',before,s0:p.s,r0:p.row,orig:[...st.pick].map(y=>({y,s:y.s,n:y.n,k:y.k,ri:t.drum?y.k:rows(t).indexOf(y.n)}))};if(!t.drum)preview(t,x.n);draw();return;}
    if(!e.shiftKey)st.pick.clear();const b=by('sp3Ed').getBoundingClientRect(),bx=e.clientX-b.left+st.x,byy=e.clientY-b.top;drag={mode:'box',before,x0:bx,y0:byy,x1:bx,y1:byy};draw();return;}
-  if(t.drum){const j=hit(t,p),on=j<0;if(on){N.push({s:p.s,k:p.v});preview(t,p.v);}else N.splice(j,1);drag={mode:'drum',on,before,last:p.s+':'+p.v};draw();return;}
-  if(st.tool==='erase'){const j=hit(t,p);if(j>=0)N.splice(j,1);drag={mode:'erase',before};draw();return;}
-  if(st.tool==='paint'){drag={mode:'paint',before,row:p.v};paintAt(t,p);draw();return;}
-  const j=hit(t,p);if(j>=0){const x=N[j],edge=p.fx>x.s+x.l-0.35&&x.l>0;drag=edge?{mode:'len',x,before}:{mode:'move',x,before,ds:p.s-x.s,n0:x.n,r0:p.row};if(!edge)preview(t,x.n);draw();return;}
-  const x={s:p.s,l:Math.min(st.len,steps()-p.s),n:p.v};N.push(x);monoFix(t,x);preview(t,p.v);drag={mode:'len',x,before,fresh:1};draw();}
+  if(t.drum){const j=hit(t,p),on=j<0;if(on){N.push({s:p.s,k:p.v});preview(t,p.v);}else N.splice(j,1);drag={mode:'drum',on,before,last:p.s+':'+p.v,pt:p};setCur(e);draw();return;}
+  if(st.tool==='erase'){rub(t,p);drag={mode:'erase',before,pt:p};setCur(e);draw();return;}
+  if(st.tool==='paint'){drag={mode:'paint',before,row:p.v,pt:p};paintAt(t,p);setCur(e);draw();return;}
+  const j=hit(t,p);if(j>=0){const x=N[j],edge=p.fx>x.s+x.l-0.35&&x.l>0;drag=edge?{mode:'len',x,before}:{mode:'move',x,before,ds:p.s-x.s,n0:x.n,r0:p.row};if(!edge)preview(t,x.n);setCur(e);draw();return;}
+  const x={s:p.s,l:Math.min(st.len,steps()-p.s),n:p.v};N.push(x);monoFix(t,x);preview(t,p.v);drag={mode:'brush',before,s0:p.s,pv:p.v,pt:p};setCur(e);draw();}
  function paintAt(t,p){const N=st.T[t.id].notes,s=Math.floor(p.s/st.len)*st.len;if(N.some(y=>y.n===p.v&&s<y.s+y.l&&y.s<s+st.len))return;const x={s,l:Math.min(st.len,steps()-s),n:p.v};N.push(x);monoFix(t,x);preview(t,p.v);}
- function move(e){if(!drag)return;const p=at(e),t=p.t,N=st.T[t.id].notes;
+ function move(e){if(!drag){setCur(e);return;}const p=at(e),t=p.t,N=st.T[t.id].notes;
   if(drag.mode==='box'){const b=by('sp3Ed').getBoundingClientRect();drag.x1=e.clientX-b.left+st.x;drag.y1=e.clientY-b.top;draw();return;}
   if(drag.mode==='smove'){const R=rows(t);let ds=p.s-drag.s0,dr=p.row-drag.r0;
    drag.orig.forEach(o=>{const L=t.drum?1:o.y.l;ds=Math.max(ds,-o.s);ds=Math.min(ds,steps()-L-o.s);if(o.ri>=0){dr=Math.max(dr,-o.ri);dr=Math.min(dr,(t.drum?DR.length:R.length)-1-o.ri);}});
    drag.orig.forEach(o=>{o.y.s=o.s+ds;if(o.ri>=0){if(t.drum)o.y.k=o.ri+dr;else o.y.n=R[o.ri+dr];}});if(dr!==drag.lastDr&&!t.drum&&drag.orig[0]){drag.lastDr=dr;preview(t,drag.orig[0].y.n);}draw();return;}
-  if(drag.mode==='drum'){const k=p.s+':'+p.v;if(k===drag.last)return;drag.last=k;const j=hit(t,p);if(drag.on&&j<0){N.push({s:p.s,k:p.v});preview(t,p.v);}else if(!drag.on&&j>=0)N.splice(j,1);}
-  else if(drag.mode==='erase'){const j=hit(t,p);if(j>=0)N.splice(j,1);}
-  else if(drag.mode==='paint')paintAt(t,p);
+  if(drag.mode==='drum')along(drag.pt,p,q=>{const k=q.s+':'+q.v;if(k===drag.last)return;drag.last=k;const j=hit(t,q);if(drag.on&&j<0){N.push({s:q.s,k:q.v});preview(t,q.v);}else if(!drag.on&&j>=0)N.splice(j,1);});
+  else if(drag.mode==='erase')along(drag.pt,p,q=>rub(t,q));
+  else if(drag.mode==='paint')along(drag.pt,p,q=>paintAt(t,q));
+  else if(drag.mode==='brush')along(drag.pt,p,q=>brushAt(t,q));
   else if(drag.mode==='len'){drag.x.l=Math.max(1,Math.min(steps()-drag.x.s,p.s-drag.x.s+1));monoFix(t,drag.x);}
   else if(drag.mode==='move'){const x=drag.x,ns=Math.max(0,Math.min(steps()-x.l,p.s-drag.ds));const nn=p.v;if(nn!==x.n)preview(t,nn);x.s=ns;x.n=nn;monoFix(t,x);}
-  draw();}
+  drag.pt=p;draw();}
  function up(){if(drag&&drag.mode==='box'){const d=drag;drag=null;const t=TD(st.sel),R=rows(t),c=cw(),rh=RH(t),s0=Math.min(d.x0,d.x1)/c,s1=Math.max(d.x0,d.x1)/c,r0=Math.floor(Math.min(d.y0,d.y1)/rh),r1=Math.floor(Math.max(d.y0,d.y1)/rh);
    st.T[t.id].notes.forEach(x=>{const ri=t.drum?x.k:R.indexOf(x.n),e=x.s+(t.drum?1:x.l);if(ri>=r0&&ri<=r1&&e>s0&&x.s<s1)st.pick.add(x);});draw();say(st.pick.size?st.pick.size+' note'+(st.pick.size===1?'':'s')+' picked: drag them, arrows move, Delete removes, Ctrl+C / Ctrl+V copy, Ctrl+D doubles.':'Nothing picked.');return;}
   if(!drag)return;const d=drag;drag=null;if(snap()!==d.before){st.undo.push(d.before);if(st.undo.length>150)st.undo.shift();st.redo=[];btns();
@@ -28788,10 +28826,10 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
     Nothing changes there if you changed nothing, or if that song changed in the meantime. */
  const sigOf=id=>JSON.stringify([st.bars,st.T[id].notes.filter(x=>x.s<steps()).map(x=>TD(id).drum?[x.s,x.k]:[x.s,x.l,x.n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||(a[2]||0)-(b[2]||0))]);
  const songSig=id=>{const S=SA()?.state||{};return JSON.stringify([S.seed,S.parts,S.bpm,S.genre,S.mood,S.tune,S.grid&&S.grid[id],(S.my&&S.my[id])||null,S.myMelody||null,(S.partMeta||[]).map(m=>m&&m.g)]);};
- function endLink(){LINK.id=null;const b=by('sp3Link');if(b)b.hidden=true;}
+ function endLink(){LINK.id=null;const b=by('sp3Link');if(b)b.hidden=true;by('gwSparkHost')?.removeAttribute('data-linkon');}
  function linkBar(){const R=by('gwSpark3');if(!R)return null;let b=by('sp3Link');if(b)return b;
   b=document.createElement('div');b.id='sp3Link';b.className='sp3-link';b.hidden=true;b.setAttribute('role','region');b.setAttribute('aria-label','Opened from the Song maker');
-  (R.querySelector('.sp3-top')||R.firstChild).after(b);
+  const hd=by('gwSparkHost')?.querySelector('.gwsh-head');if(hd)hd.after(b);else (R.querySelector('.sp3-top')||R.firstChild).after(b); /* Claude (8 Dec, owner): above Simple AND Advanced, so both views show the same bar */
   b.addEventListener('click',e=>{const a=e.target.closest('[data-link]')?.dataset.link;if(a==='back')linkBack(true);else if(a==='close'){endLink();say('Closed. The Song maker stays as it was.');}});
   R.addEventListener('click',e=>{if(!LINK.id)return;const u=e.target.closest('[data-use]');if((u&&u.dataset.use===LINK.id)||e.target.closest('#sp3UseAll,#sp3From,#sp3Last'))endLink();},true);
   return b;}
@@ -28802,21 +28840,64 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
   Object.assign(LINK,{id,sig:sigOf(id),ins:st.T[id].ins[0],song:songSig(id),undo:st.undo.length});
   selTrack(id);syncUI();draw();
   const b=linkBar();if(b){b.style.setProperty('--c',t.c);b.innerHTML=`<span class="t"><i class="fa-solid fa-bolt" aria-hidden="true"></i><b>${t.name}</b> from the Song maker: ${st.bars} bars = ${L.parts} part${L.parts>1?'s':''}${L.loop===L.parts?', one whole melody':''}. Change any note, then go back.</span><button type="button" class="use" data-link="back" id="sp3LinkBack" title="Put your ${t.name} into the Song maker and go back. Nothing changes there if you changed nothing. Undo in the Song maker takes it back."><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Song maker</button><button type="button" data-link="close" id="sp3LinkClose" title="Close this bar - the Song maker stays as it was" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;b.hidden=false;}
+  LINK.page=0;LINK.G=t.drum?null:slScale(t);if(isSimple())document.querySelector('#gwSparkHost .gwsh-parts button[data-part="'+id+'"]')?.click();slBox();slDraw(true);slSync();
   say('Loaded the Song maker\'s '+t.name+': the notes it plays now'+(t.drum?' (on Spark Studio\'s 5 drum rows)':'')+'. Change anything, then press Back to Song maker.');return true;}
  function linkBack(go){const id=LINK.id,sa=SA();if(!id||!sa)return false;const t=TD(id),keepIns=st.T[id].ins[0]===LINK.ins,changed=st.undo.length>=LINK.undo&&sigOf(id)!==LINK.sig,same=songSig(id)===LINK.song;endLink();
   let msg='',done=false;
   if(!changed)msg=go?'Nothing changed in Spark Studio - the Song maker keeps its own '+t.name+'.':'';
   else if(!same)msg='The Song maker\'s song changed since you opened '+t.name+' here, so it was not put in. Use the arrow next to '+t.name+' to send it anyway.';
   else if(!st.T[id].notes.some(x=>x.s<steps()))msg=t.name+' is empty here, so the Song maker keeps its own. To make it quiet, turn its squares off.';
-  else{sa.pushUndo?.();done=useTrack(id,true,{keepIns});if(done){sa.setMyLen?.(id,parts());sa.refresh?.();msg='The Song maker now plays your '+t.name+' from Spark Studio. Undo takes it back.';}}
+  else{const was=sa.state?.tune;sa.pushUndo?.();done=useTrack(id,true,{keepIns});if(done){sa.setMyLen?.(id,parts());if(sa.state)sa.state.tune=was==='mine'?'mine':'mixmine'; /* Claude (8 Dec, owner): Tune -> Mix (old + new + mine), My melody stays */sa.refresh?.();msg='The Song maker now plays your '+t.name+' from Spark Studio. Undo takes it back.';}}
   if(msg)say(msg);if(go)by('gwSndTab-song')?.click();if(msg){try{sa.status?.(msg);}catch(e){}try{window.GW?.toast?.(msg);}catch(e){}}return done;}
  function fromSong(only){if(only&&TD(only))return fromLayer(only);endLink();const sa=SA();if(!sa)return say('Open the Song maker once first.');push();const my=sa.myParts?.()||{},S=sa.state||{},len=my.len||{};let got=[];
-  const mm=Array.isArray(S.myMelody)&&S.myMelody.length&&S.tune==='mine'?S.myMelody:null;
+  const mm=Array.isArray(S.myMelody)&&S.myMelody.length&&(S.tune==='mine'||S.tune==='mixmine')?S.myMelody:null;
   if(mm&&mm.every(x=>Number.isFinite(x.n))){st.T.melody.notes=mm.map(x=>({s:x.step,l:Math.max(1,x.len),n:x.n}));got.push('Melody');}
   else{try{const N=[];for(let p=0;p<parts();p++)(sa.melodyNotes?.(p)||[]).forEach(([s,l,n])=>N.push({s:Math.round(s)+32*p,l:Math.max(1,Math.round(l)),n}));if(N.length){st.T.melody.notes=N.filter(x=>x.s<steps());got.push('Melody (the song\'s own tune)');}}catch(e){}}
   ['backing','bass'].forEach(id=>{if(Array.isArray(my[id])&&my[id].every(x=>Number.isFinite(x.n))){st.T[id].notes=my[id].map(x=>({s:x.step,l:Math.max(1,x.len||1),n:x.n}));got.push(TD(id).name);}});
   ['drums','fills'].forEach(id=>{if(Array.isArray(my[id])&&my[id].length){st.T[id].notes=my[id].map(x=>({s:x.step,k:Math.max(0,DR.findIndex(d=>d[0]===x.kind))}));got.push(TD(id).name);}});
   const K=Math.max(1,...Object.values(len).map(v=>v|0));if(K>parts())st.bars=Math.min(16,K*2);syncUI();draw();say(got.length?'Loaded from the Song maker: '+got.join(', ')+'.':'The Song maker has nothing of yours yet - loaded nothing.');}
+ /* ---------- Claude (8 Dec, owner: "it only shows on the advanced mode - it should show in both advanced and simple, with the same
+    exact link"): in Simple a layer opened from the Song maker shows on Simple's own squares - 8 rows = the song's scale in the
+    layer's own octave (drums: Spark Studio's 5 drum rows), 16 columns = 2 bars of 8th notes, one page for every 2 bars. It is the
+    SAME music as in Advanced (switching Simple / Advanced keeps it) and the same "Back to Song maker" bar sends it back. Notes you
+    do not touch keep their exact place, length and pitch; a square you tap on is an 8th note, a square you tap off removes the
+    notes that start there. ---------- */
+ const SOL=['Do','Re','Mi','Fa','So','La','Ti','Do↑'],isSimple=()=>!document.body.classList.contains('gwsp-adv');
+ function slScale(t){const k=key(),sc=(k.scale||[0,2,4,5,7,9,11]).slice(0,7),N=st.T[t.id].notes.map(x=>x.n).sort((a,b)=>a-b),mid=N.length?N[N.length>>1]:Math.round((t.lo+t.hi)/2);
+  let base=k.root+12*Math.floor((mid-k.root)/12);while(base+12>t.hi)base-=12;while(base<t.lo)base+=12;const offs=[...sc,12];return {base,offs,names:sc.length===7?SOL:offs.map(o=>nName(base+o))};}
+ const slRow=(G,n)=>{let d=n-G.base;while(d<0)d+=12;while(d>12)d-=12;if(d===12)return G.offs.length-1;let r=0;G.offs.forEach((o,i)=>{if(o<=d&&i<G.offs.length-1)r=i;});return r;};
+ function slBox(){let b=by('gwspLink');if(b)return b;const h=by('gwSparkHost');if(!h)return null;
+  b=document.createElement('div');b.id='gwspLink';b.className='gwsp2';b.setAttribute('role','region');b.setAttribute('aria-label','Layer from the Song maker');
+  b.innerHTML=`<div class="gwcm-head"><div><div class="gwcm-title"></div><div class="gwcm-sub">Tap the squares - the same notes as in Advanced. Notes you do not touch keep their exact place and pitch.</div></div><div class="sl-pages" role="group" aria-label="Bars"></div></div>
+   <div class="gwcm-gridwrap"><div class="gwcm-grid" role="grid" aria-label="Layer from the Song maker"></div></div>
+   <div class="gwcm-row"><button type="button" class="gwcm-go" data-sl="play"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</button><button type="button" data-sl="stop"><i class="fa-solid fa-stop" aria-hidden="true"></i> Stop</button><button type="button" data-sl="undo" title="Undo (the same Undo as in Advanced)"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo</button><button type="button" data-sl="redo" title="Redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Redo</button></div>
+   <div class="gwcm-status" role="status" aria-live="polite"></div>`;
+  (by('gwspAll')&&by('gwspAll').parentElement===h?by('gwspAll'):h.querySelector('.gwsh-parts')||h.lastElementChild).after(b);
+  b.addEventListener('click',e=>{const c=e.target.closest('.gwcm-cell');if(c){slToggle(+c.dataset.col,+c.dataset.row);return;}const pg=e.target.closest('[data-slpage]');if(pg){LINK.page=+pg.dataset.slpage;slDraw();return;}
+   const a=e.target.closest('[data-sl]')?.dataset.sl;if(a==='play')play();else if(a==='stop')stop();else if(a==='undo'){undo();slDraw();}else if(a==='redo'){redo();slDraw();}});
+  return b;}
+ function slDraw(force){const b=slBox(),id=LINK.id;if(!b||!id)return;const t=TD(id),G=LINK.G,pages=Math.max(1,st.bars/2),pg=LINK.page=Math.max(0,Math.min(LINK.page||0,pages-1)),R=t.drum?DR.length:G.offs.length;
+  const sig=[id,R,pages,G?G.names.join():''].join('|');
+  if(force||b.__sig!==sig){b.__sig=sig;b.style.setProperty('--pc',t.c);b.querySelector('.gwcm-title').innerHTML=`<i class="fa-solid ${t.icon}" aria-hidden="true"></i> ${t.name}`;
+   b.querySelector('.sl-pages').innerHTML=pages>1?[...Array(pages)].map((_,i)=>`<button type="button" data-slpage="${i}" aria-pressed="false">Bars ${2*i+1}-${2*i+2}</button>`).join(''):'';
+   const g=b.querySelector('.gwcm-grid');g.innerHTML='';
+   for(let r=R-1;r>=0;r--){const lab=document.createElement('div');lab.className='gwcm-lab';lab.textContent=t.drum?DR[r][1]:G.names[r];g.appendChild(lab);
+    for(let c=0;c<16;c++){const x=document.createElement('button');x.type='button';x.className='gwcm-cell'+(c%8===0&&c?' bar':'')+(c%2===0?' beat':'');x.dataset.col=c;x.dataset.row=r;x.setAttribute('aria-label',(t.drum?DR[r][1]:G.names[r])+', step '+(c+1));g.appendChild(x);}}}
+  const on=new Set();st.T[id].notes.forEach(x=>{const s=x.s-pg*32;if(s>=0&&s<32)on.add(Math.floor(s/2)+':'+(t.drum?x.k:slRow(G,x.n)));});
+  b.querySelectorAll('.gwcm-cell').forEach(c=>{const o=on.has(c.dataset.col+':'+c.dataset.row);if(c.classList.contains('on')!==o){c.classList.toggle('on',o);c.setAttribute('aria-pressed',String(o));}});
+  b.querySelectorAll('[data-slpage]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.slpage===pg)));}
+ function slToggle(col,row){const id=LINK.id;if(!id)return;const t=TD(id),G=LINK.G,N=st.T[id].notes,s0=LINK.page*32+col*2;
+  const inCell=x=>{const s=x.s-LINK.page*32;return s>=0&&s<32&&Math.floor(s/2)===col&&(t.drum?x.k===row:slRow(G,x.n)===row);};
+  if(N.some(inCell)){push();st.T[id].notes=N.filter(x=>!inCell(x));}
+  else if(s0<steps()){push();if(t.drum){N.push({s:s0,k:row});preview(t,row);}else{const x={s:s0,l:Math.min(2,steps()-s0),n:G.base+G.offs[row]};if(t.mono)N.forEach(y=>{if(y.s<x.s&&y.s+y.l>x.s)y.l=x.s-y.s;}); /* one bass note at a time: a held note ends where the new one starts, like Simple's own bass */N.push(x);monoFix(t,x);preview(t,x.n);}}
+  st.pick.clear();draw();slDraw();}
+ function slSync(){const h=by('gwSparkHost');if(!h)return;const sel=h.querySelector('.gwsh-parts button[aria-selected="true"]')?.dataset.part,on=!!LINK.id&&isSimple()&&sel===LINK.id;
+  if(h.hasAttribute('data-linkon')!==on)h.toggleAttribute('data-linkon',on);if(on)slDraw();}
+ setInterval(slSync,400);
+ document.addEventListener('click',e=>{const m=e.target.closest?.('#gwSparkHost .gwsh-mode button[data-m]');
+  if(m&&m.dataset.m==='simple'&&LINK.id)setTimeout(()=>document.querySelector('#gwSparkHost .gwsh-parts button[data-part="'+LINK.id+'"]')?.click(),0); /* back in Simple: show the linked layer */
+  if(m||e.target.closest?.('#gwSparkHost .gwsh-parts'))setTimeout(slSync,30);
+  if(LINK.id&&isSimple()&&e.target.closest?.('#gwspAll [data-x="use"]'))linkBack(false); /* Simple's "Use all": the opened layer goes back first, like Back to Song maker */},true);
  /* ---------- voice ---------- */
  let rec=null;
  async function record(){const b=by('sp3Rec');if(rec&&rec.state==='recording'){rec.stop();return;}
@@ -28833,7 +28914,7 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
   <span class="sp3-ms"><button type="button" class="m" data-m="${t.id}" aria-pressed="${T.mute}" title="Mute">M</button><button type="button" class="s" data-s="${t.id}" aria-pressed="${T.solo}" title="Solo">S</button></span>
   <span class="row2">${t.drum?`<select data-kit title="Drum kit">${['pop','lofi','break','808'].map(k=>opt(k,k==='808'?'808 kit':k[0].toUpperCase()+k.slice(1)+' kit',k===st.kit)).join('')}</select>`:insSel(t.id,0)}
   <input type="range" min="0" max="1" step="0.05" value="${T.vol}" data-v="${t.id}" title="Volume" aria-label="${t.name} volume"><button type="button" data-use="${t.id}" title="Send this track to the Song maker" style="min-height:22px;padding:0 6px;font-size:11px"><i class="fa-solid fa-arrow-right-to-bracket"></i></button></span></div>`;}
- function edInfo(){const t=TD(st.sel),T=st.T[t.id];return `<b style="color:${t.c}"><i class="fa-solid ${t.icon}"></i> ${t.name}</b><div class="sp3-mix"><label title="Left or right">Pan<input type="range" min="-1" max="1" step="0.1" value="${T.pan||0}" data-pan="${t.id}" aria-label="${t.name} pan"></label><label title="Echo that follows the song's speed">Echo<input type="range" min="0" max="1" step="0.05" value="${T.echo||0}" data-echo="${t.id}" aria-label="${t.name} echo"></label></div>${t.drum?'Click or drag across the squares.':'Every key of a piano. Shaded rows are in the song\'s key.'}
+ function edInfo(){const t=TD(st.sel),T=st.T[t.id];return `<b style="color:${t.c}" title="${t.drum?'Click or drag across the squares.':'Every key of a piano. Shaded rows are in the song\'s key.'}"><i class="fa-solid ${t.icon}"></i> ${t.name}</b><div class="sp3-mix"><label title="Left or right">Pan<input type="range" min="-1" max="1" step="0.1" value="${T.pan||0}" data-pan="${t.id}" aria-label="${t.name} pan"></label><label title="Echo that follows the song's speed">Echo<input type="range" min="0" max="1" step="0.05" value="${T.echo||0}" data-echo="${t.id}" aria-label="${t.name} echo"></label></div><span class="sp3-whohelp">${t.drum?'Click or drag across the squares.':'Every key of a piano. Shaded rows are in the song\'s key.'}</span>
   ${t.drum?`<div style="margin-top:6px"><select data-beat><option value="">Start from a beat...</option>${opt('rock','Rock')}${opt('pop','Pop')}${opt('hiphop','Hip-hop')}${opt('house','House')}</select></div>`:`<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">${insSel(t.id,1)}${insSel(t.id,2)}</div>`}
   <div style="margin-top:6px"><button type="button" data-clear title="Remove every note in this track"><i class="fa-solid fa-broom"></i> Clear</button></div>`;}
  function syncUI(){const R=by('gwSpark3');if(!R)return;R.querySelector('.sp3-heads-list').innerHTML=TR.map(headHTML).join('');R.querySelector('.sp3-keys .who').innerHTML=edInfo();
@@ -28853,7 +28934,7 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
    <button type="button" id="sp3Old" title="Show the classic Spark Studio too (Developer mode)"><i class="fa-solid fa-clock-rotate-left"></i> Classic studio</button></div>
   <div class="sp3-bar"><span class="sp3-grp"><button type="button" class="go" id="sp3Play" title="Play (Space)"><i class="fa-solid fa-play"></i> Play</button><button type="button" id="sp3Stop" title="Stop"><i class="fa-solid fa-stop"></i></button><button type="button" id="sp3Loop" title="Loop"><i class="fa-solid fa-repeat"></i></button><button type="button" id="sp3Metro" aria-pressed="false" title="Metronome (a click on every beat)"><i class="fa-solid fa-stopwatch"></i></button></span>
    <span class="sp3-grp"><span class="sp3-lbl">Length</span><select id="sp3Bars" title="Pattern length. 2 bars = 1 Song maker part.">${[2,4,8,16].map(b=>opt(b,b+' bars')).join('')}</select><span class="sp3-lbl">Speed</span><input type="number" id="sp3Bpm" min="40" max="220" placeholder="auto" title="Empty = the Song maker's speed"><span class="sp3-lbl">Swing</span><select id="sp3Swing" title="Swing: every second 16th note comes a little later, for a bouncy groove (100% = shuffle)">${[0,25,50,75,100].map(v=>opt(v,v?v+'%':'Off')).join('')}</select></span>
-   <span class="sp3-grp" role="group" aria-label="Tools"><button type="button" data-tool="select" title="Select: drag a box around notes or click one (Shift = add more). Then drag them, use the arrow keys, Delete, Ctrl+C / Ctrl+V, Ctrl+D (S)"><i class="fa-solid fa-arrow-pointer"></i> Select</button><button type="button" data-tool="draw" title="Draw: click = note, drag = longer, drag a note = move, drag its edge = length (D)"><i class="fa-solid fa-pen"></i> Draw</button><button type="button" data-tool="paint" title="Paint: drag to paint many notes (P)"><i class="fa-solid fa-paintbrush"></i> Paint</button><button type="button" data-tool="erase" title="Erase: drag over notes (E). Right-click a note also removes it."><i class="fa-solid fa-eraser"></i> Erase</button></span>
+   <span class="sp3-grp" role="group" aria-label="Tools"><button type="button" data-tool="select" title="Select: drag a box around notes or click one (Shift = add more). Then drag them, use the arrow keys, Delete, Ctrl+C / Ctrl+V, Ctrl+D (S)"><i class="fa-solid fa-arrow-pointer"></i> Select</button><button type="button" data-tool="draw" title="Draw (brush): click = a note, drag = a note on every square you pass, drag a note = move it, drag its right edge = longer. Right button = remove notes (D)"><i class="fa-solid fa-pen"></i> Draw</button><button type="button" data-tool="paint" title="Paint: drag to paint many notes (P)"><i class="fa-solid fa-paintbrush"></i> Paint</button><button type="button" data-tool="erase" title="Erase: drag over notes to remove them (E). The right mouse button removes notes too, with any tool."><i class="fa-solid fa-eraser"></i> Erase</button></span>
    <span class="sp3-grp"><span class="sp3-lbl">Note</span><select id="sp3Len" title="Length of a new note">${opt(1,'1/16')}${opt(2,'1/8')}${opt(4,'1/4')}${opt(8,'1/2')}${opt(16,'1 bar')}</select><button type="button" id="sp3Scale" title="Show only the notes of the song's key"><i class="fa-solid fa-key"></i> Scale only</button></span>
    <span class="sp3-grp" title="Move the picked notes (or the whole track) up or down"><span class="sp3-lbl">Pitch</span><button type="button" id="sp3OctDn" title="One octave down">-12</button><button type="button" id="sp3SemiDn" title="One semitone down">-1</button><button type="button" id="sp3SemiUp" title="One semitone up">+1</button><button type="button" id="sp3OctUp" title="One octave up">+12</button></span>
    <span class="sp3-grp"><button type="button" id="sp3Fill" title="Copy bars 1-2 of this track into all the other bars"><i class="fa-solid fa-clone"></i> Repeat bars 1-2</button></span>
@@ -28900,8 +28981,8 @@ body.gwsp-adv #gwCreateMelody,body.gwsp-adv #gwspAll,body.gwsp-adv .gwsp2{displa
    else if(k==='escape'&&st.pick.size){st.pick.clear();draw();}
    else if(st.pick.size&&/^arrow/.test(k)){e.preventDefault();e.stopPropagation();const t=TD(st.sel),big=e.shiftKey;if(k==='arrowleft')nudge(big?-4:-1,0);else if(k==='arrowright')nudge(big?4:1,0);else{const up=k==='arrowup';nudge(0,t.drum?(up?-1:1):(up?1:-1)*(big?12:1));}}
    else if(!e.ctrlKey&&!e.metaKey&&({d:'draw',p:'paint',e:'erase',s:'select'})[k]){st.tool=({d:'draw',p:'paint',e:'erase',s:'select'})[k];syncUI();}});
-  const ed=by('sp3Ed');ed.addEventListener('pointerdown',down);ed.addEventListener('pointermove',move);ed.addEventListener('pointerup',up);ed.addEventListener('pointercancel',up);
-  ed.addEventListener('contextmenu',e=>{e.preventDefault();const p=at(e),j=hit(p.t,p);if(j>=0){push();st.T[p.t.id].notes.splice(j,1);draw();say('Note removed.');}});
+  const ed=by('sp3Ed');ed.addEventListener('pointerdown',down);ed.addEventListener('pointermove',move);ed.addEventListener('pointerup',e=>{up();setCur(e);});ed.addEventListener('pointercancel',e=>{up();setCur(e);});
+  ed.addEventListener('contextmenu',e=>e.preventDefault()); /* Claude (8 Dec): the right button erases on pointerdown (a stroke), see down() */
   by('sp3Kb').addEventListener('pointerdown',e=>{const b=e.currentTarget.getBoundingClientRect(),t=TD(st.sel),R=rows(t),i=Math.floor((e.clientY-b.top)/RH(t));if(R[i]!=null)preview(t,R[i]);});
   by('sp3Ruler').addEventListener('pointerdown',e=>{const b=e.currentTarget.getBoundingClientRect(),s=Math.max(0,Math.min(steps()-1,Math.round((e.clientX-b.left+st.x)/cw()/4)*4));st.from=s;draw();say(s?'Play starts at bar '+(Math.floor(s/16)+1)+', beat '+(Math.floor(s%16/4)+1)+'. Click the very start to reset.':'Play starts at the beginning.');});
   const hs=by('sp3Hs');hs.addEventListener('scroll',()=>{st.x=hs.scrollLeft;draw(true);});
@@ -31299,5 +31380,241 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   refreshSoon();
 })();
 </script>
+<style id="gw-claude-spark-link-css">
+/* Claude (8 Dec, owner: "it should show in both advanced and simple, with the same exact link"): the "Back to Song maker" bar sits
+   above both Spark Studio views; in Simple the opened layer shows on Simple's own squares (#gwspLink, the Simple look). */
+#gwSparkHost>.sp3-link{--panel:#17172a;--txt:#e7e7f5;--sub:#a3a3c2;--acc:#8b5cf6;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 8px 5px 12px;border:1px solid var(--c,var(--acc));border-left-width:4px;border-radius:12px;background:var(--panel);color:var(--txt);font:13px/1.35 system-ui,sans-serif}
+#gwSparkHost>.sp3-link[hidden]{display:none}
+#gwSparkHost>.sp3-link .t{flex:1;min-width:180px;color:var(--sub)}
+#gwSparkHost>.sp3-link .t b{color:var(--txt)}
+#gwSparkHost>.sp3-link .t i{color:#facc15;margin-right:6px}
+#gwSparkHost>.sp3-link button{font:inherit;color:var(--txt);background:#1e1e36;border:1px solid #2c2c50;border-radius:8px;padding:5px 9px;cursor:pointer;min-height:30px}
+#gwSparkHost>.sp3-link button:hover{border-color:#4a4a80}
+#gwSparkHost>.sp3-link button.use{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+#gwSparkHost>.sp3-link button:focus-visible{outline:2px solid #4ade80;outline-offset:1px}
+#gwspLink{display:none!important}
+body:not(.gwsp-adv) #gwSparkHost[data-linkon]>#gwspLink{display:flex!important}
+body:not(.gwsp-adv) #gwSparkHost[data-linkon]>[data-gwsh-part].gwsh-on{display:none!important}
+#gwspLink .gwcm-head{align-items:center}
+#gwspLink .sl-pages{display:flex;gap:4px;flex-wrap:wrap}
+#gwspLink .sl-pages button{height:26px;padding:0 10px;border-radius:999px;border:1px solid #34344a;background:#1b1d33;color:#e5e7eb;font:700 12px system-ui;cursor:pointer}
+#gwspLink .sl-pages button[aria-pressed="true"]{background:color-mix(in srgb,var(--pc) 30%,#1b1d33)!important;border-color:var(--pc)!important;color:#fff}
+#gwspLink .gwcm-row button{height:30px;padding:0 12px;border-radius:999px;border:1px solid #34344a;background:#1b1d33;color:#e5e7eb;font:800 12px system-ui;cursor:pointer}
+#gwspLink .gwcm-row button.gwcm-go{border-color:#4ade80;color:#4ade80}
+</style>
+<style id="gw-claude-fit-css">
+/* Claude (8 Dec, owner: "remove the giant slider that moves the entire thing up and down so we can have everything fit on the
+   screen"): the Song maker and Spark Studio fill the Sounds panel and fit in it - the whole section does not scroll any more.
+   The timeline (Song maker) and the piano roll (Spark Studio, Advanced) take the height that is left. The fit script below adds
+   gwfit-c (tighter) and then gwfit-t (tightest) to the panel only while it does not fit yet. Only a window smaller than
+   1366 x 768 can still scroll, as a last resort. Nothing is removed: the long help lines move into the "i" tooltip, and in the
+   tightest look a few buttons show only their icon (the word stays in the tooltip and for screen readers). */
+#gwSndPane-song.active,#gwSndPane-instruments.active{display:flex;flex-direction:column;padding:0 2px 4px 0;scrollbar-gutter:auto}
+#gwSndPane-song.active>#gwSongArrangerMount{flex:1 1 auto;display:flex;flex-direction:column}
+#gwSndPane-song #gwArr{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px}
+#gwSndPane-song #gwArr>*{margin-top:0;margin-bottom:0}
+.gwfit-info{display:none;margin-left:7px;font-size:12px;color:var(--gw7-mute,#94a3b8);cursor:help;vertical-align:1px}
+.gwfit-c .gwfit-info{display:inline-block}
+.gwfit-c .gwfit-help{display:none!important}
+/* head: title + Generate / Play ... on one line, the chips under it, the help line under them; Grapher the DJ on the right */
+#gwSndPane-song #gwArr .gwarr-head{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t a" "m m" "d d";align-items:center;gap:6px 14px;min-height:90px;padding-right:140px}
+#gwSndPane-song .gwarr-head>div:first-child{display:contents}
+#gwSndPane-song .gwarr-head h3{grid-area:t;white-space:nowrap}
+#gwSndPane-song .gwarr-head .gwarr-actions{grid-area:a;margin:0;gap:5px}
+#gwSndPane-song .gwarr-head .gwarr-meta{grid-area:m}
+#gwSndPane-song .gwarr-head p.gw7-sub{grid-area:d;margin:0}
+#gwSndPane-song #gwGrapher.in-head{width:128px;height:90px;top:0}
+#gwSndPane-song #gwArrDjSay{right:134px}
+#gwSndPane-song .gwarr-meta span{padding:4px 8px}
+/* settings */
+#gwSndPane-song .gwarr-settings{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 12px}
+#gwSndPane-song .gwarr-style,#gwSndPane-song .gwarr-controls{display:contents}
+#gwSndPane-song .gwarr-field{gap:3px}
+#gwSndPane-song .gwarr-style .gw7-field,#gwSndPane-song .gwarr-controls .gw7-field{min-width:0;padding:5px 8px}
+#gwSndPane-song #gwArr .gwarr-addtag{min-width:0;padding:4px 8px}
+#gwSndPane-song .gwarr-tagfield{gap:3px}
+#gwSndPane-song .gwarr-shift .gwarr-pair{min-height:0}
+/* Whole song bar */
+#gwSndPane-song .gwarr-ovrow{display:flex;align-items:center}
+#gwSndPane-song #gwArrOvLabel{float:none;flex:none;margin-top:0;height:24px;line-height:24px}
+#gwSndPane-song .gwarr-ovrow>.gwarr-overview{margin:0 0 0 10px!important;flex:0 1 auto;min-width:0;height:24px}
+/* the timeline takes the height that is left; the 5 instrument rows grow and shrink with it (never below their names) */
+#gwSndPane-song #gwArrGridWrap{flex:1 1 0;min-height:120px;overflow:auto;padding-bottom:0}
+#gwSndPane-song #gwArrMelLines{top:0!important;bottom:0!important;height:auto!important} /* the red / purple lines always as tall as the timeline, also while it changes height */
+#gwSndPane-song #gwArrGrid{height:100%;grid-template-rows:auto auto auto auto repeat(5,1fr) auto auto}
+#gwSndPane-song .gwarr-cell{height:auto;min-height:0}
+#gwSndPane-song .gwarr-energy{height:28px}
+#gwSndPane-song .gwarr-dyn{height:22px}
+#gwSndPane-song .gwarr-rowlabel{padding:2px 7px;gap:2px}
+/* footer: the legend, then the phrase buttons, the status and save on one line */
+#gwSndPane-song .gwarr-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#gwSndPane-song .gwarr-foot .gwarr-legend{order:-1;flex:1 1 100%;margin:0}
+#gwSndPane-song .gwarr-foot .gwarr-addbar{margin:0!important;flex:0 1 auto;gap:6px!important}
+#gwSndPane-song .gwarr-foot .gwarr-save{flex:1 1 300px;margin:0;padding:0;border:0;gap:6px;flex-wrap:nowrap}
+#gwSndPane-song .gwarr-foot .gwarr-status{flex:1 1 auto;min-width:60px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#gwSndPane-song .gwarr-foot .gw7-btn{padding:6px 10px}
+/* tighter (gwfit-c) */
+#gwSndPane-song.gwfit-c #gwArr{gap:6px;padding:8px 10px 6px}
+#gwSndPane-song.gwfit-c #gwArr .gwarr-head{min-height:62px;padding-right:96px;gap:5px 12px}
+#gwSndPane-song.gwfit-c #gwGrapher.in-head{width:88px;height:62px}
+#gwSndPane-song.gwfit-c #gwArrDjSay{right:92px}
+#gwSndPane-song.gwfit-c #gwArr .gw7-btn{padding:5px 8px;font-size:12px;gap:5px}
+#gwSndPane-song.gwfit-c .gwarr-meta span{padding:3px 7px;font-size:11.5px}
+#gwSndPane-song.gwfit-c .gwarr-settings{gap:5px 10px}
+#gwSndPane-song.gwfit-c .gwarr-field{font-size:11.5px;gap:2px}
+#gwSndPane-song.gwfit-c .gwarr-style .gw7-field,#gwSndPane-song.gwfit-c .gwarr-controls .gw7-field,#gwSndPane-song.gwfit-c #gwArr .gwarr-addtag{padding:3px 6px;font-size:12px!important}
+#gwSndPane-song.gwfit-c .gwarr-tags{gap:4px}
+#gwSndPane-song.gwfit-c .gwarr-tag{height:22px;font-size:11.5px}
+#gwSndPane-song.gwfit-c #gwArrOvLabel,#gwSndPane-song.gwfit-c .gwarr-overview{height:20px;line-height:20px}
+#gwSndPane-song.gwfit-c #gwArrGrid{row-gap:3px}
+#gwSndPane-song.gwfit-c .gwarr-energy{height:24px}
+#gwSndPane-song.gwfit-c .gwarr-dyn{height:19px}
+#gwSndPane-song.gwfit-c .gwarr-rowlabel{padding:2px 6px;gap:2px}
+#gwSndPane-song.gwfit-c .gwarr-rowlabel b{font-size:12px;line-height:1.15}
+#gwSndPane-song.gwfit-c .gwarr-layerbtn{padding:1px 5px;font-size:11px}
+#gwSndPane-song.gwfit-c .gwarr-legend{font-size:11px;gap:2px 11px}
+#gwSndPane-song.gwfit-c #gwcVoiceRow .lab{flex-direction:row;flex-wrap:wrap;align-items:center;align-content:center;gap:2px 5px;padding:3px 6px;font-size:11.5px;border-radius:9px}
+#gwSndPane-song.gwfit-c #gwcVoiceRow .lab select{font-size:10.5px;padding:1px 3px}
+#gwSndPane-song.gwfit-c #gwcVoiceRow .lab input[type=range]{width:62px!important}
+/* tightest (gwfit-t): the settings become one tidy grid, the "+" boxes sit next to their names */
+#gwSndPane-song.gwfit-t #gwArr{gap:4px;padding:6px 10px 4px}
+#gwSndPane-song.gwfit-t #gwArr .gwarr-head{min-height:50px;padding-right:78px;gap:4px 10px}
+#gwSndPane-song.gwfit-t #gwGrapher.in-head{width:72px;height:51px}
+#gwSndPane-song.gwfit-t #gwArrDjSay{right:76px}
+#gwSndPane-song.gwfit-t .gwarr-meta span{padding:2px 6px;font-size:11px}
+#gwSndPane-song.gwfit-t #gwArr :is(#gwArrClear,#gwArrUndo,#gwArrRedo,#gwArrAddPart,#gwArrDupPart,#gwArrRemovePart,#gwArrDownload){font-size:0;gap:0;padding:5px 8px}
+#gwSndPane-song.gwfit-t #gwArr :is(#gwArrClear,#gwArrUndo,#gwArrRedo,#gwArrAddPart,#gwArrDupPart,#gwArrRemovePart,#gwArrDownload) i{font-size:12px}
+#gwSndPane-song.gwfit-t .gwarr-settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(122px,22%),1fr));gap:4px 8px;align-items:end}
+#gwSndPane-song.gwfit-t .gwarr-field{font-size:11px;gap:1px;min-width:0}
+#gwSndPane-song.gwfit-t .gwarr-settings .gw7-field{width:100%;padding:1px 5px}
+#gwSndPane-song.gwfit-t .gwarr-pair{gap:4px}
+#gwSndPane-song.gwfit-t .gwarr-pair .gw7-field{width:auto;flex:1 1 0}
+#gwSndPane-song.gwfit-t .gwarr-speed input{width:100%}
+#gwSndPane-song.gwfit-t .gwarr-shift{grid-column:span 2}
+#gwSndPane-song.gwfit-t .gwarr-shift .gwarr-pair{align-items:center}
+#gwSndPane-song.gwfit-t .gwarr-shift .gwarr-pair .gw7-btn{flex:none}
+#gwSndPane-song.gwfit-t #gwArrShiftName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+#gwSndPane-song.gwfit-t .gwarr-tagfield{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"l t" "s s";align-items:center;column-gap:4px;row-gap:1px}
+#gwSndPane-song.gwfit-t .gwarr-tagfield>span{grid-area:l}
+#gwSndPane-song.gwfit-t .gwarr-tagfield>select{grid-area:s}
+#gwSndPane-song.gwfit-t .gwarr-tagfield>.gwarr-tags{grid-area:t;justify-content:flex-end;gap:3px}
+#gwSndPane-song.gwfit-t .gwarr-tag{height:17px;font-size:10.5px;padding:0 6px}
+#gwSndPane-song.gwfit-t #gwArr .gwarr-addtag{width:22px;min-width:22px;height:17px;padding:0;-webkit-appearance:none;appearance:none;color:transparent;cursor:pointer;background:var(--gw7-ink0) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1v8M1 5h8' stroke='%23cbd5e1' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/9px no-repeat;border-radius:6px}
+#gwSndPane-song.gwfit-t #gwArrOvLabel,#gwSndPane-song.gwfit-t .gwarr-overview{height:18px;line-height:18px}
+#gwSndPane-song.gwfit-t #gwArrGrid{gap:2px 3px;grid-template-columns:160px repeat(var(--n),minmax(24px,1fr));min-width:calc(160px + var(--n) * 27px)}
+#gwSndPane-song.gwfit-t .gwarr-corner{font-size:10.5px}
+#gwSndPane-song.gwfit-t .gwarr-time{font-size:10px;line-height:12px}
+#gwSndPane-song.gwfit-t .gwarr-mel{height:16px}
+#gwSndPane-song.gwfit-t .gwarr-energy{height:20px;font-size:12px}
+#gwSndPane-song.gwfit-t .gwarr-dyn{height:16px;font-size:11px}
+#gwSndPane-song.gwfit-t .gwarr-grid .gwarr-chord{font-size:9.5px;line-height:1.05;padding-top:1px}
+#gwSndPane-song.gwfit-t .gwarr-phbar{padding:0}
+#gwSndPane-song.gwfit-t .gwarr-phbtn{width:22px;height:17px;font-size:10px}
+#gwSndPane-song.gwfit-t .gwarr-rowlabel{flex-direction:row;align-items:center;gap:4px;padding:1px 5px}
+#gwSndPane-song.gwfit-t .gwarr-rowlabel b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+#gwSndPane-song.gwfit-t .gwarr-layerbtn{flex:1 1 0;min-width:34px}
+#gwSndPane-song.gwfit-t .gwarr-meter{transform:translateX(-50%) scale(.7);transform-origin:50% 100%;bottom:2px}
+#gwSndPane-song.gwfit-t .gwarr-legend{font-size:10px;gap:1px 5px}
+#gwSndPane-song.gwfit-t .gwarr-legend span{gap:4px}
+#gwSndPane-song.gwfit-t .gwarr-foot{gap:4px 6px}
+/* ---------- Spark Studio (Simple and Advanced) ---------- */
+#gwSndPane-instruments.active>#gwSparkHost{flex:1 1 auto;min-height:0;gap:10px;padding:2px}
+#gwSndPane-instruments #gwSparkHost>*{flex:none;margin-top:0;margin-bottom:0}
+#gwSndPane-instruments #gwSparkHost .gwsh-head{padding:9px 14px}
+#gwSndPane-instruments #gwSparkHost .gwsh-parts{margin:0}
+#gwSndPane-instruments .gwsh-parts button{padding:6px 13px}
+/* Simple: the open part takes the height that is left; its squares grow up to 40 px */
+body:not(.gwsp-adv) #gwSndPane-instruments #gwSparkHost>:is(.gwsh-on,#gwspLink){flex:1 1 auto;min-height:0;max-height:max-content;display:flex;flex-direction:column;margin:0}
+body:not(.gwsp-adv) #gwSndPane-instruments :is(.gwsh-on,#gwspLink)>*{flex:none}
+body:not(.gwsp-adv) #gwSndPane-instruments :is(.gwsh-on,#gwspLink)>.gwcm-gridwrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+body:not(.gwsp-adv) #gwSndPane-instruments :is(.gwsh-on,#gwspLink) .gwcm-grid{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(18px,40px)}
+body:not(.gwsp-adv) #gwSndPane-instruments :is(.gwsh-on,#gwspLink) .gwcm-cell{height:auto;min-height:0}
+#gwSndPane-instruments #gwspAll{margin:0;padding:6px 10px}
+/* Advanced: tracks on top, the piano roll takes the height that is left (it scrolls inside its own box, like before) */
+body.gwsp-adv #gwSndPane-instruments #gwSparkHost>#gwSpark3{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#gwSndPane-instruments #gwSpark3>*{flex:none}
+#gwSndPane-instruments #gwSpark3{--sp3-lh:48px}
+#gwSndPane-instruments #gwSpark3 .sp3-top{padding:8px 12px 6px;gap:8px}
+#gwSndPane-instruments #gwSpark3 .sp3-bar{padding:4px 12px 8px;gap:5px}
+#gwSndPane-instruments #gwSpark3 .sp3-head{height:var(--sp3-lh);padding:4px 8px 4px 12px;align-content:center}
+#gwSndPane-instruments #gwSpark3 canvas.sp3-lane{height:var(--sp3-lh)}
+#gwSndPane-instruments #gwSpark3 .sp3-edwrap{flex:1 1 0;min-height:150px;max-height:none}
+#gwSndPane-instruments #gwSpark3 .sp3-foot{padding:5px 12px}
+/* tighter */
+#gwSndPane-instruments.gwfit-c #gwSparkHost{gap:8px}
+#gwSndPane-instruments.gwfit-c #gwSparkHost .gwsh-head{padding:6px 12px;gap:10px}
+#gwSndPane-instruments.gwfit-c #gwSparkHost .gwsh-title{font-size:16px}
+#gwSndPane-instruments.gwfit-c #gwSparkHost .gwsh-mode button{padding:5px 14px;font-size:12.5px}
+#gwSndPane-instruments.gwfit-c .gwsh-parts button{padding:4px 11px;font-size:12.5px}
+#gwSndPane-instruments.gwfit-c :is(.gwsh-on,#gwspLink){padding:8px 10px!important;gap:6px!important}
+#gwSndPane-instruments.gwfit-c #gwspAll button,#gwSndPane-instruments.gwfit-c .gwsh-on .gwcm-row button{height:27px}
+#gwSndPane-instruments.gwfit-c .gwsh-on .gwcm-row select,#gwSndPane-instruments.gwfit-c .gwsh-on .gwsp-inst select{padding:3px 8px}
+#gwSndPane-instruments.gwfit-c #gwSpark3{--sp3-lh:42px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-top{padding:6px 10px 4px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-bar{padding:3px 10px 6px;gap:4px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-bar button,#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-bar select,#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-bar input[type=number],#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-top button{min-height:26px;padding:3px 8px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-grp{padding:2px;gap:3px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-head{padding:2px 6px 2px 10px;gap:2px 6px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-head b{font-size:12.5px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-ms button,#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-head select,#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-head .row2 button{min-height:18px!important;height:18px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-edwrap{min-height:130px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-whohelp{display:none}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who{padding:4px 6px;display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:3px 6px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who>b{flex:1 1 auto;font-size:13px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who>.sp3-mix{flex:1 1 100%;order:2;margin:0}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who>div[style]{margin-top:0!important}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who>div:has(>[data-clear]){order:1}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who>div:has(select){order:3;flex:1 1 100%;flex-direction:row!important}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who select{min-width:0;flex:1 1 0;width:100%}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who select,#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-keys .who button{min-height:22px;padding:1px 6px;font-size:11.5px}
+#gwSndPane-instruments.gwfit-c #gwSpark3 .sp3-foot{padding:3px 10px}
+/* tightest */
+#gwSndPane-instruments.gwfit-t #gwSparkHost .gwsh-head{padding:3px 10px}
+#gwSndPane-instruments.gwfit-t #gwSparkHost .gwsh-title{font-size:15px}
+#gwSndPane-instruments.gwfit-t #gwSparkHost .gwsh-mode button{padding:4px 12px}
+#gwSndPane-instruments.gwfit-t #gwSpark3{--sp3-lh:30px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-bar>.sp3-grp:nth-child(-n+2){order:-2}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-bar>.sp3-grp:has(#sp3ZoomIn){order:-1}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-bar button{padding:3px 6px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-key{font-size:11px}
+#gwSndPane-instruments.gwfit-c #gwSparkHost>.sp3-link{padding:3px 6px 3px 10px;font-size:12.5px}
+#gwSndPane-instruments.gwfit-c #gwSparkHost>.sp3-link button{min-height:24px;padding:2px 8px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-head b{font-size:12px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-head select{font-size:10.5px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-ms button,#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-head select,#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-head .row2 button{min-height:14px!important;height:14px;line-height:12px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-head{padding:0 6px 0 10px;gap:0 6px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-head b{line-height:14px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 :is([data-tool],#sp3Scale,#sp3Fill,#sp3From,#sp3Bounce,#sp3Last){font-size:0;gap:0}
+#gwSndPane-instruments.gwfit-t #gwSpark3 :is([data-tool],#sp3Scale,#sp3Fill,#sp3From,#sp3Bounce,#sp3Last) i{font-size:12.5px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-edwrap{min-height:96px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-top{padding:4px 10px 3px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-bar{padding:2px 10px 5px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-foot{padding:2px 10px;font-size:11.5px}
+#gwSndPane-instruments.gwfit-t #gwSpark3 .sp3-lbl{font-size:11px;padding:0 1px}
+#gwSndPane-instruments.gwfit-t .gwsh-on .gwcm-head{gap:4px}
+</style>
+<script id="gw-claude-fit">/* Claude (8 Dec, owner: everything fits on the screen) - see gw-claude-fit-css. Adds gwfit-c, then gwfit-t to the Song maker /
+   Spark Studio panel only while it does not fit, and tries the roomier look again when there is room (window, stage size, view). */
+(()=>{const by=id=>document.getElementById(id),IDS=['gwSndPane-song','gwSndPane-instruments'];let down=false;
+ const over=p=>p.scrollHeight>p.clientHeight+1||[...p.querySelectorAll('[data-gwfit-box]')].some(b=>b.offsetParent&&b.scrollHeight>b.clientHeight+1);
+ const lv=p=>p.classList.contains('gwfit-t')?2:p.classList.contains('gwfit-c')?1:0;
+ const set=(p,k)=>{p.classList.toggle('gwfit-c',k>=1);p.classList.toggle('gwfit-t',k>=2);};
+ const busy=()=>down||(by('gwArrLayerPop')&&!by('gwArrLayerPop').hidden);
+ function fit(p,fresh){if(!p||!p.classList.contains('active')||!p.offsetParent||busy())return;
+  let k=fresh?0:lv(p);const was=lv(p);set(p,k);while(k<2&&over(p))set(p,++k);if(k!==was)try{window.GW_SPARK3?.draw?.();}catch(e){}}
+ const all=fresh=>IDS.forEach(id=>fit(by(id),fresh));
+ let t=0;const soon=(fresh,ms)=>{clearTimeout(t);t=setTimeout(()=>all(fresh),ms||60);};
+ function info(){const h=document.querySelector('#gwArr .gwarr-head h3');if(h&&!h.querySelector('.gwfit-info')){const d=h.parentElement.querySelector('p.gw7-sub'),a=document.querySelector('#gwArr .gwarr-addbar > .gw7-sub');
+   const txt=[d&&d.textContent,a&&a.textContent].filter(Boolean).join('\n');const i=document.createElement('i');i.className='fa-solid fa-circle-info gwfit-info';i.tabIndex=0;i.title=txt;i.setAttribute('role','img');i.setAttribute('aria-label',txt);h.appendChild(i);
+   d&&d.classList.add('gwfit-help');a&&a.classList.add('gwfit-help');}
+  document.querySelectorAll('#gwSparkHost .gwsh-head,#gwSparkHost .gwcm-head').forEach(hd=>{const t=hd.querySelector('.gwsh-title,.gwcm-title'),d=hd.querySelector('.gwsh-sub,.gwcm-sub');if(!t||!d||t.querySelector('.gwfit-info'))return;
+   const i=document.createElement('i');i.className='fa-solid fa-circle-info gwfit-info';i.tabIndex=0;i.title=d.textContent;i.setAttribute('role','img');i.setAttribute('aria-label',d.textContent);t.appendChild(i);d.classList.add('gwfit-help');});
+  [by('gwArrGridWrap'),by('gwSpark3'),...document.querySelectorAll('#gwSparkHost .gwcm-gridwrap')].forEach(g=>{if(g&&!g.hasAttribute('data-gwfit-box'))g.setAttribute('data-gwfit-box','');});}
+ let ro=null;function boot(){info();if(!ro&&window.ResizeObserver){const ps=IDS.map(by).filter(Boolean);if(ps.length===IDS.length){ro=new ResizeObserver(()=>soon(true,30));ps.forEach(p=>ro.observe(p));}}}
+ document.addEventListener('pointerdown',()=>{down=true;},true);document.addEventListener('pointerup',()=>{down=false;soon(false,60);},true);document.addEventListener('pointercancel',()=>{down=false;},true);
+ document.addEventListener('click',e=>{if(e.target.closest?.('#gwSndTabs,#gwSparkHost .gwsh-mode,#gwSparkHost .gwsh-parts,#sp3Link,[data-gw154-stage-view]'))soon(true,80);else if(e.target.closest?.('#gwSndPane-song,#gwSndPane-instruments'))soon(true,150);},true);
+ addEventListener('resize',()=>soon(true,120));addEventListener('blur',()=>{down=false;});
+ let tick=0;setInterval(()=>{boot();all(++tick%4===0);},1000); /* a full re-check costs a few layouts: every 4 s; the cheap 'still fits?' every second */
+ window.GW_FIT={fit:all};})();</script>
 </body>
 </html>
