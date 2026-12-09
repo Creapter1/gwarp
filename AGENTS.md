@@ -2,6 +2,8 @@
 
 Read this whole file before you touch anything. If you cannot follow a rule, stop and ask the owner.
 
+**Freebuff:** also read [FREEBUFF.md](FREEBUFF.md). It says what your job is: bug hunting and fixing bugs only.
+
 ## The rules
 1. **Backup first, always.**
    - In this git repository: make a new branch `fix/<issue-number>-<short-name>` from `main` and work only there. Never edit or push `main` itself.

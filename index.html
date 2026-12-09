@@ -340,7 +340,7 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
   <nav>
     <a class="logo" href="#"><i>G</i>G-Warp</a>
     <div class="links">
-      <a href="#crew">Crew</a><a href="#about">About</a><a href="#try">Try it</a><a href="#stuff">What's in it</a><a href="#log">Devlog</a><a class="keep" href="docs/index.html">Docs</a>
+      <a href="#songmaker">Song maker</a><a href="#crew">Crew</a><a href="#about">About</a><a href="#try">Try it</a><a href="#stuff">What's in it</a><a href="#log">Devlog</a><a class="keep" href="docs/index.html">Docs</a>
     </div>
     <div class="power" role="group" aria-label="Power switches">
       <button type="button" class="sw code" role="switch" aria-checked="true" data-w="code" title="The coding wire (G-Spark)"><span class="knob"></span><span class="lbl">Code</span></button>
@@ -355,7 +355,7 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
       <p class="tagline"><b>Free beta</b> · no account · made by Creapter</p>
       <div class="hero-title"><h1>G-Warp</h1><img src="site/mascots/G-Spark.svg" width="120" height="110" alt="G-Spark, the G-Warp mascot, waving"></div>
       <svg class="zig" viewBox="0 0 220 16" aria-hidden="true"><path d="M2 8 L18 3 L30 13 L46 3 L58 13 L74 3 L86 13 L102 3 L114 13 L130 3 L142 13 L158 3 L170 13 L186 3 L198 13 L218 6"/></svg>
-      <p class="lead">A block coding game maker where the blocks run on electricity. Same blocks you know from Scratch, its own look, and a few things Scratch doesn't have.</p>
+      <p class="lead">A block coding game maker where the blocks run on electricity. Same blocks you know from Scratch, its own look, and a few things Scratch doesn't have, like a Song maker that makes music for your game.</p>
       <div class="btns">
         <a class="btn go" href="app.html" target="_blank" rel="noopener">Start making something</a>
         <a class="btn out" href="app.html#open" target="_blank" rel="noopener">Open my project</a>
@@ -366,12 +366,57 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
   </header>
 </div>
 
+<!-- 9 Dec 2026 (Claude, owner: "our most proud thing is the Song maker"): the Song maker gets its own section right under the top.
+     It moved here from "What's in it", with the same song player. -->
+<section id="songmaker">
+  <div class="wrap">
+    <p class="tagline"><b>Proudest part</b></p>
+    <h2>The Song maker</h2>
+    <p class="sub">Of everything in G-Warp, this is the part I'm proudest of. It makes real music for your game, and you decide how it sounds. You don't need to know music to use it.</p>
+    <div class="feature">
+      <div class="txt">
+        <h3>Your own song in a few clicks</h3>
+        <p>Pick a genre, a mood and a theme, then press Generate. Or press Surprise me and let Grapher the DJ pick for you.</p>
+        <p>You get a full song with melody, backing, bass, drums and fills. There are over 25 genres, from Trap and Lofi Hip Hop to Jazz, Funk and Orchestra.</p>
+        <div class="deck" aria-label="Songs made with the Song maker">
+          <div class="tracks" role="group" aria-label="Pick a song">
+            <button type="button" class="trk" aria-pressed="true" data-src="site/songs/trap.mp3">Trap, Dark, Gaming, 140 BPM</button>
+            <button type="button" class="trk" aria-pressed="false" data-src="site/songs/lofi.mp3">Lo-fi, Chill, Vlog, 80 BPM</button>
+            <button type="button" class="trk" aria-pressed="false" data-src="site/songs/rock.mp3">Rock, Hype, Sports, 124 BPM</button>
+          </div>
+          <div class="ply">
+            <button type="button" class="pp" aria-label="Play"><svg class="pl" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg><svg class="pz" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg></button>
+            <input class="seek" type="range" min="0" max="1000" value="0" aria-label="Song position">
+            <span class="tm">0:00 / 0:30</span>
+          </div>
+          <p class="cred">Made with G-Warp's Song maker, nothing changed afterwards. 30-second previews. Songs you make there are free to use.</p>
+          <audio preload="none"></audio>
+        </div>
+      </div>
+      <img src="site/songmaker.jpg" width="658" height="744" loading="lazy" alt="The Song maker with Trap, Dark and Gaming picked at 140 BPM">
+    </div>
+    <ul class="more">
+      <li><b>Edit every part:</b> switch parts on and off, and set how strong each part is, from quiet to extreme. Add or copy whole phrases.</li>
+      <li><b>Change the details:</b> the speed, the key, the instruments, or the style for just one part of the song.</li>
+      <li><b>Start from a melody:</b> pick a ready-made tune from the melody list, or write your own in Spark Studio.</li>
+      <li><b>Spark Studio:</b> tap squares in Simple mode, or use tracks, a piano roll and a mixer in Advanced mode. The Song maker plays your tune with the band.</li>
+      <li><b>Save it:</b> press Save song to sprite to put it in your project, or download it as a WAV file.</li>
+      <li><b>Use it anywhere:</b> games, animations, videos, presentations and more. Songs you make are free to use, even in things you sell.</li>
+    </ul>
+    <div class="btns" style="margin-top:24px">
+      <a class="btn go" href="app.html" target="_blank" rel="noopener">Make a song</a>
+      <a class="btn out" href="docs/sounds.html">How the Song maker works</a>
+    </div>
+    <p class="small">In the editor, open the Sounds tab, then Song maker. The music rules are in the <a href="docs/terms.html#music">Terms of Service</a>.</p>
+  </div>
+</section>
+
 <section id="projects">
   <div class="wrap">
     <h2>Random Scratch projects</h2>
     <p class="sub">Picked at random by their Scratch project number. Click one to open it in G-Warp. Every project belongs to the Scratch user who made it.</p>
     <div class="projbar" id="projBar" role="region" aria-label="Random Scratch projects, moving from right to left. Point at them to stop them."><div class="projtrack" id="projTrack"></div><p class="bugmsg" id="projMsg">Looking for projects on Scratch.</p></div>
-    <p class="small">Titles come from Scratch through TurboWarp's trampoline, and pictures straight from Scratch.</p>
+    <p class="small">Titles come from Scratch through TurboWarp's trampoline, and pictures straight from Scratch. G-Warp doesn't keep a copy. Projects on Scratch are shared under the CC BY-SA 2.0 licence, so if you remix one, credit its maker. See something that breaks Scratch's rules? Open it with View on Scratch and press Report there. More in the <a href="docs/terms.html#others">Terms of Service</a>.</p>
   </div>
 </section>
 
@@ -424,30 +469,7 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
 <section id="stuff">
   <div class="wrap">
     <h2>What's in it</h2>
-    <p class="sub">The normal Scratch stuff is all there. These are the parts I'm proudest of.</p>
-    <div class="feats">
-    <div class="feature">
-      <div class="txt">
-        <h3>A song maker for your game</h3>
-        <p>Pick a genre, a mood and a theme, then press Generate. You get a full track (melody, bass, drums) split into parts you can switch on and off.</p>
-        <p>Every part has an energy level: calm, happy, wild or fire. There's also a loop maker, instruments and a sound editor in the same tab.</p>
-        <div class="deck" aria-label="Songs made with the Song maker">
-          <div class="tracks" role="group" aria-label="Pick a song">
-            <button type="button" class="trk" aria-pressed="true" data-src="site/songs/trap.mp3">Trap, Dark, Gaming, 140 BPM</button>
-            <button type="button" class="trk" aria-pressed="false" data-src="site/songs/lofi.mp3">Lo-fi, Chill, Vlog, 80 BPM</button>
-            <button type="button" class="trk" aria-pressed="false" data-src="site/songs/rock.mp3">Rock, Hype, Sports, 124 BPM</button>
-          </div>
-          <div class="ply">
-            <button type="button" class="pp" aria-label="Play"><svg class="pl" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg><svg class="pz" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg></button>
-            <input class="seek" type="range" min="0" max="1000" value="0" aria-label="Song position">
-            <span class="tm">0:00 / 0:30</span>
-          </div>
-          <p class="cred">Made with G-Warp's Song maker, nothing changed afterwards. 30-second previews. Songs you make there are free to use.</p>
-          <audio preload="none"></audio>
-        </div>
-      </div>
-      <img src="site/songmaker.jpg" width="658" height="744" loading="lazy" alt="The Song maker with Trap, Dark and Gaming picked at 140 BPM">
-    </div>
+    <p class="sub">The normal Scratch stuff is all there, and so is the <a href="#songmaker">Song maker</a>. Here's what else is in the box.</p>
     <div class="feature flip">
       <div class="txt">
         <h3>Extensions with safety labels</h3>
@@ -458,7 +480,6 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
         <p class="why" aria-live="polite">Point at a label, or tap it, to see what it means.</p>
       </div>
       <img src="site/extensions.jpg" width="1200" height="686" loading="lazy" alt="The extension library with G-Warp, TurboWarp and PenguinMod tabs">
-    </div>
     </div>
     <div class="feature anim" id="anim">
       <div class="txt">
@@ -553,10 +574,10 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
 <div><div class="gwf-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#facc15"/></svg>G-Warp</div><p style="margin:0">A free block-coding editor that runs Scratch projects, with a song maker, costumes, animation and AI helpers.</p></div>
 <nav aria-label="G-Warp"><h2>G-Warp</h2><ul><li><a href="app.html">Open the editor</a></li><li><a href="docs/index.html">Documentation</a></li><li><a href="docs/start.html">Start here</a></li><li><a href="docs/tutorials/index.html">Tutorials</a></li><li><a href="docs/changelog.html">Changelog</a></li></ul></nav>
 <nav aria-label="Community"><h2>Community</h2><ul><li><a href="https://github.com/Creapter1/gwarp/issues/new">Report a bug</a></li><li><a href="https://github.com/Creapter1/gwarp">Source code</a></li><li><a href="docs/team.html">Meet the AI team</a></li><li><a href="docs/troubleshoot.html">Troubleshooting</a></li></ul></nav>
-<nav aria-label="Info"><h2>Info</h2><ul><li><a href="docs/terms.html">Terms of Service</a></li><li><a href="docs/safety.html">Safety + privacy</a></li><li><a href="docs/parents.html">Parents &amp; teachers</a></li><li><a href="docs/credits.html">Credits</a></li><li><a href="https://github.com/Creapter1/gwarp/blob/main/LICENSE">Licence (MIT)</a></li></ul></nav>
+<nav aria-label="Info"><h2>Info</h2><ul><li><a href="docs/terms.html">Terms of Service</a></li><li><a href="docs/privacy.html">Privacy Policy</a></li><li><a href="docs/safety.html#security">Security</a></li><li><a href="docs/safety.html">Safety + privacy</a></li><li><a href="docs/parents.html">Parents &amp; teachers</a></li><li><a href="docs/credits.html">Credits</a></li><li><a href="https://github.com/Creapter1/gwarp/blob/main/LICENSE">Licence (MIT)</a></li></ul></nav>
 <nav aria-label="Thanks to"><h2>Thanks to</h2><ul><li><a href="https://scratch.mit.edu/">Scratch</a></li><li><a href="https://turbowarp.org/">TurboWarp</a></li><li><a href="https://penguinmod.com/">PenguinMod</a></li></ul></nav>
 </div>
-<div class="gwf-low"><p>G-Warp is not affiliated with Scratch, the Scratch Team, the Scratch Foundation, TurboWarp or PenguinMod. Scratch is a project of the Scratch Foundation.</p><p>Made by <a href="stats.html" style="color:inherit;text-decoration:none;cursor:text">Creapter</a> · Beta · 2026</p></div>
+<div class="gwf-low"><p>G-Warp is not affiliated with Scratch, the Scratch Team, the Scratch Foundation, MIT, TurboWarp or PenguinMod. Scratch is a project of the Scratch Foundation.</p><p>Made by <a href="stats.html" style="color:inherit;text-decoration:none;cursor:text">Creapter</a> · Beta · 2026</p></div>
 </div></footer>
 <script>
 /* 3 Dec 2026 (Claude): the five interactive parts of this page. Each part does nothing if its markup is missing. */
@@ -635,13 +656,16 @@ html.pw-none .zig path{animation:none;filter:none;opacity:.35}
   const pbar = $('#projBar'), ptrack = $('#projTrack'), pmsg = $('#projMsg');
   if (pbar) { const LO = 1000000000, HI = 1200000000, GAP = 14, SPEED = 34, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ask = async id => { for (const b of ['https://trampoline.turbowarp.org/api/projects/', 'https://trampoline.turbowarp.xyz/api/projects/']) {
-        try { const r = await fetch(b + id); if (r.status === 404) return null; if (r.ok) return await r.json(); } catch (e) {} } throw new Error('offline'); };
+        try { const r = await fetch(b + id); if (r.status === 404 || r.status === 451) return null; if (r.ok) return await r.json(); } catch (e) {} } throw new Error('offline'); };
+    // 9 Dec 2026 (Claude): 451 = a project Scratch took down. It is skipped like an unshared one (it used to count as "offline" and paused the strip for 10 s).
     const find = async () => { for (let i = 0; i < 40; i++) { const id = LO + Math.floor(Math.random() * (HI - LO)), m = await ask(id);
         if (m && m.author && m.author.username) return { id, t: String(m.title || 'Untitled'), u: String(m.author.username) }; } return null; };
     const el = (tag, o) => Object.assign(document.createElement(tag), o);
     const card = p => { const d = el('div', { className: 'proj' }), a = el('a', { className: 'open', href: 'app.html#scratch=' + p.id, target: '_blank', rel: 'noopener', title: `Open “${p.t}” in G-Warp` });
       a.append(el('img', { src: `https://cdn2.scratch.mit.edu/get_image/project/${p.id}_480x360.png`, alt: '', width: 184, height: 138, decoding: 'async' }), el('b', { textContent: p.t }));
-      d.append(a, el('a', { className: 'by', href: 'https://scratch.mit.edu/users/' + encodeURIComponent(p.u), target: '_blank', rel: 'noopener', textContent: 'by ' + p.u, title: `${p.u} made this project on Scratch` })); return d; };
+      d.append(a, el('a', { className: 'by', href: 'https://scratch.mit.edu/users/' + encodeURIComponent(p.u), target: '_blank', rel: 'noopener', textContent: 'by ' + p.u, title: `${p.u} made this project on Scratch` }),
+        // 9 Dec 2026 (Claude, owner: projects from people must keep their credit): a link to the project's own Scratch page (the source the CC BY-SA licence asks for; Report is there too)
+        el('a', { className: 'by', href: 'https://scratch.mit.edu/projects/' + p.id, target: '_blank', rel: 'noopener', textContent: 'View on Scratch', title: `“${p.t}” on Scratch` })); return d; };
     let x = 0, last = 0, hold = false, seen = true, busy = false, wait = 0, fails = 0, full = false;
     const more = async () => { busy = true;
       try { const p = await find(); if (p) { fails = 0; pmsg.remove(); ptrack.append(card(p)); } else wait = performance.now() + 5000; }
