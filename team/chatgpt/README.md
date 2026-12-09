@@ -1,3 +1,5 @@
+> **9 Dec 2026:** the rules for every AI are [AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md) on main. ChatGPT is not on the active team; if the owner brings it in, it does only that one job, on its own branch, through a pull request. This folder is history.
+
 # G-Warp — ChatGPT Work Folder
 
 Start with the repository's [AI-TEAM.txt](../team/AI-TEAM.txt), then [TODO.txt](../team/TODO.txt). Follow the shared rules: never rewrite `app.html`; submit small, self-contained work files and matching notes.

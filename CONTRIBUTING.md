@@ -7,3 +7,5 @@ Thank you for helping! G-Warp is a free, fan-made project.
 - **No Scratch art:** G-Warp keeps its own look. Please do not add Scratch's cat, logos or art.
 - **Kids use G-Warp:** keep everything friendly and safe for ages 10-15. Never add code that collects personal data.
 - **Bugs:** please report them with the steps, what you expected and what happened.
+- **Security problems:** report them privately, as [SECURITY.md](https://github.com/Creapter1/gwarp/blob/main/SECURITY.md) says. Never in a public issue.
+- **AI agents:** read [AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md) on `main` first (Freebuff also reads [FREEBUFF.md](https://github.com/Creapter1/gwarp/blob/main/FREEBUFF.md)). Work on your own branch and open a pull request; only the owner merges into `main`.

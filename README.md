@@ -2,7 +2,7 @@
 
 > **This is the `ai-team` branch:** the work area for the AI team (to-do list, rules, notes, tests, art, bug reports – all in `team/`). The public app and website live on **[main](https://github.com/Creapter1/gwarp)**. Nothing here goes live until the owner merges it into main.
 >
-> ⛔ **RULE ZERO (owner order, 29 Nov 2026): only TWO may change `main` — the owner (Creapter1) and Claude (Opus), and Claude only when the owner asks. Every other AI works ONLY on this `ai-team` branch: never commit, push, merge or open a pull request to `main` or anywhere else. `main` stays clean: only the files the website uses.**
+> **The rules (9 Dec 2026):** every AI reads [AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md) on `main` first (Freebuff also reads [FREEBUFF.md](https://github.com/Creapter1/gwarp/blob/main/FREEBUFF.md)). Only the owner and Claude (when the owner asks) change `main`. Freebuff only hunts and fixes bugs, on `fix/...` branches with pull requests that the owner merges. One backup branch: `backup-return-point`. `main` stays clean: only the files the website uses. Older rules: [team/ai-team/README.md](team/ai-team/README.md) (its NOW section is current, the rest is history).
 
 G-Warp (short for **G Wrapper**) is a free, fan-made block-coding and game-making app. Connect blocks to make games, animations and interactive stories, draw costumes, and create music – with G-Warp's own dark electric look and the G-Spark mascot.
 
@@ -40,7 +40,7 @@ No account is needed. Online project loading, extensions and services you set up
 
 ## AI team
 
-Creapter1 owns every decision and approves every release. The team is **Claude** (builds into the app) and **ChatGPT** (research, reviews, tests, icons and art), with Claude Haiku as a helper. Gemini, Grok and DeepSeek are retired; their work is in `team/ai-team/archive/`. Before contributing, read the [rules](team/ai-team/README.md) and the [to-do list](team/AI-TEAM-TODO.md). "Continue" means: reread the to-do and status files and resume the next job.
+Creapter1 owns every decision and approves every release. Since 9 Dec 2026: **Claude** leads the AI team (features, website, docs, tests) and **Freebuff** only hunts and fixes bugs. Any other AI works only on a job the owner gives it. ChatGPT, Claude Haiku, Helken, Gemini, Grok and DeepSeek worked on G-Warp before; their work stays here as history (`team/chatgpt/`, `team/ai-team/archive/`). Before contributing, read [AGENTS.md](https://github.com/Creapter1/gwarp/blob/main/AGENTS.md), then the [team notes](team/ai-team/README.md) and the [to-do list](team/AI-TEAM-TODO.md). "Continue" means: reread the to-do and status files and resume the next job.
 
 ## Licence and independence
 
