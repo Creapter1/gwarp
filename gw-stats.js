@@ -9,7 +9,10 @@
   if (/stats\.html$/.test(location.pathname)) return; // looking at the numbers is not a visit
   const where = /app\.html$/.test(location.pathname) ? 'app' : 'site';
   const send = (path, body, method = 'PUT') => fetch(`${DB}/${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body), keepalive: true }).catch(() => {});
-  const add1 = k => send('counts/' + k, { '.sv': { increment: 1 } });
+  /* 9 Dec 2026 (owner): open any page once with #nocount (or ?nocount) and this browser's visits are not counted any more;
+     #count switches it back. "Online now" still shows the tab. */
+  let mine = false; try { const q = location.hash + location.search; if (/[#?&]nocount\b/.test(q)) localStorage.setItem('gw-nocount', '1'); if (/[#?&]count\b/.test(q)) localStorage.removeItem('gw-nocount'); mine = !!localStorage.getItem('gw-nocount'); } catch {}
+  const add1 = k => { if (!mine) send('counts/' + k, { '.sv': { increment: 1 } }); };
   add1(where + 'Visits');
   try { if (!localStorage.getItem('gw-counted-' + where)) { localStorage.setItem('gw-counted-' + where, '1'); add1(where + 'People'); } } catch {}
   // "online now" = this tab is open and visible; a heartbeat every 30 s, gone when the tab closes
