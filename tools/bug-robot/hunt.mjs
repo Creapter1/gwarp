@@ -47,7 +47,9 @@ async function runOne(browser, p) {
   const res = { ...p, loaded: false, ms: 0, version: '', problems: [] }, seen = new Set();
   const add = (type, msg, detail = '') => { const k = type + msg; if (seen.has(k)) return; seen.add(k); res.problems.push({ type, msg: String(msg).slice(0, 300), detail: String(detail).slice(0, 1500) }); };
   page.on('pageerror', e => add('Error', e.message, (e.stack || '').split('\n').slice(0, 8).join('\n')));
-  page.on('console', m => { if (m.type() === 'error' && !NET.test(m.text()) && JSERR.test(m.text())) add('Console error', m.text()); });
+  // 9 Dec 2026 (A1): G-Warp's own engines report a script that died as a warning ("[G-Warp fast] script stopped by an error ...");
+  // the robot only read errors, so it missed the "itemNum is not a function" bug that stopped a 3D game's drawing scripts
+  page.on('console', m => { const t = m.text(); if ((m.type() === 'error' || (m.type() === 'warning' && /script stopped by an error|\[G-Warp warp\] (unit|could not)/.test(t))) && !NET.test(t) && JSERR.test(t)) add('Console error', t); });
   page.on('dialog', d => d.dismiss().catch(() => {}));
   const t0 = Date.now();
   try {
