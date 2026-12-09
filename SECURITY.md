@@ -9,7 +9,7 @@ G-Warp is a free fan project, made by Creapter. Many of the people who use it ar
 **Please report it privately. Do not open a public issue, pull request or discussion about it.**
 
 1. Use GitHub's private report form: on this repository, open the **Security** tab and press **Report a vulnerability** (direct link: https://github.com/Creapter1/gwarp/security/advisories/new). Only the owner can see the report.
-2. If you can't use GitHub, email **[OWNER TO FILL IN: private contact email]**.
+2. If you can't use that form, open a public issue that only says "I found a security problem, please contact me". Put no details in it.
 
 Please include:
 
