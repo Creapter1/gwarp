@@ -13,3 +13,4 @@
 | v15.70.25 | 2026-12-06 | 3a9613a | G-Warp v15.70.25 on the website (owner request): all PC updates since Dec 2 except tile sprites |
 | v15.70.26 | 2026-12-08 | 30710c6 | G-Warp v15.70.26: random Scratch projects strip, Search Console file |
 | v15.70.26-b | 2026-12-08 | 25ea294 | Bug robot (every hour) + rules for every AI agent + one backup branch |
+| v15.71.0 | 2026-12-08 | c6c0517 | v15.71.0: version tags on gw-fast.js and gw-warp.js so browsers never mix a cached old file with the new page |
