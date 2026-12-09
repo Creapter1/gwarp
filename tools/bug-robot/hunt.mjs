@@ -85,7 +85,10 @@ async function gh(method, url, body) {
   const r = await fetch('https://api.github.com' + url, { method, headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'gwarp-bug-robot' }, body: body ? JSON.stringify(body) : undefined });
   if (!r.ok && r.status !== 422) throw new Error(`GitHub ${method} ${url}: ${r.status} ${(await r.text()).slice(0, 200)}`); return r.status === 204 ? null : r.json().catch(() => null);
 }
-const link = p => `[${p.title || 'project ' + p.id}${p.author ? ' by ' + p.author : ''}](https://scratch.mit.edu/projects/${p.id}) - open it in G-Warp: ${LIVE}#scratch=${p.id}`;
+// 9 Dec (privacy): public issues show only the project number and links - no titles or Scratch usernames (many makers are children);
+// quiet() keeps an "@name" or "#12" in an error message from pinging a GitHub user or linking an issue
+const link = p => `[project ${p.id}](https://scratch.mit.edu/projects/${p.id}) - open it in G-Warp: ${LIVE}#scratch=${p.id}`;
+const quiet = s => String(s).replace(/@/g, '@\u200b').replace(/#(?=\d)/g, '#\u200b');
 
 const projects = await pick(); console.log(`testing ${projects.length} projects:`, projects.map(p => p.id).join(', '));
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox'] } : {}); const results = [];
@@ -104,11 +107,11 @@ else {
   for (const f of found.values()) {
     const is = known.get(f.sig), now = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', v = f.projects[0].version;
     if (!is) { if (made >= MAX_NEW) continue; made++;
-      const body = `**What happened:** ${f.pr.type}: ${f.pr.msg}\n\n**Seen in:** ${link(f.projects[0])}\n\n**G-Warp version:** ${v || 'unknown'}  -  first seen ${now}\n\n` +
+      const body = `**What happened:** ${f.pr.type}: ${quiet(f.pr.msg)}\n\n**Seen in:** ${link(f.projects[0])}\n\n**G-Warp version:** ${v || 'unknown'}  -  first seen ${now}\n\n` +
         (f.pr.detail ? '**Details:**\n```\n' + f.pr.detail + '\n```\n\n' : '') + `**Seen 1 time** in ${f.projects.length} project(s) this run.\n\n` +
         '**How to check a fix:** open the G-Warp link above, press the green flag, and watch the browser console (F12).\n\n' +
         '_Filed by the bug robot. Fixers: read AGENTS.md first (backup before editing, smallest fix, test, write down what you did)._\n\n' + `<!-- bug-robot sig:${f.sig} -->\n<!-- seen:1 -->`;
-      await gh('POST', `/repos/${REPO}/issues`, { title: `[robot] ${f.pr.type}: ${norm(f.pr.msg).slice(0, 90)}`, body, labels: ['bug-robot'] });
+      await gh('POST', `/repos/${REPO}/issues`, { title: `[robot] ${f.pr.type}: ${quiet(norm(f.pr.msg).slice(0, 90))}`, body, labels: ['bug-robot'] });
     } else { updated++;
       const n = (+(/<!-- seen:(\d+) -->/.exec(is.body || '') || [0, 1])[1]) + 1;
       let body = (is.body || '').replace(/<!-- seen:\d+ -->/, `<!-- seen:${n} -->`).replace(/\*\*Seen \d+ times?\*\*/, `**Seen ${n} times**`);
@@ -119,5 +122,5 @@ else {
   }
 }
 const sum = [`## G-Warp bug robot`, `${results.length} random Scratch projects, ${found.size} kind(s) of problem, ${made} new issue(s), ${updated} updated.`, '', '| Project | Opened | Problems |', '|---|---|---|',
-  ...results.map(r => `| [${(r.title || String(r.id)).replace(/\|/g, '/').slice(0, 40)}](https://scratch.mit.edu/projects/${r.id}) | ${r.loaded ? (r.ms / 1000).toFixed(1) + ' s' : 'no'} | ${r.problems.map(x => x.type).join(', ') || 'none'} |`)].join('\n');
+  ...results.map(r => `| [project ${r.id}](https://scratch.mit.edu/projects/${r.id}) | ${r.loaded ? (r.ms / 1000).toFixed(1) + ' s' : 'no'} | ${r.problems.map(x => x.type).join(', ') || 'none'} |`)].join('\n');
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, sum + '\n'); console.log('\n' + sum);
