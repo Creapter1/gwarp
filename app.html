@@ -42,7 +42,7 @@ L.ready=function(){build();return!!L.el;};
 window.gwPlayer.info().then(function(i){L.info=i||{};build();},function(){L.info={};build();});
 var mo=new MutationObserver(function(){if(document.body){build();if(L.el)mo.disconnect();}});mo.observe(document.documentElement,{childList:true});
 document.addEventListener('DOMContentLoaded',build);})();}</script>
-<script src="gw-run-throttle.js?v=15740"></script>
+<script src="gw-run-throttle.js?v=15750"></script>
 <script id="gw-claude-icons">/* Claude (22 Nov, owner rule "no emojis in G-Warp's UI - use real icons"): GW_I makes a Font Awesome icon,
    GW_EMOJI_FA turns the emoji kept in recipe / tip data into the matching icon when it is shown. */
 window.GW_I=c=>{const i=document.createElement('i');i.className='fa-solid '+c;i.setAttribute('aria-hidden','true');return i;};
@@ -4555,7 +4555,7 @@ IMPORTANT:
                     const n=sel(); const i=this.sprite.costumes.findIndex(c=>c.name===n);
                     if(i>=0)this.sprite.activeCostume=i; break;
                 }
-                case 'wait': this.waitUntil=performance.now()+Math.max(0,val(0))*1000; break;
+                case 'wait': { const w = Number(ins[0]?.value ?? ''); this.waitUntil = performance.now() + Math.max(0, w === w ? w : 0) * 1000; } break; // compat 10 Dec: "wait (1/0)" waits for ever, like Scratch
                 case 'repeat': {
                     const max=Math.max(0,Math.floor(val(0))), body=GW.bodyBlocks(block);
                     if(max>0) this.callStack.push({type:'repeat',blocks:body,maxCount:max,iterations:0,pc:0});
@@ -4586,7 +4586,7 @@ IMPORTANT:
                 case 'play_sound': playNamedSound(sel()); break; /* v15.60.1: the picked sound decides pitch/wave */
                 case 'start_sound': playNamedSound(sel()); break;
                 case 'stop_all_sounds': if(Engine.audioCtx) Engine.audioCtx.suspend(); break;
-                case 'change_volume': this.sprite.volume=Math.max(0,Math.min(100,(this.sprite.volume??100)+val(0))); break;
+                case 'change_volume': { const d = Number(ins[0]?.value ?? ''); this.sprite.volume = Math.max(0, Math.min(100, (this.sprite.volume ?? 100) + (d === d ? d : 0))); } break; // compat 10 Dec: Infinity counts (Scratch)
                 case 'stop':
                     if(sel()==='all'){Engine.isRunning=false;Engine.threads=[];}
                     else this.finished=true;
@@ -4788,7 +4788,7 @@ IMPORTANT:
                 case 'change_backdrop_color': Engine.backdrops[Engine.activeBackdrop].color=text(0)||'#fff';return;
                 case 'touching_sprite': if(sel==='edge')return Math.abs(this.sprite.x)>220||Math.abs(this.sprite.y)>160; if(sel==='mouse-pointer')return Math.abs(this.sprite.x-Engine.mouse.x)<25&&Math.abs(this.sprite.y-Engine.mouse.y)<25; return false;
                 case 'distance_to': return Math.sqrt((this.sprite.x-Engine.mouse.x)**2+(this.sprite.y-Engine.mouse.y)**2);
-                case 'glide_xy': { const secs=Math.max(.01,n(0)); const sx=this.sprite.x,sy=this.sprite.y,tx=n(1),ty=n(2); this.motionTween={start:performance.now(),dur:secs*1000,sx,sy,tx,ty}; this.waitUntil=performance.now()+secs*1000; return; }
+                case 'glide_xy': { const sn = i => { const r = GW.resolve(ins[i]?.value), v = typeof r === 'number' ? r : Number(r ?? ''); return v === v ? v : 0; }; const tx = sn(1), ty = sn(2), s0 = sn(0); if (!(s0 > 0)) { this.sprite.x = tx; this.sprite.y = ty; return; } const secs = Math.max(.01, s0); const sx = this.sprite.x, sy = this.sprite.y; /* compat 10 Dec: Scratch's rules - 0 seconds (or less) moves at once, Infinity is fenced at the edge */ this.motionTween={start:performance.now(),dur:secs*1000,sx,sy,tx,ty}; this.waitUntil=performance.now()+secs*1000; return; }
                 case 'goto_random': this.sprite.x=Math.random()*440-220;this.sprite.y=Math.random()*320-160;return;
                 case 'point_towards': { const dx=Engine.mouse.x-this.sprite.x,dy=Engine.mouse.y-this.sprite.y; this.sprite.direction=90-Math.atan2(dy,dx)*180/Math.PI;return; }
                 case 'x_position': return this.sprite.x;
@@ -4800,7 +4800,7 @@ IMPORTANT:
                 case 'costume_number': return this.sprite.activeCostume+1;
                 case 'costume_name': return this.sprite.costumes[this.sprite.activeCostume]?.name||'';
                 case 'size_reporter': return Math.round(this.sprite.size); /* v15.70.1: like Scratch */
-                case 'set_volume': this.sprite.volume=Math.max(0,Math.min(100,n(0)));return;
+                case 'set_volume': { const r = GW.resolve(ins[0]?.value), v = typeof r === 'number' ? r : Number(r ?? ''); this.sprite.volume = Math.max(0, Math.min(100, v === v ? v : 0)); } return; // compat 10 Dec: "set volume to (1/0)" is 100, like Scratch
                 case 'volume_reporter': return this.sprite.volume??100;
                 case 'op_mod': return Number(GW.resolve(ins[0]?.value))%Number(GW.resolve(ins[1]?.value)||1);
                 case 'op_round': return Math.round(Number(GW.resolve(ins[0]?.value)));
@@ -5064,7 +5064,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.74.0',label:'Beta v15.74.0',title:'ZapWarp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.75.0',label:'Beta v15.75.0',title:'ZapWarp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -6948,7 +6948,9 @@ nodes.push(el);cur=b.next;}return nodes;};
   function activeSprite(){return window.Engine?.sprites?.[window.Engine?.activeSpriteIndex||0];}
   function clearSvg(){const svg=by('gwVectorCanvasV15'); if(svg)svg.innerHTML='';state.selectedSvg=null;refreshSvgList();}
   function loadBitmapFromSprite(){const c=by('gwBitmapCanvasV15'),s=activeSprite(),cost=s?.costumes?.[s.activeCostume];if(!c||!cost)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);const gm=window.GW_VECTOR_EDITOR?.mapFor?.(cost)||{ox:64,oy:0,w:80,h:80,k:4.8};ctx.drawImage(cost.canvas,gm.ox,gm.oy,gm.w*gm.k,gm.h*gm.k);} /* v15.17.1: real proportions */
-  function loadVectorFromSprite(){const svg=by('gwVectorCanvasV15');if(!svg)return;clearSvg();const s=activeSprite(),cost=s?.costumes?.[s.activeCostume];if(!cost)return;const img=document.createElementNS('http://www.w3.org/2000/svg','image');img.setAttribute('x','64');img.setAttribute('y','0');img.setAttribute('width','384');img.setAttribute('height','384');img.setAttribute('preserveAspectRatio','none');try{img.setAttribute('href',cost.canvas.toDataURL('image/png'));}catch{}svg.appendChild(img);refreshSvgList();}
+  /* 10 Dec 2026 (bigproj): the picture of a costume is made once per task (one click loaded the editor twice: 2 x 1.5 s for a 4000 px costume); noPic: a vector costume that opens as shapes needs no picture */
+  var gwPicMemo=null;const gwPicURL=cv=>{if(gwPicMemo&&gwPicMemo.cv===cv)return gwPicMemo.u;const u=cv.toDataURL('image/png');if(!gwPicMemo)queueMicrotask(()=>{gwPicMemo=null;});gwPicMemo={cv,u};return u;};
+  function loadVectorFromSprite(noPic){const svg=by('gwVectorCanvasV15');if(!svg)return;clearSvg();const s=activeSprite(),cost=s?.costumes?.[s.activeCostume];if(!cost)return;const img=document.createElementNS('http://www.w3.org/2000/svg','image');img.setAttribute('x','64');img.setAttribute('y','0');img.setAttribute('width','384');img.setAttribute('height','384');img.setAttribute('preserveAspectRatio','none');if(!noPic)try{img.setAttribute('href',gwPicURL(cost.canvas));}catch{}svg.appendChild(img);refreshSvgList();}
   function svgPoint(e){const r=by('gwVectorCanvasV15').getBoundingClientRect();return {x:(e.clientX-r.left)*512/r.width,y:(e.clientY-r.top)*384/r.height};}
   function onSvgPointerDown(e){if(window.GW_TRANSFORM&&!['rect','circle','line'].includes(state.svgTool))return;const svg=by('gwVectorCanvasV15');if(e.target===svg||e.target.id==='gwV153Grid'||['rect','circle','line'].includes(state.svgTool)){const p=svgPoint(e);if(state.svgTool==='rect'){const r=document.createElementNS(svg.namespaceURI,'rect');r.setAttribute('x',p.x);r.setAttribute('y',p.y);r.setAttribute('width',80);r.setAttribute('height',60);r.setAttribute('fill',by('gwVectorFillV15').value);r.setAttribute('stroke',by('gwVectorStrokeV15').value);r.setAttribute('stroke-width',by('gwVectorStrokeWidthV15').value);svg.appendChild(r);selectSvg(r);return;}if(state.svgTool==='circle'){const c=document.createElementNS(svg.namespaceURI,'circle');c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r',36);c.setAttribute('fill',by('gwVectorFillV15').value);c.setAttribute('stroke',by('gwVectorStrokeV15').value);c.setAttribute('stroke-width',by('gwVectorStrokeWidthV15').value);svg.appendChild(c);selectSvg(c);return;}if(state.svgTool==='line'){const l=document.createElementNS(svg.namespaceURI,'line');l.setAttribute('x1',p.x);l.setAttribute('y1',p.y);l.setAttribute('x2',p.x+80);l.setAttribute('y2',p.y);l.setAttribute('stroke',by('gwVectorStrokeV15').value);l.setAttribute('stroke-width',by('gwVectorStrokeWidthV15').value);svg.appendChild(l);selectSvg(l);return;}return;}selectSvg(e.target);if(state.svgTool==='select'){state.svgDrag={start:svgPoint(e),node:e.target,orig:readGeom(e.target)};}}
   function onSvgPointerMove(e){if(!state.svgDrag||window.GW_TRANSFORM)return;const p=svgPoint(e),d=state.svgDrag,dx=p.x-d.start.x,dy=p.y-d.start.y,n=d.node,o=d.orig;if(n.tagName==='rect'){n.setAttribute('x',o.x+dx);n.setAttribute('y',o.y+dy);}else if(n.tagName==='circle'){n.setAttribute('cx',o.cx+dx);n.setAttribute('cy',o.cy+dy);}else if(n.tagName==='line'){n.setAttribute('x1',o.x1+dx);n.setAttribute('y1',o.y1+dy);n.setAttribute('x2',o.x2+dx);n.setAttribute('y2',o.y2+dy);}refreshSelectionInfo();}
@@ -8981,7 +8983,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     by('gwSndListTitle').textContent = (s?.name ? s.name + '’s sounds' : 'Sounds');
     box.innerHTML = '';
     if (!sounds.length) {
-      box.appendChild(h('div', { class: 'gw7-empty', html: '<b>No sounds yet</b>Play an instrument and press “Add note to Sprite”, make a loop, or upload a sound file.' }));
+      box.appendChild(h('div', { class: 'gw7-empty', html: '<b>No sounds yet</b>The red G button below adds sounds: upload, record or make a song.' }));
     }
     sounds.forEach((snd, i) => {
       const item = h('div', { class: 'gw7-snd-item', role: 'option', tabindex: '0', 'aria-selected': String(i === SS.sel), title: snd.name,
@@ -11718,15 +11720,15 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
           try { const L = window.GW?.spritesNamedExact ? window.GW.spritesNamedExact(node.target) : (E.sprites || []).filter(t => t.name === node.target); for (let i = 0; i < L.length; i++) { const t = L[i]; if (t !== sp && !!window.GW?.hitTest?.(sp, t)) return true; } return false; } catch { return false; }
         }
         case 'distance_to': {
-          const sp = spriteOf(thread, owner); if (!sp) return 0;
+          const sp = spriteOf(thread, owner); if (!sp || sp.stageProxy) return 10000; // compat 10 Dec: Scratch answers 10000 for the stage and for a sprite that is not there
           let tx, ty; // 3 Dec (speed): the mouse is read only for "distance to mouse-pointer" (with the camera on, each read made an object)
-          if (node.target && node.target !== 'mouse-pointer') { const t = (window.GW?.spritesNamedExact ? window.GW.spritesNamedExact(node.target) : (E.sprites || [])).find(s => s !== sp && s.name === node.target); if (!t) return 0; tx = t.x; ty = t.y; }
+          if (node.target && node.target !== 'mouse-pointer') { const t = (window.GW?.spritesNamedExact ? window.GW.spritesNamedExact(node.target) : (E.sprites || [])).find(s => s !== sp && s.name === node.target); if (!t) return 10000; tx = t.x; ty = t.y; }
           else { tx = E.mouse?.x || 0; ty = E.mouse?.y || 0; }
-          return Math.hypot((sp.x || 0) - tx, (sp.y || 0) - ty); /* v15.70.3: not rounded, like Scratch */
+          { const dx = (sp.x || 0) - tx, dy = (sp.y || 0) - ty; return Math.sqrt((dx * dx) + (dy * dy)); } /* v15.70.3: not rounded, like Scratch. compat 10 Dec: Scratch's own sum (Math.hypot differs in the last digit) */
         }
         case 'op_round': return Math.round(num(g.evalNode(thread, node.args?.[0], 'value', owner)));
         case 'op_abs': return Math.abs(num(g.evalNode(thread, node.args?.[0], 'value', owner)));
-        case 'list_contains': { const a = E.lists?.[node.name] || []; const v = String(g.evalNode(thread, node.args?.[0], 'value', owner)).toLowerCase(); return a.some(x => String(x).toLowerCase() === v); }
+        case 'list_contains': { const a = E.lists?.[node.name] || []; const v = g.evalNode(thread, node.args?.[0], 'value', owner); return a.indexOf(v) >= 0 || (g.itemNum ? g.itemNum(a, v) > 0 : a.some(x => String(x).toLowerCase() === String(v).toLowerCase())); } // compat 10 Dec: Scratch compares each item ("1.0" contains 1)
       }
       return base.apply(this, arguments);
     };
@@ -11815,6 +11817,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
       case 'sprite_prop': chip.appendChild(select(['x position', 'y position', 'direction', 'costume #', 'costume name', 'size', 'volume', 'backdrop #', 'backdrop name'], node.prop || 'x position', v => { node.prop = v; commit(root, 'choose property'); }, 'property')); w('of'); chip.appendChild(select(['_stage_', ...otherSprites(null)], node.target || '_stage_', v => { node.target = v; commit(root, 'choose sprite'); }, 'sprite')); break;
       case 'list_length': w('length of'); chip.appendChild(select(lists(), node.name || 'my list', v => { node.name = v; commit(root, 'choose list'); }, 'list')); break;
       case 'list_item': w('item'); chip.appendChild(sock(node, 'index', 'value', root)); w('of'); chip.appendChild(select(lists(), node.name || 'my list', v => { node.name = v; commit(root, 'choose list'); }, 'list')); break;
+      case 'call_rep': { let i = 0; chip.style.setProperty('--gw7-chip', '#FF6680'); String(node.proc || '').split(/(%[sbn])/).forEach(p => { if (/^%[sbn]$/.test(p)) { const k = i++; chip.appendChild(sock(node, 'args.' + k, p === '%b' ? 'boolean' : 'value', root)); } else if (p.trim()) w(p.trim()); }); break; } // compat 10 Dec: a My Block that gives a value
       case 'ext_rep': { // v15.10.0: a reporter from an extension reads like in TurboWarp/PenguinMod once the extension is loaded
         const XB = window.GW_EXT_BRIDGE, rec = XB?.registry?.get(node.ext) || XB?.NATIVE?.get(node.ext), def = rec?.blocks?.get(node.opcode);
         const text = def?.text ? (typeof def.text === 'object' ? String(def.text.default || '') : String(def.text)) : '';
@@ -12580,7 +12583,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
       const n = GW9.slotNode(slot);
       if (!p || !n) continue;
       let v = ''; try { v = GW9.evalNode(th, n, 'value', b); } catch (e) { if (e && e === RETRY()) throw e; }
-      { const sv = String(v ?? ''); (window.GW.__lit || (window.GW.__lit = new Set())).add(sv); if (p.__gwv !== sv || p.value !== sv) { p.__gwv = sv; p.value = sv; } } /* Claude: skip the DOM write when nothing changed */ // v15.48.0: numbers exactly like Scratch (0.1 + 0.2 says 0.30000000000000004; they were rounded)
+      { const sv = GW.__sayFmt ? GW.__sayFmt(b, slot, v) : String(v ?? ''); (window.GW.__lit || (window.GW.__lit = new Set())).add(sv); if (p.__gwv !== sv || p.value !== sv) { p.__gwv = sv; p.value = sv; } } /* Claude: skip the DOM write when nothing changed */ // v15.48.0: numbers exactly like Scratch (0.1 + 0.2 says 0.30000000000000004; they were rounded)
     }
   }
   /* v15.70.3 (Claude, measured against the real Scratch engine): which blocks ask for a screen redraw. Scratch keeps running the scripts
@@ -12620,7 +12623,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
           if (f.mode === 'repeat' && --f.left <= 0) { this.callStack.pop(); if (window.GW_REPEAT_LAST_YIELD !== false && !warpOn(this)) return; continue; } // 26 Nov (Claude, measured against real Scratch): Scratch also gives the other scripts their turn after the LAST pass of a repeat
           if (f.mode === 'until') { /* 28 Nov (Claude, lane C bug 14, real Scratch): like Scratch, the pause at the end of a pass comes BEFORE the condition is checked again. Off: window.GW_UNTIL_AFTER_YIELD = false */
             if (window.GW_UNTIL_AFTER_YIELD === false) { if (cond(this, f.owner)) { this.callStack.pop(); continue; } }
-            else { if (!f.yd && !warpOn(this)) { f.yd = 1; return; } const was = f.yd; f.yd = 0; if (cond(this, f.owner)) { this.callStack.pop(); continue; } if (was) { f.cur = null; f.i = 0; continue; } } }
+            else { if (!f.yd && !warpOn(this)) { f.yd = 1; return; } const was = f.yd; f.yd = 0; let cd; try { cd = cond(this, f.owner); } catch (e) { if (e && e === RETRY()) return; throw e; } /* compat 10 Dec: a My Block that gives a value and waits is asked again later (the error left the frame loop) */ if (cd) { this.callStack.pop(); continue; } if (was) { f.cur = null; f.i = 0; continue; } } }
           if (f.mode === 'ext' && !(f.again && f.again(this))) { this.callStack.pop(); continue; } // v15.10.0: loop blocks from extensions
           f.cur = null; f.i = 0;
           const warp = warpOn(this);
@@ -12836,7 +12839,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(addPaletteBlocks, 30), { once: true }); else setTimeout(addPaletteBlocks, 30);
-  const text = (b, i) => { const ins = GW.ownParts ? GW.ownParts(b).inputs : [...b.querySelectorAll('.block-input')].filter(x => x.closest('.scratch-block') === b); const v = String(ins[i]?.value ?? ''); if (v.trim() === '') return v; try { return String(GW.resolve ? GW.resolve(v) : v); } catch { return v; } };
+  const text = (b, i) => { const ins = GW.ownParts ? GW.ownParts(b).inputs : [...b.querySelectorAll('.block-input')].filter(x => x.closest('.scratch-block') === b); const v = String(ins[i]?.value ?? ''); if (v.trim() === '') return v; if (Number.isFinite(Number(v))) return v; /* compat 10 Dec: text that looks like a number is said as it is ("0.50", "007"), like Scratch */ try { return String(GW.resolve ? GW.resolve(v) : v); } catch { return v; } };
   const num = (b, i) => { const n = Number(text(b, i)); return Number.isFinite(n) ? n : 0; };
   const sel = b => (GW.ownParts ? GW.ownParts(b).selects[0]?.value : b.querySelector('.block-select')?.value) || '';
   GW.extraBlock = function (th, b) {
@@ -12851,9 +12854,9 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
         const bd = (GW.tightBounds || GW.spriteBounds)(s), dL = Math.max(0, 240 + bd.left), dT = Math.max(0, 180 - bd.top), dR = Math.max(0, 240 - bd.right), dB = Math.max(0, 180 + bd.bottom);
         let edge = '', min = Infinity; if (dL < min) { min = dL; edge = 'left'; } if (dT < min) { min = dT; edge = 'top'; } if (dR < min) { min = dR; edge = 'right'; } if (dB < min) { min = dB; edge = 'bottom'; }
         if (min > 0) return true;
-        const rad = (90 - s.direction) * DEG; let dx = Math.cos(rad), dy = -Math.sin(rad);
+        const rad = (90 - s.direction) * Math.PI / 180; let dx = Math.cos(rad), dy = -Math.sin(rad);
         if (edge === 'left') dx = Math.max(0.2, Math.abs(dx)); else if (edge === 'top') dy = Math.max(0.2, Math.abs(dy)); else if (edge === 'right') dx = -Math.max(0.2, Math.abs(dx)); else dy = -Math.max(0.2, Math.abs(dy));
-        let nd = Math.atan2(dy, dx) / DEG + 90; nd = ((nd + 180) % 360 + 360) % 360 - 180; if (nd === -180) nd = 180; s.direction = nd;
+        const nd = Math.atan2(dy, dx) * 180 / Math.PI + 90; s.direction = nd - Math.floor((nd + 179) / 360) * 360; // compat 10 Dec: Scratch's radToDeg + wrapClamp
         const b2 = (GW.tightBounds || GW.spriteBounds)(s); let ox = 0, oy = 0; if (b2.left < -240) ox += -240 - b2.left; if (b2.right > 240) ox += 240 - b2.right; if (b2.top > 180) oy += 180 - b2.top; if (b2.bottom < -180) oy += -180 - b2.bottom;
         s.x += ox; s.y += oy; return true;
       }
@@ -13420,6 +13423,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
         case 'data_listcontainsitem': return { type: 'list_contains', name: field(b, 'LIST'), args: [I('ITEM')] };
         case 'argument_reporter_string_number': return { type: 'parameter', name: field(b, 'VALUE') };
         case 'argument_reporter_boolean': return { type: 'parameter', name: field(b, 'VALUE'), kind: 'boolean' };
+        case 'procedures_call': { const m = b.mutation || {}, ids = safeJSON(m.argumentids, []), proc = m.proccode || '', kinds = window.GW_V1580_MYBLOCKS.argTypes(proc); return { type: 'call_rep', proc, kinds, args: ids.map((aid, i) => kinds[i] === 'b' ? (input(b, aid).node || null) : valNode(input(b, aid))), mut: m }; } // compat 10 Dec (GAP B3): a My Block that gives a value
         // v15.9.0
         case 'data_itemnumoflist': return { type: 'list_itemnum', name: field(b, 'LIST'), args: [I('ITEM')] };
         case 'tw_getButtonIsDown': return { type: 'mouse_button', button: String(M('MOUSE_BUTTON') ?? '0') };
@@ -13494,8 +13498,8 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
       });
       el.dataset.extFields = JSON.stringify(fields);
       el.dataset.sb3 = JSON.stringify({ opcode: op, fields: b.fields || {}, shadows, inputs: names });
-      if (b.inputs?.SUBSTACK || b.inputs?.SUBSTACK2) { el.appendChild(h('div', { class: 'block-c-body' })); if (b.inputs?.SUBSTACK2) el.appendChild(h('div', { class: 'block-c-body block-c-else' })); }
-      return { el, sub: b.inputs?.SUBSTACK?.[1], sub2: b.inputs?.SUBSTACK2?.[1] };
+      if (b.inputs?.SUBSTACK || b.inputs?.SUBSTACK1 || b.inputs?.SUBSTACK2) { el.appendChild(h('div', { class: 'block-c-body' })); if (b.inputs?.SUBSTACK2) el.appendChild(h('div', { class: 'block-c-body block-c-else' })); if (!b.inputs?.SUBSTACK && b.inputs?.SUBSTACK1) el.dataset.gwSub1 = '1'; }
+      return { el, sub: (b.inputs?.SUBSTACK || b.inputs?.SUBSTACK1)?.[1], sub2: b.inputs?.SUBSTACK2?.[1] }; // compat 10 Dec: PenguinMod's "switch ... default" keeps its cases in SUBSTACK1
     }
     function unsupported(b) {
       ctx.unsupported.add(b.opcode); ctx.count[b.opcode] = (ctx.count[b.opcode] || 0) + 1;
@@ -13505,12 +13509,15 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
     }
     function convert(id) {
       const b = B[id]; const op = b.opcode;
-      if (op === 'procedures_definition') {
+      if (op === 'procedures_definition' || op === 'procedures_definition_return') {
         const proto = B[b.inputs?.custom_block?.[1]]; const m = proto?.mutation || {};
         const names = safeJSON(m.argumentnames, []), proccode = m.proccode || 'block';
         const def = { proccode, names, types: window.GW_V1580_MYBLOCKS.argTypes(proccode), warp: String(m.warp) === 'true' };
-        return { el: window.GW_V1580_MYBLOCKS.buildDefine(def), bodyIsNext: true };
+        const el = window.GW_V1580_MYBLOCKS.buildDefine(def); // compat 10 Dec (GAP B3): a PenguinMod / TurboWarp My Block that gives a value keeps its kind for saving
+        const pm = {}; if (op !== 'procedures_definition') pm.opcode = op; ['returns', 'return', 'optype', 'color', 'edited'].forEach(k => { if (m[k] !== undefined) pm[k] = m[k]; }); if (Object.keys(pm).length) el.dataset.pmRet = JSON.stringify(pm);
+        return { el, bodyIsNext: true };
       }
+      if (op === 'procedures_return') return extBlock(b);
       if (op === 'procedures_call') {
         const m = b.mutation || {}, ids = safeJSON(m.argumentids, []), proccode = m.proccode || 'block';
         const types = window.GW_V1580_MYBLOCKS.argTypes(proccode);
@@ -13881,7 +13888,8 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
   // v15.10.0: costume pictures are turned into text once and reused (restore points save every minute); editing a costume starts fresh
   let URLC = new WeakMap(); window.GW_ASSET_EDIT_EPOCH = Number(window.GW_ASSET_EDIT_EPOCH || 0); const dataURL = cv => { if (!cv?.toDataURL) return null; let u = URLC.get(cv); if (!u) { try { u = cv.toDataURL(); } catch { u = null; } if (u) URLC.set(cv, u); } return u; };
   window.GW_YIELD = () => (window.scheduler?.yield ? scheduler.yield() : new Promise(r => setTimeout(r))); // let the page breathe between big jobs
-  window.GW_WARM_PICTURES = async () => { for (const s of Engine.sprites.filter(x => !x.isClone)) for (const c of s.costumes || []) if (c.canvas?.toDataURL && !URLC.get(c.canvas)) { dataURL(c.canvas); await window.GW_YIELD(); } }; // 8 Dec: one picture per task
+  const bgURL = cv => new Promise(res => { const m = URLC; try { cv.toBlob(b => { if (!b) return res(); const r = new FileReader(); r.onload = () => { if (URLC === m && typeof r.result === 'string') URLC.set(cv, r.result); res(); }; r.onerror = () => res(); r.readAsDataURL(b); }, 'image/png'); } catch { res(); } }); // 10 Dec 2026 (bigproj): the same PNG text, made in the background
+  window.GW_WARM_PICTURES = async () => { for (const s of Engine.sprites.filter(x => !x.isClone)) for (const c of s.costumes || []) if (c.canvas?.toDataURL && !URLC.get(c.canvas)) { if (c.canvas.width * c.canvas.height > 1e6) await bgURL(c.canvas); else dataURL(c.canvas); await window.GW_YIELD(); } }; // 8 Dec: one picture per task
   window.GW_DATAURL_RESET = () => { URLC = new WeakMap(); window.GW_ASSET_EDIT_EPOCH++; };
   ['pointerup', 'keyup', 'change'].forEach(t => document.addEventListener(t, e => { if (e.target?.closest?.('#gwCostumeViewport, #gwCostumeCanvasWrapV15, .gw-costume-editor, [id^="gwCos"], [id^="gwPaint"]')) window.GW_DATAURL_RESET(); }, true));
   function projectData(opts) {
@@ -14697,6 +14705,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         case 'list_contains': return set('data_listcontainsitem', { ...I('ITEM', node.args?.[0]) }, { LIST: [node.name, listId(node.name)] });
         case 'parameter': return set(node.kind === 'boolean' ? 'argument_reporter_boolean' : 'argument_reporter_string_number', {}, { VALUE: [node.name, null] });
         case 'list_itemnum': return set('data_itemnumoflist', { ...I('ITEM', node.args?.[0]) }, { LIST: [node.name, listId(node.name)] });
+        case 'call_rep': { const m = node.mut || {}, p = ctx.procs[node.proc] || ctx.procsAll[node.proc], ids = p ? p.ids : (() => { try { return JSON.parse(m.argumentids || '[]'); } catch { return []; } })(), inputs = {}; // compat 10 Dec: a My Block that gives a value
+          ids.forEach((aid, i) => { const v = inputFromNode(node.args?.[i], aid, k, node.kinds?.[i] === 'b'); if (v) inputs[aid] = v; });
+          return set('procedures_call', inputs, {}, { mutation: { ...m, tagName: 'mutation', children: [], proccode: node.proc, argumentids: JSON.stringify(ids) } }); }
         case 'ext_rep': { // v15.10.0
           const inputs = {}, fields = {}; ctx.exts.add(node.ext);
           Object.entries(node.args || {}).forEach(([nm, a]) => { const sh = node.shadows?.[nm]; if (sh && (!a || a.type === 'literal')) inputs[nm] = menuShadow(sh.opcode, sh.field, a?.value ?? '', k); else { const v = inputFromNode(a, nm, k, false); if (v) inputs[nm] = v; } });
@@ -14766,7 +14777,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         done(opcode, inputs, fields);
         const kids = c => c ? [...c.children].filter(x => x.classList.contains('scratch-block')) : [];
         const body = b.querySelector(':scope > .block-c-body:not(.block-c-else)'), body2 = b.querySelector(':scope > .block-c-else');
-        if (body) { const f = chain(kids(body), k); B[k].inputs.SUBSTACK = [2, f || null]; }
+        if (body) { const f = chain(kids(body), k); B[k].inputs[opcode === 'control_switch_default' || b.dataset.gwSub1 === '1' ? 'SUBSTACK1' : 'SUBSTACK'] = [2, f || null]; }
         if (body2) { const f = chain(kids(body2), k); B[k].inputs.SUBSTACK2 = [2, f || null]; }
         return k;
       }
@@ -14787,7 +14798,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         const pk = id(); const inputs = {};
         names.forEach((nm, i) => { const a = add({ opcode: types[i] === 'b' ? 'argument_reporter_boolean' : 'argument_reporter_string_number', fields: { VALUE: [nm, null] }, shadow: true }, pk); inputs[ids[i]] = [1, a]; });
         B[pk] = { opcode: 'procedures_prototype', next: null, parent: k, inputs, fields: {}, shadow: true, topLevel: false, mutation: { tagName: 'mutation', children: [], proccode, argumentids: JSON.stringify(ids), argumentnames: JSON.stringify(names), argumentdefaults: JSON.stringify(types.map(x => x === 'b' ? 'false' : '')), warp: String(b.dataset.warp === 'true') } };
-        done('procedures_definition', { custom_block: [1, pk] });
+        let pmr = null; try { pmr = b.dataset.pmRet ? JSON.parse(b.dataset.pmRet) : null; } catch {} if (pmr) { const { opcode: o, ...mx } = pmr; Object.assign(B[pk].mutation, mx); } // compat 10 Dec: saved back as PenguinMod's own kind
+        done((pmr && pmr.opcode) || 'procedures_definition', { custom_block: [1, pk] });
         const body = b.querySelector(':scope > .block-c-body'); const first = chain(body ? [...body.children].filter(x => x.classList.contains('scratch-block')) : [], k);
         if (first) B[k].next = first;
         return k;
@@ -15608,7 +15620,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      the time, 11 frames a second. Same formulas as gwFx above (scratch-render's shader, pixel by pixel), but a costume's pixels are read
      ONCE, and the result canvases are reused: a costume keeps its 48 latest results, the oldest one is painted over for a new value.
      A changing effect now costs the pixel maths and one putImageData. Off: window.GW_FX_POOL = false (the old way above). */
-  let FXSRC = new WeakMap(), FXOUT = new WeakMap(), fxTmp = null;
+  let FXSRC = new WeakMap(), FXOUT = new WeakMap(), fxTmp = null, fxPx = 0, fxN = 0; const FX_PX = 32e6, fxImgs = new Map(); // 10 Dec 2026 (bigproj): pixels and number of effect copies kept for all costumes together; one work buffer per size
   function fxSrc(src) {
     let o = FXSRC.get(src); if (o) return o;
     let W = src.width, H = src.height; const cap = Math.sqrt(360000 / Math.max(1, W * H));
@@ -15622,12 +15634,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const fx = {}; key.split(';').forEach(p => { const [n, v] = p.split(':'); if (n) fx[n] = Number(v); });
     const geo = fx.whirl || fx.fisheye || fx.pixelate || fx.mosaic, W = so.W, H = so.H, S = so.d;
     let x = out.__gwX; if (!x) x = out.__gwX = out.getContext('2d');
-    let img = out.__gwImg; if (!img || img.width !== W || img.height !== H) img = out.__gwImg = new ImageData(W, H);
+    const ik = W + 'x' + H; let img = fxImgs.get(ik); if (!img) { if (fxImgs.size > 32) fxImgs.clear(); fxImgs.set(ik, img = new ImageData(W, H)); } // 10 Dec 2026 (bigproj): shared work buffer (each copy kept its own = twice the memory)
     const D = img.data;
     const uC = (fx.color || 0) / 200, uB = (fx.brightness || 0) * 2.55, hasC = !!fx.color, hasB = !!fx.brightness;
     const mos = fx.mosaic ? Math.max(1, Math.min(512, Math.round((Math.abs(fx.mosaic) + 10) / 10))) : 0;
     const res = c && c.res || 1, pix = fx.pixelate ? Math.abs(fx.pixelate) / 10 : 0, tw = pix ? (so.sw / res) / pix : 0, th = pix ? (so.sh / res) / pix : 0;
     const wh = fx.whirl ? -fx.whirl * Math.PI / 180 : 0, fe = fx.fisheye ? Math.max(0, (fx.fisheye + 100) / 100) : 0, hasF = !!fx.fisheye;
+    let lq = -1, lr = 0, lg = 0, lb = 0; // 10 Dec 2026 (bigproj): the last colour worked out is reused (flat-colour costumes repeat one colour)
     for (let py = 0, o = 0; py < H; py++) for (let px = 0; px < W; px++, o += 4) {
       let i = o;
       if (geo) { let u = (px + 0.5) / W, v = (py + 0.5) / H;
@@ -15638,7 +15651,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if (u < 0 || u >= 1 || v < 0 || v >= 1) { D[o + 3] = 0; continue; }
         i = ((v * H | 0) * W + (u * W | 0)) * 4; }
       const al = S[i + 3]; if (!al) { D[o + 3] = 0; continue; }
-      let r = S[i], g = S[i + 1], b = S[i + 2];
+      let r = S[i], g = S[i + 1], b = S[i + 2]; const q0 = r << 16 | g << 8 | b;
+      if (q0 === lq) { r = lr; g = lg; b = lb; } else { lq = q0;
       if (hasC) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let vv = mx / 255, sa = mx ? d / mx : 0, h = 0;
         if (d) { h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
         if (vv < 0.055) { h = 0; sa = 1; vv = 0.055; } else if (sa < 0.09) { h = 0; sa = 0.09; }
@@ -15646,6 +15660,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         switch (Math.floor(k) % 6) { case 0: r = vv; g = t; b = p; break; case 1: r = q; g = vv; b = p; break; case 2: r = p; g = vv; b = t; break; case 3: r = p; g = q; b = vv; break; case 4: r = t; g = p; b = vv; break; default: r = vv; g = p; b = q; }
         r *= 255; g *= 255; b *= 255; }
       if (hasB) { r += uB; g += uB; b += uB; }
+      lr = r; lg = g; lb = b; }
       D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = al; }
     x.putImageData(img, 0, 0);
   }
@@ -15653,18 +15668,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     let m = FXOUT.get(src); if (!m) { m = new Map(); FXOUT.set(src, m); }
     let f = m.get(key); if (f) { m.delete(key); m.set(key, f); return f; }   // newest at the end
     const so = fxSrc(src); if (!so.d) return src;
-    if (m.size >= 48) { const k0 = m.keys().next().value; f = m.get(k0); m.delete(k0); } else f = document.createElement('canvas');
+    if (m.size >= 48 || (m.size && (fxPx + so.W * so.H > FX_PX || fxN >= 512))) { const k0 = m.keys().next().value; f = m.get(k0); m.delete(k0); } else { f = document.createElement('canvas'); fxPx += so.W * so.H; fxN++; }
     if (f.width !== so.W || f.height !== so.H) { f.width = so.W; f.height = so.H; }
-    fxPaint(so, f, key, c); m.set(key, f); return f;
+    fxPaint(so, f, key, c); f.__gwFxV = (f.__gwFxV || 0) + 1; m.set(key, f); return f;
   }
-  const resetDrawCaches = () => { fcache = new WeakMap(); mip = new WeakMap(); FXSRC = new WeakMap(); FXOUT = new WeakMap(); };
+  const resetDrawCaches = () => { fcache = new WeakMap(); mip = new WeakMap(); FXSRC = new WeakMap(); FXOUT = new WeakMap(); fxPx = 0; fxN = 0; };
   document.addEventListener('click', e => { if (e.target.closest?.('#greenFlagBtn,#stopBtn')) resetDrawCaches(); }, true);
   // small sprites are drawn from a smaller copy of their costume (much faster with hundreds of clones)
   function mipFor(cv, s) {
     if (!E.isRunning || s >= 0.5 || cv.width < 64 || cv.height < 64) return cv;
     let m = mip.get(cv); if (!m) { m = {}; mip.set(cv, m); }
     const lvl = s < 0.25 ? 4 : 2;
-    if (!m[lvl]) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cv.width / lvl)); c.height = Math.max(1, Math.round(cv.height / lvl)); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, c.width, c.height); m[lvl] = c; }
+    if (m.v !== cv.__gwFxV) { m.v = cv.__gwFxV; m.ok = 0; } // 10 Dec 2026 (bigproj): an effect copy that was painted over gets its smaller copies drawn again
+    if (!m[lvl] || !(m.ok & lvl)) { const c = m[lvl] || document.createElement('canvas'); c.width = Math.max(1, Math.round(cv.width / lvl)); c.height = Math.max(1, Math.round(cv.height / lvl)); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, c.width, c.height); m[lvl] = c; m.ok |= lvl; }
     return m[lvl];
   }
   const baseDraw = GW.drawCostume;
@@ -15708,20 +15724,36 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   // "broadcast and wait" waits for exactly the scripts it started
   // like Scratch: a receiver that is still running restarts in its own place in the run order (so it still runs this frame);
   // a new one is added at the end and also runs this frame
-  function startHat(st, sprite) {
-    const first = st.children[1]; if (!first || !sprite) return null;
-    const th = new ScriptThread(sprite, [...st.children].slice(1));
-    const i = (E.threads || []).findIndex(t => t.sprite === sprite && !t.finished && t.blocks && t.blocks[0] === first);
-    if (i >= 0) { E.threads[i].finished = true; E.threads[i] = th; } else E.threads.push(th);
+  /* 10 Dec 2026 (bigproj, broadcast storms): the hats are grouped by message ONCE per task and running scripts are found through
+     their first block (before: every broadcast read every hat's menu from the page and every receiver searched all scripts).
+     Same receivers, same order, same restarts; two running copies of one script: the full search decides, like before. */
+  let PT = null; // per task: hats by message, and running scripts by first block; thrown away when the task ends
+  const pt = () => { if (!PT) { PT = { hats: null, arr: null, n: 0, m: null }; queueMicrotask(() => { PT = null; }); } return PT; };
+  const hatsFor = key => { const P = pt(); if (!P.hats) { P.hats = new Map(); for (const st of GW.hatStacks('when_broadcast')) { const k = String(st.firstElementChild?.querySelector('.block-select')?.value ?? '').trim().toLowerCase(), a = P.hats.get(k), h = { st, owner: null, kids: null }; if (a) a.push(h); else P.hats.set(k, [h]); } } return P.hats.get(key); };
+  const runningIdx = (sprite, first) => {
+    const P = pt(), T = E.threads || [];
+    if (P.arr !== T || T.length < P.n) { P.arr = T; P.n = 0; P.m = new Map(); }
+    for (let i = P.n; i < T.length; i++) { const t = T[i], f = t && t.blocks && t.blocks[0]; if (f) { const a = P.m.get(f); if (a) a.push(t); else P.m.set(f, [t]); } }
+    P.n = T.length; let hit = null;
+    for (const t of P.m.get(first) || []) if (t.sprite === sprite && !t.finished) { if (hit) return T.findIndex(u => u.sprite === sprite && !u.finished && u.blocks && u.blocks[0] === first); hit = t; }
+    return hit ? T.indexOf(hit) : -1;
+  };
+  function startHat(h, sprite) {
+    const kids = h.kids || (h.kids = [...h.st.children]), first = kids[1]; if (!first || !sprite) return null;
+    const th = new ScriptThread(sprite, kids.slice(1));
+    const i = runningIdx(sprite, first), P = PT; // a new script is listed at once (hatOrder may move it among the other new ones)
+    if (i >= 0) { E.threads[i].finished = true; E.threads[i] = th; } else { E.threads.push(th); P.n = E.threads.length; }
+    const a = P.m.get(first); if (a) a.push(th); else P.m.set(first, [th]);
     return th;
   }
   GW.broadcastThreads = name => {
-    const key = String(name ?? '').trim().toLowerCase(), out = [];
-    GW.hatStacks('when_broadcast').forEach(st => {
-      if (String(st.firstElementChild?.querySelector('.block-select')?.value ?? '').trim().toLowerCase() !== key) return;
-      const root = E.sprites[ownerIdx(st)]; if (!root) return;
-      [root, ...E.sprites.filter(s => s.isClone && (s.cloneRoot || s.cloneOf) === root)].forEach(s => { const t = startHat(st, s); if (t) out.push(t); });
-    });
+    const key = String(name ?? '').trim().toLowerCase(), out = [], hats = hatsFor(key); if (!hats) return out;
+    let byRoot = null; if (hats.length > 1) { byRoot = new Map(); for (const s of E.sprites) if (s.isClone) { const r = s.cloneRoot || s.cloneOf, a = byRoot.get(r); if (a) a.push(s); else byRoot.set(r, [s]); } }
+    for (const h of hats) {
+      const root = E.sprites[h.owner ?? (h.owner = ownerIdx(h.st))]; if (!root) continue;
+      const cl = byRoot ? byRoot.get(root) || [] : E.sprites.filter(s => s.isClone && (s.cloneRoot || s.cloneOf) === root);
+      for (const s of [root, ...cl]) { const t = startHat(h, s); if (t) out.push(t); }
+    }
     return out;
   };
   GW.dispatchBroadcast = function (name, wait) { const t = GW.broadcastThreads(name); return wait ? Promise.resolve(t) : null; };
@@ -15814,13 +15846,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (str === `next ${word}`) return (cur + 1) % n;
     if (str === `previous ${word}`) return (cur - 1 + n) % n;
     if (str === `random ${word}`) { if (n < 2) return cur; let r = cur; while (r === cur) r = Math.floor(Math.random() * n); return r; }
-    if (str.trim() !== '' && Number.isFinite(Number(str))) return ((Math.round(Number(str)) - 1) % n + n) % n;
+    { const nv = Number(str); if (str.trim() !== '' && nv === nv) return Number.isFinite(nv) ? ((Math.round(nv) - 1) % n + n) % n : 0; } // compat 10 Dec: costume / backdrop (1/0) is the first one, like Scratch
     return -1;
   }
   GW.resolve = function (v) { const raw = String(v ?? '').trim(); const n = Number(raw); if (Number.isFinite(n) && raw !== '') return n; const sp = ctxSprite(); if (sp?.localVars && hasOwn(sp.localVars, raw)) return sp.localVars[raw]; if (hasOwn(GV, raw)) return GV[raw]; return Number.isFinite(n) ? n : raw; };
   /* ================= 12. one fast dispatcher for the most common blocks (big projects run thousands per frame) ================= */
   // Scratch rules: direction stays between -179 and 180; positions are fenced right after a move
-  const wrapDir = d => { d = Number(d) || 0; return ((d + 179) % 360 + 360) % 360 - 179; };
+  const wrapDir = d => { d = Number(d) || 0; return d - Math.floor((d + 179) / 360) * 360; }; // compat 10 Dec: Scratch's wrapClamp (the old sum changed 18.681 into 18.68100000000004)
   const nIn = (b, i) => { const x = Number(ownInputs(b)[i]?.value); return Number.isFinite(x) ? x : 0; };
   const nInf = (b, i) => { const x = Number(ownInputs(b)[i]?.value); return Number.isNaN(x) ? 0 : x; }; // v15.70.11 (Breaking G-Warp ep. 2, checked with real Scratch): Infinity stays Infinity for positions and size (it was turned into 0)
   // layer order without scanning every sprite on each "go to front/back" (hundreds of clones did that every frame)
@@ -15829,7 +15861,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const FAST = {
     go_front_back: (th, s, b) => { if (s && s.isClone) s.__gwOwnLayer = true; const L = layersInit(); if (sels(b)[0] === 'back') s.layer = --L.lo; else s.layer = ++L.hi; L.count = E.sprites.length; },
     go_layers: (th, s, b) => { if (s && s.isClone) s.__gwOwnLayer = true; const o = GW.drawOrder(); const i = o.indexOf(s); const n = Math.round(nIn(b, 0)) * (sels(b)[0] === 'backward' ? -1 : 1); const j = Math.max(0, Math.min(o.length - 1, i + n)); if (j === i) return; o.splice(i, 1); o.splice(j, 0, s); o.forEach((x, k) => { x.layer = k; }); LAY = { lo: 0, hi: o.length, count: E.sprites.length }; },
-    move: (th, s, b) => { const n = nIn(b, 0), r = (90 - s.direction) * DEG; s.x += Math.cos(r) * n; s.y += Math.sin(r) * n; },
+    move: (th, s, b) => { const n = nInf(b, 0), r = (90 - s.direction) * Math.PI / 180; s.x += n * Math.cos(r); s.y += n * Math.sin(r); }, // compat 10 Dec: Scratch's own sums (degToRad) and Infinity steps
     turn_cw: (th, s, b) => { s.direction = wrapDir(s.direction + nIn(b, 0)); },
     turn_ccw: (th, s, b) => { s.direction = wrapDir(s.direction - nIn(b, 0)); },
     point_direction: (th, s, b) => { const raw = String(ownInputs(b)[0]?.value ?? '').trim(), v = Number(raw); if (v === Infinity || v === -Infinity) return; s.direction = wrapDir(nIn(b, 0)); }, /* v15.70.3 (checked against real Scratch): text counts as 0, only Infinity keeps the direction */
@@ -15946,7 +15978,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      made code (gw-fast.js). A value is read like the go-between reads its box: as text, then a number (not a number = 0). */
   const fin0 = v => { if (typeof v === 'number') return v - v === 0 ? v || 0 : 0; const x = Number(String(v)); return x - x === 0 ? x : 0; };
   GW.__fastCmd = {
-    move: (s, v) => { const n = fin0(v), r = (90 - s.direction) * DEG; return [s.x + Math.cos(r) * n, s.y + Math.sin(r) * n]; },
+    move: (s, v) => { let n = typeof v === 'number' ? v : Number(String(v)); if (n !== n) n = 0; const r = (90 - s.direction) * Math.PI / 180; return [s.x + n * Math.cos(r), s.y + n * Math.sin(r)]; },
     turn: (s, v, sg) => { const n = fin0(v); s.direction = wrapDir(sg < 0 ? s.direction - n : s.direction + n); },
     point: (s, v) => { const x = Number(String(v).trim()); if (x === Infinity || x === -Infinity) return; s.direction = wrapDir(fin0(v)); },
     rot: (s, v) => { s.rotationStyle = v || 'all around'; },
@@ -15998,7 +16030,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
        "false" (any case) are false, other text is true, 0 and NaN are false. It was JavaScript's rule ("false" and "0" were true). Off: window.GW_BOOL_CAST = false */
     G9.castBool = v => (typeof v === 'boolean' ? v : window.GW_BOOL_CAST === false ? !!v : typeof v === 'string' ? !(v === '' || v === '0' || v.toLowerCase() === 'false') : !!v);
     const cmp = (a, b) => { let n1 = Number(a), n2 = Number(b); if (n1 === 0 && ws(a)) n1 = NaN; else if (n2 === 0 && ws(b)) n2 = NaN; if (Number.isNaN(n1) || Number.isNaN(n2)) { const s1 = String(a).toLowerCase(), s2 = String(b).toLowerCase(); return s1 < s2 ? -1 : s1 > s2 ? 1 : 0; } if ((n1 === Infinity && n2 === Infinity) || (n1 === -Infinity && n2 === -Infinity)) return 0; return n1 - n2; };
-    const isInt = v => typeof v === 'number' ? Number.isInteger(v) : typeof v === 'boolean' ? true : !String(v).includes('.');
+    const isInt = v => typeof v === 'number' ? (v !== v || (Number.isInteger(v) && Math.abs(v) < 1e21)) : typeof v === 'boolean' ? true : !String(v).includes('.'); // compat 10 Dec: Scratch's Cast.isInt (NaN is whole, 1e21 and up are not)
     const spr = (th, ow) => ow?.__thread?.sprite || th?.sprite || E.sprites?.[E.activeSpriteIndex] || null;
     const listIndex = (v, len) => { const t = window.GW_LIST_WORDS_ANYCASE === true ? String(v).toLowerCase() : typeof v === 'string' ? v : ''; /* 28 Nov (lane C bug 19, real Scratch): only the exact words last / random / any are special, "LAST" is not */ if (t === 'last') return len; if (t === 'random' || t === 'any') return len ? 1 + Math.floor(Math.random() * len) : 0; const i = Math.floor(num(v)); return i < 1 || i > len ? 0 : i; };
     const A = (th, nd, ow, i) => EV(th, nd.args?.[i], ow);
@@ -16041,14 +16073,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     /* v15.70.5 (Claude, speed): more everyday reporters are answered in one step. The formulas are the same ones the older layers used
        (timer, block inputs, mouse, key pressed, length, letter, the maths functions) - they just don't travel through 4 layers first. */
     { const DG = Math.PI / 180, MID = x => x, hasO = Object.prototype.hasOwnProperty, nf = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
-      const MOP = { abs: Math.abs, floor: Math.floor, ceiling: Math.ceil, sqrt: Math.sqrt, sin: x => Math.sin(x * DG), cos: x => Math.cos(x * DG), tan: x => Math.tan(x * DG), asin: x => Math.asin(x) / DG, acos: x => Math.acos(x) / DG, atan: x => Math.atan(x) / DG, ln: Math.log, log: x => Math.log(x) / Math.LN10 /* v15.70.11 (Breaking G-Warp ep. 3): Scratch's own formula - log of 1000 is 2.9999999999999996 there, not 3 */, 'e ^': Math.exp, '10 ^': x => Math.pow(10, x) };
+      const MOP = { abs: Math.abs, floor: Math.floor, ceiling: Math.ceil, sqrt: Math.sqrt, sin: x => Math.sin((Math.PI * x) / 180), cos: x => Math.cos((Math.PI * x) / 180), tan: x => Math.tan((Math.PI * (x % 360)) / 180), asin: x => (Math.asin(x) * 180) / Math.PI, acos: x => (Math.acos(x) * 180) / Math.PI, atan: x => (Math.atan(x) * 180) / Math.PI /* compat 10 Dec: Scratch's own formulas, to the last digit */, ln: Math.log, log: x => Math.log(x) / Math.LN10 /* v15.70.11 (Breaking G-Warp ep. 3): Scratch's own formula - log of 1000 is 2.9999999999999996 there, not 3 */, 'e ^': Math.exp, '10 ^': x => Math.pow(10, x) };
       FN.timer = () => { const n = E.clockNow ? E.clockNow() : performance.now(); return (n - (E.timerStarted || n)) / 1000; };
       FN.parameter = (th, nd) => { const nm = nd.name || 'arg1', cs = th && th.callStack; if (cs) for (let i = cs.length - 1; i >= 0; i--) { const f = cs[i]; if (f && f.type === 'custom') { if (f.locals && hasO.call(f.locals, nm)) return f.locals[nm]; break; } } return nd.kind === 'boolean' && /^is (compiled|turbowarp)\?$/i.test(String(nm)) ? true : 0; }; // 3 Dec: TurboWarp's "is compiled?" / "is TurboWarp?" (see the evaluator)
       FN.mouse_x = () => E.mouse?.x ?? 0; FN.mouse_y = () => E.mouse?.y ?? 0;
       FN.key_pressed = (th, nd) => window.GW.isKeyDown(nd.key || 'space');
       FN.op_length = (th, nd) => String(G9.evalNode(th, nd.args?.[0])).length;
       FN.op_letter = (th, nd) => { const i = (nf(G9.evalNode(th, nd.args?.[0])) || 0) - 1, st = String(G9.evalNode(th, nd.args?.[1])); return i < 0 || i >= st.length ? '' : st.charAt(i); };
-      const mathop = (x, op) => { const v = Number(x) || 0, f = (hasO.call(MOP, op) ? MOP[op] : ({})[op]) || MID; if (op === 'tan') { const t = ((v % 360) + 360) % 360; if (t === 90) return Infinity; if (t === 270) return -Infinity; } const r = f(v); return (Number.isFinite(r) && (op === 'sin' || op === 'cos' || op === 'tan')) ? Math.round(r * 1e10) / 1e10 : r; };
+      const mathop = (x, op) => { const v = num(x), f = hasO.call(MOP, op) ? MOP[op] : null; if (!f) return 0; if (op === 'tan') { const t = ((v % 360) + 360) % 360; if (t === 90) return Infinity; if (t === 270) return -Infinity; } const r = f(v); return (Number.isFinite(r) && (op === 'sin' || op === 'cos' || op === 'tan')) ? Math.round(r * 1e10) / 1e10 : r; };
       FN.op_mathop = (th, nd, ow) => mathop(G9.evalNode(th, nd.args?.[0], 'value', ow), nd.op);
       G9.fastK = { num, cmp, listIndex, mathop, nf }; G9.fastFN0 = Object.assign({}, FN); // step 2: the made code uses these very same helpers; a reporter another layer replaced later is not made into code
     }
@@ -16371,7 +16403,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if (!E || !GW) { console.warn('[v15.9.1] physics layer not installed'); return; }
   const by = id => document.getElementById(id);
   const DEG = Math.PI / 180;
-  const wrapDir = d => { d = Number(d) || 0; return ((d + 179) % 360 + 360) % 360 - 179; };
+  const wrapDir = d => { d = Number(d) || 0; return d - Math.floor((d + 179) / 360) * 360; };
   const styleOf = s => s?.rotationStyle || 'all around';
 
   /* ================= 1. planck.js (loaded the first time a project uses physics) ================= */
@@ -16788,7 +16820,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function colourTouch(s, want, mine) {
     const PA = prep(s); if (!PA) return false;
     const l = Math.max(-240, PA.l), r = Math.min(240, PA.r), bo = Math.max(-180, PA.bo), t = Math.min(180, PA.t); if (l > r || bo > t) return false;
-    const others = []; (E.sprites || []).forEach((o, i) => { if (o === s || !o.visible) return; const P = prep(o); if (P && !(P.l > r || P.r < l || P.bo > t || P.t < bo)) others.push([o.layer ?? i, i, P]); });
+    const others = []; (E.sprites || []).forEach((o, i) => { if (o === s || !o.visible || (Number(o.ghost) || 0) >= 100) return; /* compat 10 Dec: Scratch mixes the colours with the ghost effect, so a fully ghosted sprite is not seen */ const P = prep(o); if (P && !(P.l > r || P.r < l || P.bo > t || P.t < bo)) others.push([o.layer ?? i, i, P]); });
     others.sort((a, b) => (b[0] - a[0]) || (b[1] - a[1]));
     const step = Math.max(1, Math.sqrt(((r - l) * (t - bo)) / 2500));
     for (let y = bo + step / 2; y <= t; y += step) for (let x = l + step / 2; x <= r; x += step) {
@@ -17023,7 +17055,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     t.deleteVariable = id => { if (store().delete(id)) { try { runtime.emit?.('variableDelete', '', id); } catch (e) {} } };
     if (!t.setCustomState) { const cs = {}; t.setCustomState = (k, v) => { cs[k] = v; }; t.getCustomState = k => cs[k]; }
   }
-  const wrapDir = d => { d = Cast.toNumber(d); return ((d + 179) % 360 + 360) % 360 - 179; };
+  const wrapDir = d => { d = Cast.toNumber(d); return d - Math.floor((d + 179) / 360) * 360; };
   /* 2 Dec (Claude, Episode 6, owner's zombie game with its own "Clone ++" extension: every zombie, every frame, asked
      sprite.clones (a pass over all 300 sprites) and each sprite.* built the costume and sound lists again - 79% of TurboWarp's speed).
      The clone lists come from one pass per frame (or when a clone is made / deleted); the costume and sound lists are made when asked. */
@@ -17405,7 +17437,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const frames = th.__extFrames || (th.__extFrames = new Map());
     let frame = frames.get(b); if (!frame) { frame = {}; frames.set(b, frame); }
     const u = {
-      target: targetOfSprite(th.sprite), runtime, thread: th, stackFrame: frame, sequencer: runtime.sequencer, __yield: 0, __branch: null,
+      target: targetOfSprite(th.sprite), runtime, thread: th, stackFrame: frame, sequencer: runtime.sequencer, __yield: 0, __branch: null, gwBlock: b, // compat 10 Dec: the block itself (th.__gwPeek changes when an input runs other blocks)
       yield() { this.__yield = 1; }, yieldTick() { this.__yield = 1; }, startBranch(n, loop) { this.__branch = { n: Number(n) || 1, loop: !!loop }; },
       startHats: (op, f, t) => startHats(op, f, t), ioQuery: (dev, fn, a) => { const d = runtime.ioDevices[dev]; return d && typeof d[fn] === 'function' ? d[fn].apply(d, a || []) : undefined; },
       stopAll: () => runtime.stopAll(), stopThisScript: () => { th.finished = true; }, stopOtherTargetThreads: () => { E.threads.forEach(o => { if (o !== th && o.sprite === th.sprite) o.finished = true; }); },
@@ -17971,7 +18003,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 </script>
-<script src="gw-a3-skins.js?v=15740" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15740" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
+<script src="gw-a3-skins.js?v=15750" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15750" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
 <script id="gw-v1510-pmcore">
 (() => {
   'use strict';
@@ -17984,8 +18016,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if (!B?.addNative || !E || !GW) { console.warn('[v15.10] PenguinMod blocks not installed'); return; }
   const C = B.Cast, DEG = Math.PI / 180;
   const sprite = u => u?.target?.gwSprite || null;
-  const wrapDir = d => { d = C.toNumber(d); return ((d + 179) % 360 + 360) % 360 - 179; };
-  const move = (s, steps) => { const r = (90 - s.direction) * DEG; s.x += steps * Math.cos(r); s.y += steps * Math.sin(r); };
+  const wrapDir = d => { d = C.toNumber(d); return d - Math.floor((d + 179) / 360) * 360; };
+  const move = (s, steps) => { const r = (90 - s.direction) * Math.PI / 180; s.x += steps * Math.cos(r); s.y += steps * Math.sin(r); };
   const health = () => window.GW_HEALTH;
   const noJS = () => { health()?.note?.('pm-js', 'This project has PenguinMod “JavaScript” blocks; ZapWarp does not run them (they could do anything on your computer).'); return ''; };
   const list = (u, name) => u.target.lookupOrCreateList(null, C.toString(name));
@@ -18006,9 +18038,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     javascript_output: noJS, javascript_boolean: () => { noJS(); return false; }
   };
   // ---------- control ----------
+  /* compat 10 Dec 2026 (GAP B5): PenguinMod's switch / case, with its own compiler's rules (PenguinMod-Vm jsgen.js): the value and each case are
+     compared as text, exactly (upper / lower case count); "case" runs its blocks and leaves the switch; "run next case when" falls into the next
+     case; "default" runs when no case left the switch; "exit case" leaves the switch. The cases are a list of steps (frames) on the script, so
+     waits inside a case work. */
+  const pmBody = (b, n) => n === 2 ? b.querySelector(':scope > .block-c-else') : b.querySelector(':scope > .block-c-body:not(.block-c-else)'), pmNone = document.createElement('div');
+  const pmSwitch = (a, u, dflt) => { const th = u.thread, b = u.gwBlock, cs = th && th.callStack; if (!b || !cs) return; const rec = { v: C.toString(a.CONDITION), st: 0, d: null };
+    const d = dflt ? pmBody(b, 2) : null; if (d) cs.push(rec.d = { type: 'seq', c: d, cur: null, i: 0, owner: b, pmSwD: rec });
+    const c = pmBody(b, 1); if (c) cs.push({ type: 'seq', c, cur: null, i: 0, owner: b, pmSw: rec }); };
+  const pmCase = (a, u, next) => { const th = u.thread, b = u.gwBlock, cs = th && th.callStack, top = cs && cs[cs.length - 1], rec = top && top.pmSw; if (!b || !rec || rec.st === 2) return;
+    if (rec.st === 0) { if (C.toString(a.CONDITION) !== rec.v) return; rec.st = 1; }
+    if (next) return; rec.st = 2; if (rec.d) rec.d.c = pmNone; const c = pmBody(b, 1); if (c) cs.push({ type: 'seq', c, cur: null, i: 0, owner: b, pmSwC: rec }); };
+  const pmExit = u => { const cs = u.thread && u.thread.callStack; if (!cs) return; for (let k = cs.length - 1; k >= 0; k--) { const f = cs[k]; if (f.type === 'custom') return; const rec = f.pmSwC || f.pmSwD; if (rec) { rec.st = 2; if (rec.d) rec.d.c = pmNone; cs.length = k; return; } } };
   let counter = 0;
   const control = {
-    getInfo: () => ({ id: 'control', color1: '#FFAB19', name: 'Control (PenguinMod)', blocks: blocks([['while', 'loop', { text: 'while [CONDITION]' }], ['for_each', 'loop', { text: 'for each [VARIABLE] in [VALUE]' }], ['waittick', 'command', { text: 'wait 1 tick' }], ['waitsecondsoruntil', 'command', { text: 'wait [DURATION] seconds or until [CONDITION]' }], ['stop_sprite', 'command', { text: 'stop sprite [STOP_OPTION]' }], ['delete_clones_of', 'command', { text: 'delete clones of [CLONE_OPTION]' }], ['get_counter', 'reporter', { text: 'counter' }], ['incr_counter', 'command', { text: 'increment counter' }], ['decr_counter', 'command', { text: 'decrement counter' }], ['set_counter', 'command', { text: 'set counter to [VALUE]' }], ['clear_counter', 'command', { text: 'clear counter' }], ['all_at_once', 'conditional', { text: 'all at once' }], ['if_return_else_return', 'reporter', { text: 'if [boolean] then [TEXT1] else [TEXT2]' }], ['javascript_command', 'command']]) }),
+    getInfo: () => ({ id: 'control', color1: '#FFAB19', name: 'Control (PenguinMod)', blocks: blocks([['while', 'loop', { text: 'while [CONDITION]' }], ['switch', 'conditional', { text: 'switch [CONDITION]' }], ['switch_default', 'conditional', { text: 'switch [CONDITION] default', branchCount: 2 }], ['case', 'conditional', { text: 'case [CONDITION]' }], ['case_next', 'command', { text: 'run next case when [CONDITION]' }], ['exitCase', 'command', { text: 'exit case', isTerminal: true }], ['for_each', 'loop', { text: 'for each [VARIABLE] in [VALUE]' }], ['waittick', 'command', { text: 'wait 1 tick' }], ['waitsecondsoruntil', 'command', { text: 'wait [DURATION] seconds or until [CONDITION]' }], ['stop_sprite', 'command', { text: 'stop sprite [STOP_OPTION]' }], ['delete_clones_of', 'command', { text: 'delete clones of [CLONE_OPTION]' }], ['get_counter', 'reporter', { text: 'counter' }], ['incr_counter', 'command', { text: 'increment counter' }], ['decr_counter', 'command', { text: 'decrement counter' }], ['set_counter', 'command', { text: 'set counter to [VALUE]' }], ['clear_counter', 'command', { text: 'clear counter' }], ['all_at_once', 'conditional', { text: 'all at once' }], ['if_return_else_return', 'reporter', { text: 'if [boolean] then [TEXT1] else [TEXT2]' }], ['javascript_command', 'command']]) }),
     while(a, u) { if (C.toBoolean(a.CONDITION)) u.startBranch(1, true); },
     for_each(a, u) { const v = u.target.lookupOrCreateVariable(null, C.toString(a.VARIABLE)); if (u.stackFrame.index === undefined) u.stackFrame.index = 0; if (u.stackFrame.index < Number(a.VALUE)) { u.stackFrame.index++; v.value = u.stackFrame.index; u.startBranch(1, true); } },
     waittick(a, u) { if (!u.stackFrame.waited) { u.stackFrame.waited = true; u.yield(); } },
@@ -18016,6 +18060,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     stop_sprite(a, u) { const o = C.toString(a.STOP_OPTION); const root = o === '_myself_' ? sprite(u) : o === '_stage_' ? E.sprites.find(s => s.stageProxy) : E.sprites.find(s => !s.isClone && s.name === o); if (!root) return; const r0 = root.isClone ? (root.cloneRoot || root) : root; E.threads.forEach(t => { const s = t.sprite; if (s === root || (o !== '_myself_' && (s === r0 || s?.cloneRoot === r0))) t.finished = true; }); },
     delete_clones_of(a, u) { const o = C.toString(a.CLONE_OPTION); const me = sprite(u); const root = o === '_myself_' ? (me?.isClone ? me.cloneRoot : me) : E.sprites.find(s => !s.isClone && s.name === o); if (!root) return; E.sprites.filter(s => s.isClone && (s.cloneRoot || s.cloneOf) === root && s !== me).forEach(s => GW.deleteClone(s)); },
     get_counter: () => counter, incr_counter() { counter++; }, decr_counter() { counter--; }, set_counter: a => { counter = C.toNumber(a.VALUE); }, clear_counter() { counter = 0; },
+    switch(a, u) { pmSwitch(a, u, false); }, switch_default(a, u) { pmSwitch(a, u, true); }, case(a, u) { pmCase(a, u, false); }, case_next(a, u) { pmCase(a, u, true); }, exitCase(a, u) { pmExit(u); },
     all_at_once(a, u) { u.startBranch(1, false); }, if_return_else_return: a => (C.toBoolean(a.boolean) ? a.TEXT1 : a.TEXT2), javascript_command: noJS
   };
   // ---------- motion ----------
@@ -18705,12 +18750,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   /* ---------- load: shapes come back as shapes ---------- */
   function loadVector() {
-    const base = loadVector.__orig; if (base) try { base(); } catch (e) { console.warn('[vector load]', e); }
-    const svg = by('gwVectorCanvasV15'), c = costume(); if (!svg || !c) return;
+    const c = costume(), root = c && c.dataFormat === 'svg' && c.svg ? parse(c.svg) : null; // 10 Dec 2026 (bigproj): read first - a costume that opens as shapes needs no picture
+    const base = loadVector.__orig; if (base) try { base(!!root); } catch (e) { console.warn('[vector load]', e); }
+    const svg = by('gwVectorCanvasV15'); if (!svg || !c) return;
     // the old loader puts the costume in as a picture; replace that picture with real shapes when there are any
     const pic = [...svg.querySelectorAll(':scope > image')].pop();
     const m = mapFor(c); let markup = null, kind = 'picture';
-    const root = c.dataFormat === 'svg' && c.svg ? parse(c.svg) : null;
     if (root && root.getAttribute('data-gw-editor') === '1' && root.querySelector('#gwEditorLayer')) {
       // made in G-Warp's editor: put the shapes back exactly where they were drawn
       const k = +root.getAttribute('data-gw-k') || m.k, ox = +root.getAttribute('data-gw-ox'), oy = +root.getAttribute('data-gw-oy');
@@ -18729,6 +18774,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         const INH = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'fill-rule', 'font-family', 'font-size', 'font-weight', 'text-anchor'];
         const leaves = [];
         const walk = (el, tfs, inh, op) => {
+          if (leaves.length > 500) return; // 10 Dec 2026 (bigproj): past 500 shapes it stays one object (20,000 layers froze the page)
           if (el.localName === 'defs' || el.localName === 'clipPath' || el.localName === 'mask' || el.localName === 'symbol' || el.localName === 'style') return;
           const my = el.getAttribute('transform'), nt = my ? tfs.concat(my) : tfs, o = op * (el.hasAttribute('opacity') ? (+el.getAttribute('opacity') || 0) : 1);
           if (el.localName === 'g' || el.localName === 'a') { const ni = { ...inh }; INH.forEach(k => { if (el.hasAttribute(k)) ni[k] = el.getAttribute(k); }); const st = el.getAttribute('style'); if (st) ni.__style = (ni.__style ? ni.__style + ';' : '') + st; [...el.children].forEach(c => walk(c, nt, ni, o)); return; }
@@ -18739,7 +18785,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           leaves.push({ c, tf: nt.concat(my ? [] : []), op: o, own: my });
         };
         [...root.children].forEach(c => walk(c, [], {}, 1));
-        if (leaves.length > 1) {
+        if (leaves.length > 1 && leaves.length <= 500) {
           const v = vb.split(/[\s,]+/).map(Number), sx = (m.w * m.k) / (v[2] || m.w), sy = (m.h * m.k) / (v[3] || m.h);
           const base = `translate(${num(m.ox)} ${num(m.oy)}) scale(${+sx.toFixed(5)} ${+sy.toFixed(5)}) translate(${num(-(v[0] || 0))} ${num(-(v[1] || 0))})`;
           const defs = [...root.querySelectorAll('defs')].map(d => d.innerHTML).join('');
@@ -23495,7 +23541,7 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
       ids: ['gw10OpenWeb', 'gw10Restore'] },
     { key: 'tools', label: 'Tools', icon: 'fa-toolbox', ids: ['extra-menu-lan-targets', 'extra-tools-clear'] },
     { key: 'settings', label: 'Settings', icon: 'fa-gear', ids: ['gw9AdvancedBtn', 'gw10AddonsBtn', 'gw8WarpGuardToggle', 'gw8DevToggle'] },
-    { key: 'help', label: 'Help & info', icon: 'fa-circle-question', ids: ['gw8AboutBtn', 'gw8AgreementBtn', 'gw8UpdateBtn'] },
+    { key: 'help', label: 'Help & info', icon: 'fa-circle-question', ids: ['gwUxTour-basics', 'gwUxTour-code', 'gwUxTour-music', 'gw8AboutBtn', 'gw8AgreementBtn', 'gw8UpdateBtn'] }, // 10 Dec (ux): tutorials first
     { key: 'dev', label: 'Developer', icon: 'fa-code', devOnly: true, ids: ['extra-menu-dev-targets'] }
   ];
   // Repeats: hidden from the menu, still in the page. dupOf = the item that does the same job.
@@ -23722,9 +23768,12 @@ window.GW_FEATURE_OFF = k => { try { return localStorage.getItem('gwarp-off-' + 
     const main = document.querySelector('[data-gw-app-main="1"]'), dock = by('gwStageDock'); if (!main || !dock) return;
     busy = true;
     try {
-      const w = want(), cols = `minmax(0px, 1fr) ${w}px`;
+      const ph = innerWidth <= 600, w = want(), cols = ph ? 'minmax(0px, 1fr)' : `minmax(0px, 1fr) ${w}px`, dw = ph ? '100%' : w + 'px';   /* 10 Dec (ux): phone = stage under the code */
       if (main.style.getPropertyValue('grid-template-columns') !== cols) main.style.setProperty('grid-template-columns', cols, 'important');
-      if (dock.style.getPropertyValue('width') !== w + 'px') { dock.style.setProperty('width', w + 'px', 'important'); dock.style.setProperty('max-width', w + 'px', 'important'); dock.style.setProperty('min-width', w + 'px', 'important'); }
+      if (dock.style.getPropertyValue('width') !== dw) { dock.style.setProperty('width', dw, 'important'); dock.style.setProperty('max-width', dw, 'important'); dock.style.setProperty('min-width', ph ? '0px' : dw, 'important'); }
+      const set = (el, k, v) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v, 'important'); };
+      set(main, 'grid-template-rows', ph ? 'minmax(0px, 1fr) auto' : 'minmax(0px, 1fr)');
+      set(dock, 'grid-column', ph ? '1' : '2'); set(dock, 'grid-row', ph ? '2' : '1'); set(dock, 'height', ph ? '46vh' : '100%');
     } finally { busy = false; }
   }
   const refit = () => { apply(); requestAnimationFrame(() => { try { dispatchEvent(new Event('resize')); } catch {} }); };
@@ -27472,7 +27521,7 @@ body.gw-calm .gw-pl-w .core{animation:none}
     code: {
       title: 'Code: your first script',
       steps: [
-        { title: 'Build a script', text: 'Drag a "when green flag clicked" block into the code area. Then drag a "move 10 steps" block under it.', target: 'gwWorkbenchCodeRegion', action: { key: 'tabCode', label: 'Go to Code' } },
+        { title: 'Build a script', text: 'Click Events on the left and drag "when green flag clicked" into the code area. Then click Motion and drag "move 10 steps" under it.', target: 'gwWorkbenchCodeRegion', action: { key: 'tabCode', label: 'Go to Code' } },
         { title: 'Run it', text: 'Press Start. Your sprite moves. Press Stop to end the scripts.', target: 'greenFlagBtn' },
         { title: 'Ask G-Spark', text: 'Click the G next to the zoom buttons and type what you want, for example "make it jump". Press Enter and G-Spark adds the blocks.', target: 'gwSparkBtn', action: { key: 'spark', label: 'Open G-Spark' } }, // 9 Dec (polish): the old helper box is hidden
         { title: 'Undo a mistake', text: 'Not what you wanted? Press Undo under G-Spark’s answer to take its blocks away again.', target: 'gwSparkBtn' }
@@ -28103,8 +28152,8 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
 <script id="gw-v1558-visits" src="gw-stats.js" defer></script><!-- v15.58.0 (Claude): visit + online-now counter, only on the real site, numbers only (owner 2026-10-26) -->
 <!-- website build: the private local-AI helper (gwarp-ollama.js) is not included -->
 <script src="gspark-draw.js"></script>
-<script src="gw-perf.js?v=15740" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
-<script src="lan-live.js"></script><!-- 9 Nov (Claude, owner): LAN Live - everyone edits the same project at the same time, plus a temporary chat --><script src="lan-share.js?v=15740"></script>
+<script src="gw-perf.js?v=15750" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
+<script src="lan-live.js"></script><!-- 9 Nov (Claude, owner): LAN Live - everyone edits the same project at the same time, plus a temporary chat --><script src="lan-share.js?v=15750"></script>
 <script id="gw-app1-webshare">
 (() => {
   'use strict';
@@ -28257,8 +28306,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
       h('hr'),
       h('div', { class: 'gw16-sec', text: 'Play together' }),
       fileItem('fa-wifi', 'Host this project on Wi-Fi…', '', () => { if (window.GW?.openLanShareHost) window.GW.openLanShareHost(); else window.GW?.toast?.('Hosting on Wi-Fi does not work in a browser yet.'); }),
-      h('hr'),
-      fileItem('fa-power-off', 'Quit ZapWarp', '', () => window.gwApp?.quit?.()));
+      ...(window.gwApp ? [h('hr'), fileItem('fa-power-off', 'Quit ZapWarp', '', () => window.gwApp?.quit?.())] : []));   // 10 Dec (ux): not in a browser
     document.body.appendChild(m); openMenus.push(m);
   }
 
@@ -28279,6 +28327,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
     const checkRow = (input, title, help) => h('label', { class: 'gw16-check' }, input, h('span', {}, h('b', { text: title }), h('small', { text: help })));
     window.gwApp?.desktop?.().then(d => { if (!d) return; hw.checked = d.hardwareAcceleration !== false; spell.checked = d.spellcheck !== false; crash.checked = !!d.crashReports; was.hw = hw.checked; was.spell = spell.checked; was.crash = crash.checked; }).catch(() => {});
     const storeBox = window.GW_PROJECT_SETTINGS?.row?.(); // Dec 7: store the settings in this project, like TurboWarp
+    const dk = el => { if (!window.gwApp) el.style.display = 'none'; return el; };   // 10 Dec (ux): these rows do nothing in a web browser
     const body = h('div', { class: 'gw16-settings' },
       h('label', { class: 'gw8-q-l' }, 'Frame rate', fpsSel),
       h('p', { class: 'gw8-dlg-small', text: 'Scratch projects are made for 30 FPS. Higher rates make games smoother but can be faster than the game expects.' }),
@@ -28289,12 +28338,12 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
         h('button', { type: 'button', onclick: () => { closeSettings(); window.GW_CLOUD?.openPanel?.(); } }, window.GW_I('fa-cloud'), ' Cloud variables…'), /* 9 Dec (polish): FA icon */
         h('button', { type: 'button', onclick: () => { closeSettings(); window.GW_V1590_SETTINGS?.openAdvanced?.(); } }, window.GW_I('fa-gear'), ' Advanced settings…')),
       storeBox ? storeBox.row : null,
-      h('div', { class: 'gw16-sec-title', text: 'Desktop' }),
-      checkRow(hw, 'Hardware acceleration', 'Lets the graphics card draw the app. Turn it off if the window flickers or shows black boxes. Needs a restart.'),
-      checkRow(spell, 'Spell checker', 'Underlines spelling mistakes in text boxes, like Scratch does.'),
-      checkRow(crash, 'Save crash reports', 'If ZapWarp crashes, keeps a report on this computer so it can be looked at. Needs a restart.'),
+      dk(h('div', { class: 'gw16-sec-title', text: 'Desktop' })),
+      dk(checkRow(hw, 'Hardware acceleration', 'Lets the graphics card draw the app. Turn it off if the window flickers or shows black boxes. Needs a restart.')),
+      dk(checkRow(spell, 'Spell checker', 'Underlines spelling mistakes in text boxes, like Scratch does.')),
+      dk(checkRow(crash, 'Save crash reports', 'If ZapWarp crashes, keeps a report on this computer so it can be looked at. Needs a restart.')),
       h('div', { class: 'gw16-list-bar', style: 'margin-top:10px' },
-        h('button', { type: 'button', onclick: () => { window.gwApp?.openCrashFolder?.(); } }, 'Open crash reports folder'),
+        dk(h('button', { type: 'button', onclick: () => { window.gwApp?.openCrashFolder?.(); } }, 'Open crash reports folder')),
         h('button', { type: 'button', onclick: () => { closeSettings(); const b = by('gw46BugItem'); b ? b.click() : toast('Open More → Report a bug.'); } }, 'Report a problem…')));
     let dlg = null;
     const closeSettings = () => { try { dlg?.remove?.(); } catch {} const ov = by('gw16Settings'); ov?.remove(); };
@@ -28307,7 +28356,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
       if (!!window.Engine?.isTurbo !== turbo.checked) { try { by('turboBtn')?.click(); } catch {} }
       if (storeBox) try { window.GW_PROJECT_SETTINGS.store(storeBox.cb.checked); if (storeBox.cb.checked) toast('Settings stored in this project (save the project to keep them)'); } catch {}
       if (spell.checked !== was.spell) window.gwApp?.setSpellcheck?.(spell.checked);
-      const needRestart = hw.checked !== was.hw || crash.checked !== was.crash;
+      const needRestart = !!window.gwApp && (hw.checked !== was.hw || crash.checked !== was.crash);   // 10 Dec (ux): never in a browser
       if (hw.checked !== was.hw || crash.checked !== was.crash) window.gwApp?.setDesktop?.({ hardwareAcceleration: hw.checked, crashReports: crash.checked });
       toast('Settings saved');
       if (needRestart && window.GW_CONFIRM) {
@@ -28528,7 +28577,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
       h('hr'),
       h('button', { id: 'gw16CtxUndo', type: 'button', onclick: () => { hide(); window.GW8?.undo?.(); } }, h('i', { class: 'fa-solid fa-rotate-left text-sky-400' }), ' Undo'),
       h('button', { id: 'gw16CtxRedo', type: 'button', onclick: () => { hide(); window.GW8?.redo?.(); } }, h('i', { class: 'fa-solid fa-rotate-right text-sky-400' }), ' Redo'),
-      h('button', { id: 'gw16CtxClean', type: 'button', onclick: () => { hide(); cleanUpPlus(); } }, h('i', { class: 'fa-solid fa-wand-magic-sparkles text-amber-300' }), ' Clean up blocks+'));
+      h('button', { id: 'gw16CtxClean', type: 'button', onclick: () => { hide(); cleanUpPlus(); } }, h('i', { class: 'fa-solid fa-wand-magic-sparkles text-amber-300' }), ' Clean up blocks'));
   }
 
   /* ---------- 7. "you haven't saved it" before quitting ---------- */
@@ -28674,7 +28723,13 @@ window.GW_SELECT_SEARCH={open,close};})();
    A costume that would jump gets an orange "!" on its thumbnail (drift warning). The ↶ button next to them undoes the last one. */
 (()=>{const by=id=>document.getElementById(id),CE=()=>window.GW_V15_COSTUME_EDITOR,E=()=>window.Engine;
  const spr=()=>{const e=E();return e&&e.sprites&&e.sprites[e.activeSpriteIndex||0];};
- const box=c=>{const cv=c&&c.canvas;if(!cv||!cv.width)return null;let d;try{d=(cv.getContext?cv:null)?.getContext('2d').getImageData(0,0,cv.width,cv.height).data;}catch(e){}
+ /* 10 Dec 2026 (bigproj): a costume over 4 million pixels is read in 64-pixel bands from each side inward until the drawing is found (same box; before: the whole picture, 64 MB, on every click) */
+ const box=c=>{const cv=c&&c.canvas;if(!cv||!cv.width)return null;if(cv.width*cv.height>4e6){let g=null;try{g=cv.getContext&&cv.getContext('2d');}catch(e){}if(g){try{const w=cv.width,h=cv.height,S=64,A=24;let y0=-1,y1=-1,x0=-1,x1=-1;
+  for(let y=0;y<h&&y0<0;y+=S){const n=Math.min(S,h-y),d=g.getImageData(0,y,w,n).data;for(let i=3;i<d.length;i+=4)if(d[i]>A){y0=y+((i>>2)/w|0);break;}}if(y0<0)return null;
+  for(let y=h;y>y0&&y1<0;y-=S){const s=Math.max(y0,y-S),d=g.getImageData(0,s,w,y-s).data;for(let i=d.length-1;i>=3;i-=4)if(d[i]>A){y1=s+((i>>2)/w|0);break;}}if(y1<0)y1=y0;
+  const H=y1-y0+1;for(let x=0;x<w&&x0<0;x+=S){const n=Math.min(S,w-x),d=g.getImageData(x,y0,n,H).data;for(let k=0;k<n&&x0<0;k++)for(let r=0;r<H;r++)if(d[(r*n+k)*4+3]>A){x0=x+k;break;}}
+  for(let x=w;x>x0&&x1<0;x-=S){const s=Math.max(x0,x-S),n=x-s,d=g.getImageData(s,y0,n,H).data;for(let k=n-1;k>=0&&x1<0;k--)for(let r=0;r<H;r++)if(d[(r*n+k)*4+3]>A){x1=s+k;break;}}if(x1<0)x1=x0;
+  const r=c.res||1;return{x0:x0/r,y0:y0/r,x1:(x1+1)/r,y1:(y1+1)/r,cx:(x0+x1+1)/2/r,cy:(y0+y1+1)/2/r};}catch(e){}}}let d;try{d=(cv.getContext?cv:null)?.getContext('2d').getImageData(0,0,cv.width,cv.height).data;}catch(e){}
   if(!d){const t=document.createElement('canvas');t.width=cv.width;t.height=cv.height;const g=t.getContext('2d');g.drawImage(cv,0,0);d=g.getImageData(0,0,t.width,t.height).data;}
   let x0=1e9,y0=1e9,x1=-1,y1=-1;const w=cv.width,h=cv.height;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>24){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
   if(x1<0)return null;const r=c.res||1;return{x0:x0/r,y0:y0/r,x1:(x1+1)/r,y1:(y1+1)/r,cx:(x0+x1+1)/2/r,cy:(y0+y1+1)/2/r};};
@@ -28846,9 +28901,10 @@ body.gwc-picking #stageCanvas{cursor:crosshair !important;outline:3px solid #4ad
    `<button type="button" class="gwfab-main" aria-label="${dir!=='diag'?'Add a backdrop':'Add a sprite'}" title="${dir!=='diag'?'Add a backdrop: hover for Paint / Upload':'Add a sprite: hover for Paint / Upload'}">${dir!=='diag'?'<i class="fa-solid fa-gamepad" aria-hidden="true" style="color:#fff;font-size:21px"></i>':G}</button>`;
   host.appendChild(w);place();
   const setOpen=o=>{w.classList.toggle('open',o);w.querySelectorAll('.gwfab-item').forEach((b,i)=>{const [x,y]=pts[i];b.style.transform=o?`translate(${x}px,${y}px) scale(1)`:'translate(0,0) scale(.3)';});};
-  let t=0;w.addEventListener('pointerenter',()=>{clearTimeout(t);setOpen(true);});w.addEventListener('pointerleave',()=>{t=setTimeout(()=>setOpen(false),220);});
-  w.addEventListener('focusin',()=>setOpen(true));w.addEventListener('focusout',e=>{if(!w.contains(e.relatedTarget))setOpen(false);});
-  w.addEventListener('click',e=>{const b=e.target.closest('.gwfab-item');if(b){const it=list.find(x=>x[0]===b.dataset.k);setOpen(false);it&&it[3]();}else if(e.target.closest('.gwfab-main'))setOpen(!w.classList.contains('open'));});
+  let t=0,was=false;/* 10 Dec (ux): was = open before this point / tap, so a click opens what hover opened instead of closing it */
+  w.addEventListener('pointerenter',()=>{clearTimeout(t);was=w.classList.contains('open');setOpen(true);});w.addEventListener('pointerleave',()=>{t=setTimeout(()=>setOpen(false),220);});
+  w.addEventListener('focusin',()=>{if(!w.classList.contains('open'))was=false;setOpen(true);});w.addEventListener('focusout',e=>{if(!w.contains(e.relatedTarget))setOpen(false);});
+  w.addEventListener('click',e=>{const b=e.target.closest('.gwfab-item');if(b){const it=list.find(x=>x[0]===b.dataset.k);setOpen(false);it&&it[3]();}else if(e.target.closest('.gwfab-main')){clearTimeout(t);setOpen(!was||!w.classList.contains('open'));was=w.classList.contains('open');}});
   return true;}
  /* both buttons live in the right pane, pinned to its bottom edge (always visible): sprites = bottom-right of the sprite list,
     stage = under the Stage column */
@@ -28863,6 +28919,32 @@ body.gwc-picking #stageCanvas{cursor:crosshair !important;outline:3px solid #4ad
  document.addEventListener('pointerdown',e=>{const card=e.target.closest&&e.target.closest('#spritesGrid > *');if(!card||e.button!==0||e.target.closest('button')||card.classList.contains('gwc-folder'))return;/* Claude 3 Nov: folders are not sprites; find the sprite by its name (folders change the tile order) */const nm=card.dataset.gwcFull||(card.querySelector('span:not(.gw28-del)')||card).textContent.trim(),i=(window.Engine?.sprites||[]).findIndex(s=>s&&!s.isClone&&s.name===nm),now=Date.now();if(i<0)return;
   if(lastTap.i===i&&now-lastTap.t<420){lastTap={i:-1,t:0};setTimeout(()=>{try{window.GW_SPRITE_TILES?.find?.(i);}catch(err){}},60);}else lastTap={i,t:now};},true);
  window.GW_FAB={ON,build};})();</script>
+<style id="gw-ux-1210-css">/* 10 Dec (ux): editor UI fixes */
+@media (max-width:600px){
+  .g-wrapper-header .app-version{display:none!important}
+  #gwCodeWorkspaceTools .gw-ui-tool-btn{font-size:0!important}
+  #gwCodeWorkspaceTools .gw-ui-tool-btn i{font-size:14px!important}
+  #paletteContainer{width:210px!important;min-width:210px!important}
+  body:not(.gwc-pal-hidden) #gw9ZoomDock{display:none!important}
+  #gwCategoryRail{padding-bottom:0!important}
+}
+/* UX3: the empty code area said "Drag a block here" while the block list was hidden - no block to drag */
+body.gwc-pal-hidden #gw4970CodeEmpty::after{content:'Click Motion on the left to see the blocks.';max-width:300px;font-size:13px;line-height:1.35}
+</style>
+<script id="gw-ux-1210">/* 10 Dec (ux): the guided tours get menu items (More -> Help & info) */
+(() => {
+  const by = id => document.getElementById(id);
+  const T = [['basics', 'Tutorial: the basics', 'fa-graduation-cap'], ['code', 'Tutorial: your first script', 'fa-puzzle-piece'], ['music', 'Tutorial: make a song', 'fa-music']];
+  (function add(n = 0) {
+    const about = by('gw8AboutBtn'); if (!about || !window.GW_TUTORIAL?.start) return n < 100 && setTimeout(() => add(n + 1), 300);
+    T.forEach(([k, label, icon]) => { if (by('gwUxTour-' + k)) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'extra-menu-action'; b.id = 'gwUxTour-' + k; b.setAttribute('role', 'menuitem');
+      b.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span>`;
+      b.onclick = () => { by('extra-apps-dropdown')?.classList.add('hidden'); by('extra-menu-trigger')?.setAttribute('aria-expanded', 'false'); window.GW_TUTORIAL.start(k); };
+      about.before(b); });
+  })();
+})();
+</script>
 <style id="gw-claude-palette-toggle-css">
 #paletteContainer{transition:width .18s ease,min-width .18s ease,opacity .15s}
 body.gwc-pal-hidden #paletteContainer{width:0 !important;min-width:0 !important;max-width:0 !important;opacity:0;overflow:hidden !important;border:0 !important;padding:0 !important}
@@ -29148,9 +29230,9 @@ let t=0;document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='gwCos
    `<button type="button" class="gwfab-main" aria-label="Graffy: click to ask for a drawing, hover for Paint / Upload / Play" title="Graffy (costume AI): click to chat · hover for Paint / Upload / Play">${G}<span class="spk"><i class="fa-solid fa-bolt" aria-hidden="true"></i></span></button>`;
   add.appendChild(w);
   const setOpen=o=>{w.classList.toggle('open',o);w.querySelectorAll('.gwfab-item').forEach((b,i)=>{const [x,y]=pts[i];b.style.transform=o?`translate(${x}px,${y}px) scale(1)`:'translate(0,0) scale(.3)';});};
-  let t=0;w.addEventListener('pointerenter',()=>{clearTimeout(t);setOpen(true);});w.addEventListener('pointerleave',()=>{t=setTimeout(()=>setOpen(false),220);});
+  let t=0,was=false;w.addEventListener('pointerenter',()=>{clearTimeout(t);was=w.classList.contains('open');setOpen(true);});w.addEventListener('pointerleave',()=>{t=setTimeout(()=>setOpen(false),220);});
   w.addEventListener('focusin',()=>setOpen(true));w.addEventListener('focusout',e=>{if(!w.contains(e.relatedTarget))setOpen(false);});
-  w.addEventListener('click',e=>{const b=e.target.closest('.gwfab-item');if(b){const it=ITEMS.find(x=>x[0]===b.dataset.k);setOpen(false);by(it[3])?.click();}else if(e.target.closest('.gwfab-main'))toggle();});}
+  w.addEventListener('click',e=>{const b=e.target.closest('.gwfab-item');if(b){const it=ITEMS.find(x=>x[0]===b.dataset.k);setOpen(false);by(it[3])?.click();}else if(e.target.closest('.gwfab-main')){if(e.pointerType==='touch'&&!was){clearTimeout(t);was=true;return;}/* 10 Dec (ux): touch = 1st tap opens the menu */toggle();}});}
  setInterval(()=>{build();const p=by('gwGraffy');if(p&&p.classList.contains('open')&&!by('gwCosList')?.offsetParent)toggle(false);},800);
  window.GW_GRAFFY={toggle};window.GW_MASCOT_NAMES={code:'Griffy',costumes:'Graffy',music:'Grapher'};})();</script>
 <style id="gw-claude-sound-fab-css">.gw10-lib-warn{margin:4px 0 0;font-size:11.5px;font-weight:700;color:#fbbf24}.gw10-lib-warn i{margin-right:4px}.gwarr-legend i.fa-solid{width:auto;height:auto;border-radius:0;background:none!important;margin:0 1px 0 4px;font-size:11px}.gwarr-tag i.fa-solid{font-size:11px}
@@ -29175,9 +29257,9 @@ let t=0;document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='gwCos
    `<button type="button" class="gwfab-main" aria-label="Grapher: click for the Song maker, hover for Upload / Record / more" title="Grapher (music): click for the Song maker · hover for Upload / Record / more">${G}<span class="spk"><i class="fa-solid fa-music" aria-hidden="true"></i></span></button>`;
   add.appendChild(w);
   const setOpen=o=>{w.classList.toggle('open',o);w.querySelectorAll('.gwfab-item').forEach((b,i)=>{const [x,y]=pts[i];b.style.transform=o?`translate(${x}px,${y}px) scale(1)`:'translate(0,0) scale(.3)';});};
-  let t=0;w.addEventListener('pointerenter',()=>{clearTimeout(t);setOpen(true);});w.addEventListener('pointerleave',()=>{t=setTimeout(()=>setOpen(false),220);});
+  let t=0,was=false;w.addEventListener('pointerenter',()=>{clearTimeout(t);was=w.classList.contains('open');setOpen(true);});w.addEventListener('pointerleave',()=>{t=setTimeout(()=>setOpen(false),220);});
   w.addEventListener('focusin',()=>setOpen(true));w.addEventListener('focusout',e=>{if(!w.contains(e.relatedTarget))setOpen(false);});
-  w.addEventListener('click',e=>{const b=e.target.closest('.gwfab-item');if(b){const it=ITEMS.find(x=>x[0]===b.dataset.k);setOpen(false);it&&it[3]();}else if(e.target.closest('.gwfab-main')){setOpen(false);by('gwSndTab-song')?.click();}});}
+  w.addEventListener('click',e=>{const b=e.target.closest('.gwfab-item');if(b){const it=ITEMS.find(x=>x[0]===b.dataset.k);setOpen(false);it&&it[3]();}else if(e.target.closest('.gwfab-main')){if(e.pointerType==='touch'&&!was){clearTimeout(t);was=true;return;}/* 10 Dec (ux): touch = 1st tap opens the menu */setOpen(false);by('gwSndTab-song')?.click();}});}
  setInterval(()=>{build();const r=by('gwSndRecordBtn');if(r)r.classList.toggle('gwsf-show',!/^\s*Record\s*$/.test(r.textContent||''));},500);})();</script>
 
 <style id="gw-claude-grapher-css">#gwArrSurprise{display:none !important}
@@ -31785,7 +31867,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     const rk = t => { const s = t && t.sprite; return (!s || s.isStage || s.stageProxy || !rank.has(s)) ? 1e9 : rank.get(s); }, part = T.slice(from).map((t, i) => [t, i]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(x => x[0]);
     T.length = from; for (const t of part) T.push(t); };
   try { const b0 = GW.broadcastThreads; if (typeof b0 === 'function' && !b0.__gwOrd) { GW.broadcastThreads = function () { const n = (E.threads || []).length, th = E.threads, r = b0.apply(this, arguments); try { if (E.threads === th) hatOrder(n); } catch {} return r; }; GW.broadcastThreads.__gwOrd = true; } } catch {}
-  try { const d0 = GW.dispatchBroadcast; if (typeof d0 === 'function' && !d0.__gwOrd) { GW.dispatchBroadcast = function () { const n = (E.threads || []).length, th = E.threads, r = d0.apply(this, arguments); try { if (E.threads === th) hatOrder(n); } catch {} return r; }; GW.dispatchBroadcast.__gwOrd = true; } } catch {}
+  try { const d0 = GW.dispatchBroadcast; if (typeof d0 === 'function' && !d0.__gwOrd) { GW.dispatchBroadcast = function () { const n = (E.threads || []).length, th = E.threads, r = d0.apply(this, arguments); try { if (E.threads === th && !GW.broadcastThreads.__gwOrd) hatOrder(n); } catch {} return r; }; /* 10 Dec 2026 (bigproj): already ordered inside GW.broadcastThreads */ GW.dispatchBroadcast.__gwOrd = true; } } catch {}
   try { const f0 = startGreenFlagExecution; if (typeof f0 === 'function' && !f0.__gwOrd) { startGreenFlagExecution = function () { const r = f0.apply(this, arguments); try { hatOrder(0); } catch {} return r; }; startGreenFlagExecution.__gwOrd = true; } } catch {}
   GW.smoothBefore = now => { if (!on()) { if (prev.size) prev = new Map(); return; } const m = new Map(); for (const s of E.sprites) m.set(s, snap(s)); prev = m; };
   GW.smoothAfter = (now, draw) => {
@@ -31794,10 +31876,10 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   GW.smoothFrame = (now, draw) => { if (!on() || !prev.size || !iv) return; drawAt(Math.min(1, (now - stepT) / iv), draw); };
 })();
 </script>
-<script src="gw-svg360.js?v=15740" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-bigmap.js?v=15740" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-spark-pro.js?v=15740" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
-<script src="gw-graffy-draw.js?v=15740" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
+<script src="gw-svg360.js?v=15750" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-bigmap.js?v=15750" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-spark-pro.js?v=15750" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
+<script src="gw-graffy-draw.js?v=15750" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
 <script src="gw-book.js" onerror="this.remove()"></script>
 <script id="gw-project-settings">/* 7 Dec 2026 (Claude, owner: "we should have the option to save [the settings] into the current project ... when you hit
    save ... automatically saved inside the project, just like how TurboWarp does it"). The settings a project runs with (frame rate,
@@ -31919,7 +32001,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     tick.gwRunCritical = true; setInterval(tick, 1000); // not slowed down by gw-run-throttle.js while a project runs
   }
 })();</script>
-<script src="gw-fast.js?v=15740" onerror="this.remove()"></script><script src="gw-warp.js?v=15740" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
+<script src="gw-fast.js?v=15750" onerror="this.remove()"></script><script src="gw-warp.js?v=15750" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
 <script id="gw-claude-typed-undo">/* Claude (22 Nov, fuzzer find): a value typed into a block lives only in the input's .value, but undo snapshots copy the
    code area's HTML - so the snapshot kept the OLD value, typing never made an undo step, and Undo+Redo lost what was typed.
    Now every snapshot first writes the typed values into the HTML, and finishing an edit (change / Enter / Tab / leaving the
@@ -32629,5 +32711,66 @@ body:not(.gw-song-plain) #gwArrNeedle::before{display:none} /* the old red arrow
 #gwTutorialCard button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
 #gwTutorialCard button:disabled{opacity:.4;cursor:default!important}
 </style>
+<script id="gw-compat-1210">
+/* compat helper (Claude, 10 Dec 2026). 1) say / think: a number from a reporter shows like Scratch (2 decimals when it has a fraction and is
+   0.01 or more, "0.1 + 0.2" says 0.30; at most 330 letters). 2) GAP B3: PenguinMod / TurboWarp My Blocks that give a value ("return"):
+   the call runs the block's steps at once and gives the value ("" when the block ends without "return"); a block that waits finishes in
+   later frames and the block that asked for it runs again with the answer. "return" outside a My Block stops the script, like PenguinMod. */
+(() => {
+  'use strict';
+  const GW = window.GW, E = window.Engine; if (!GW || !E) return;
+  const SAYT = { say: 1, say_only: 1, think: 1, think_secs: 1 };
+  GW.__sayFmt = (b, slot, v) => {
+    if (SAYT[b.__gwT || b.dataset.type] !== 1 || !GW.ownParts || GW.ownParts(b).cmd[0]?.[0] !== slot) return String(v ?? '');
+    const s = typeof v === 'number' && Math.abs(v) >= 0.01 && v % 1 !== 0 ? v.toFixed(2) : String(v ?? '');
+    return s.length > 330 ? s.slice(0, 330) : s;
+  };
+  (function hook(n = 0) {
+    const G9 = window.GW9, G8 = window.GW8, XB = window.GW_EXT_BRIDGE, R = GW.__runner;
+    if (!G9?.fastFN || !G8 || !R || !XB?.addNative) return n < 100 && setTimeout(() => hook(n + 1), 150);
+    if (G9.fastFN.call_rep) return;
+    // the made code (gw-fast.js) works the inputs out itself and hands them over here: a say / think message that is a number is shown like Scratch
+    const FR = window.GW_FAST_RT; if (FR && typeof FR.pre === 'function' && !FR.pre.__gwSay) { const pre = FR.pre;
+      FR.pre = function (th, b, vals) { if (SAYT[b.__gwT || b.dataset.type] === 1 && vals && vals.length && vals[0] !== undefined) { const v = vals[0], s = GW.__sayFmt(b, GW.ownParts(b).cmd[0]?.[0], v); if (s !== String(v)) { vals = vals.slice(); vals[0] = s; } } return pre.call(this, th, b, vals); };
+      FR.pre.__gwSay = true; }
+    const RETRY = () => GW.RETRY_BLOCK, miss = { ep: -1, s: new Set() };
+    const pick = (name, th) => { const all = G8.customDefsAll?.[name], s = th?.sprite;
+      if (s && all && all.length > 1) { const root = s.isClone ? (s.cloneRoot || s.cloneOf || s) : s, ri = E.sprites.indexOf(root); const m = all.find(d => Number(d.definition?.parentElement?.dataset?.owner ?? -1) === ri); if (m) return m; }
+      return G8.customDefs?.[name]; };
+    const defOf = (name, th) => { let d = pick(name, th); if (d && d.definition?.isConnected) return d;
+      const ep = GW.__wsEpoch; if (miss.ep !== ep) { miss.ep = ep; miss.s = new Set(); } if (miss.s.has(name)) return d;
+      try { G8.indexCustomProcedures(); } catch (e) {} d = pick(name, th); if (!d) miss.s.add(name); return d; };
+    // run the call's steps until it is done; false = it waits (or worked 0.4 s): finish it in a later frame
+    const step = (th, k, f) => { const t0 = performance.now();
+      for (;;) { th.__gwLoop(performance.now(), performance.now(), k);
+        if (th.callStack[k] !== f || th.finished || !E.isRunning) return true;
+        const now = performance.now(); if (R.waiting(th, now) || now - t0 > 400) return false; } };
+    G9.fastFN.call_rep = (th, nd, ow) => {
+      if (!th || !th.callStack || !th.__gwLoop) return '';
+      const cs = th.callStack, P = th.__gwRp || (th.__gwRp = []);
+      for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p.nd !== nd || cs[p.k - 1] !== p.cf) continue;
+        if (cs[p.k] === p.f) { if (!step(th, p.k, p.f) && cs[p.k] === p.f) throw RETRY(); } else if (cs.length !== p.k) continue;
+        P.splice(i, 1); if (cs[p.k] === p.f) cs.length = p.k; return p.f.ret; }
+      const def = defOf(String(nd.proc || ''), th); if (!def || !def.definition) return '';
+      const kinds = nd.kinds || [], args = (nd.args || []).map((a, i) => { const bo = kinds[i] === 'b'; if (!a) return bo ? false : ''; const v = G9.evalNode(th, a, bo ? 'boolean' : 'value', ow); return bo ? !!v : v; });
+      const locals = {}; (def.params || []).forEach((pn, i) => { locals[pn] = args[i] ?? ''; });
+      const c = def.definition.querySelector(':scope > .block-c-body'), k = cs.length;
+      const f = { type: 'custom', name: def.name, c, cur: null, i: 0, owner: ow || null, locals, warp: def.definition.dataset.warp === 'true', live: !!c?.isConnected, started: performance.now(), ret: '' };
+      cs.push(f);
+      if ((th.__gwRd | 0) > 150) { P.push({ nd, f, k, cf: cs[k - 1] }); throw RETRY(); }   // very deep: the rest runs in the normal way
+      let done; th.__gwRd = (th.__gwRd | 0) + 1; try { done = step(th, k, f); } finally { th.__gwRd--; }
+      if (cs[k] !== f) return f.ret;
+      if (done) { cs.length = k; return f.ret; }
+      P.push({ nd, f, k, cf: cs[k - 1] }); throw RETRY();
+    };
+    XB.addNative('procedures', {
+      getInfo: () => ({ id: 'procedures', name: 'My Blocks (PenguinMod)', color1: '#FF6680', blocks: [{ opcode: 'return', blockType: 'command', text: 'return [return]', isTerminal: true }] }),
+      return(a, u) { const th = u.thread, cs = th && th.callStack; if (!cs) return; const v = a.return !== undefined ? a.return : a.VALUE !== undefined ? a.VALUE : '';
+        for (let k = cs.length - 1; k >= 0; k--) if (cs[k].type === 'custom') { cs[k].ret = v; cs.length = k; return; }
+        th.finished = true; }
+    });
+  })();
+})();
+</script>
 </body>
 </html>

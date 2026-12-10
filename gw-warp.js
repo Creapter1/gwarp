@@ -57,13 +57,13 @@
       const k = Math.floor(numSlow(typeof v === 'string' && v.trim() === '' ? 0 : v)); return k >= 1 && k <= n ? k : 0; },
     item(a, v) { const k = H.idx(v, a.length); return k ? (a[k - 1] ?? '') : ''; },
     rnd(f, t) { const a = H.num(f), b = H.num(t), lo = Math.min(a, b), hi = Math.max(a, b); if (lo === hi) return lo;
-      const isI = v => (typeof v === 'number' ? Number.isInteger(v) : typeof v === 'boolean' ? true : !String(v).includes('.'));
+      const isI = v => (typeof v === 'number' ? (v !== v || (Number.isInteger(v) && Math.abs(v) < 1e21)) : typeof v === 'boolean' ? true : !String(v).includes('.'));
       return isI(f) && isI(t) ? lo + Math.floor(Math.random() * (hi + 1 - lo)) : Math.random() * (hi - lo) + lo; },
     mod: (a, b) => { let r = a % b; if (r / b < 0) r += b; return r; },
     tan(a) { a = a % 360; if (a === -270 || a === 90) return Infinity; if (a === -90 || a === 270) return -Infinity; return Math.round(Math.tan(Math.PI * a / 180) * 1e10) / 1e10; },
     letter(i, s) { s = H.str(s); const k = H.num(i) - 1; return k < 0 || k >= s.length ? '' : s.charAt(Math.floor(k)); },
     stuck() { H.c = 0; if (performance.now() - H.t0 > stuckMs()) throw STUCK; },
-    c: 0, t0: 0, lc: 0, li: 0,
+    c: 0, t0: 0, lc: 0, li: 0, retyped: 0,   // retyped: times a paused block went on the untyped way (another script changed a variable's type)
     ad: (x, y) => x + y,   // "change by" of a sum variable (see RED; a worker checks the steps)
     pc: null,              // PAR: the page's hook for calls that may have been worked out ahead
     // delete / insert at a position (0-based, already checked): short moves are done in place, the way a short list is quickest
@@ -212,16 +212,37 @@
       for (const c of d.callsW) { const r2 = LU.get(c); if (r2) for (const f of r2) if (!r.has(f)) { r.add(f); more = true; } } } }
     // what the calls inside the unit pass: a parameter every call fills with a number is a number inside the plain function
     let PT = new Map(), PA = null;                          // proc idx -> [type per parameter] seen at the calls / assumed
+    /* Claude (10 Dec, speed): the yielding versions that can run at all: My Blocks called from code this file does not write (scripts,
+       My Blocks it refused, My Blocks without "run without screen refresh") and the yielding My Blocks those call. Only their calls (and
+       every plain function's calls) count for the parameter types: a yielding version nobody can start passes nothing. */
+    const GR = new Set(), callsIn = id => { for (let k = id; k; k = B[k] && B[k].next) { const b = B[k]; if (!b) break; if (b.opcode === 'procedures_call' && b.mutation) GR.add(b.mutation.proccode);
+        for (const nm of ['SUBSTACK', 'SUBSTACK2']) if (b.inputs && b.inputs[nm]) callsIn(b.inputs[nm][1]); } };
+    for (const [, top] of tops) { const b = B[top]; if (!b) continue; if (b.opcode !== 'procedures_definition') { callsIn(top); continue; }
+      const pr = B[b.inputs && b.inputs.custom_block && b.inputs.custom_block[1]], d = pr && pr.mutation && defs.get(pr.mutation.proccode);
+      if (!d || why.has(d.code) || !d.warp) callsIn(b.next); }
+    for (let more = true; more;) { more = false; for (const c of [...GR]) { const d = defs.get(c); if (d && d.calls) for (const c2 of d.calls) if (YP.has(c2) && !GR.has(c2)) { GR.add(c2); more = true; } } }
     const ptMeet = (a, b) => (a === undefined ? b : a === b ? a : a === 'a' || b === 'a' ? 'a' : 'N');
-    const writeAll = () => { const o = []; for (const d of defs.values()) { if (why.has(d.code)) continue; o.push(writeProc(d, false), writeProc(d, true)); } return o; };
+    const writeAll = () => { const o = []; for (const d of defs.values()) { if (why.has(d.code)) continue; o.push(writeProc(d, false)); const q = d.leaf && writeProc(d, false, 'Q'); if (q) o.push(q, writeProc(d, true, 'V'), drive(d)); else o.push(writeProc(d, true)); } return o; };
+    /* Claude (10 Dec, speed): the yielding version of such a My Block. Q<k> runs from the start until it is done (undefined) or the frame's
+       time is used up (then it hands back the number of the loop it stopped in, its counts in RC_). After the pause the next pass of that
+       loop may assume only what held at its head on every pass, so exactly that is checked, and its continuation QC<k>[j] goes on (the
+       rest of that loop, then of every loop and statement around it). If it no longer holds (another script changed a variable's type),
+       V<k>, written the untyped way, goes on from there instead, now and after every later pause. */
+    const drive = d => { const a = d.names.map((_, i) => ',a' + i).join(''), ck = [...d.qck].map(([j, m]) => `j===${j}?(${[...m].map(([f, t]) => `typeof S.${f}==='number'` + (t === 'n' ? `&&S.${f}===S.${f}` : '')).join('&&') || 'true'}):`).join('');
+      return `const QC${d.idx}={${[...d.qck.keys()].map(j => `${j}:Q${d.idx}_${j}`).join(',')}};function*G${d.idx}(${d.names.map((_, i) => 'a' + i).join(',')}){const RC_={};let j=Q${d.idx}(RC_${a}),q=true;` +
+        `while(j){OUT();yield;if(TH.finished)return;IN(TH);H.t0=H.li=performance.now();H.lc=H.c;if(q&&!(${ck}true)){q=false;H.retyped++;}j=q?QC${d.idx}[j](RC_${a}):V${d.idx}(j,RC_${a});}}`; };
     let WK = false;                                        // writing the worker's copy (PAR): every set / change also checks the 'never set' mark
     let out = writeAll();
-    if ([...PT.values()].some(a => a.some(t => t === 'n' || t === 'N'))) {
-      const seen = PT; PA = seen; PT = new Map(); const out2 = writeAll();
-      // keep the second writing only if every call still passes what was assumed
-      const ok = [...PA].every(([k, a]) => a.every((t, i) => t === 'a' || t === undefined || (PT.get(k) && (PT.get(k)[i] === t || (t === 'N' && PT.get(k)[i] === 'n')))));
-      if (ok) out = out2; else { PA = null; PT = seen; out = writeAll(); } }
-    function writeProc(d, gen) {
+    /* Claude (10 Dec, speed): rounds. Every parameter that calls fill is first taken to be a number, then lowered to what the calls really
+       pass when written that way, until every call passes what is assumed (then it holds for every call, the calls from yielding code
+       too). A My Block that calls itself, or two that call each other (a quicksort), now keep number parameters: one round could only see
+       the first writing's 'anything'. A plain function is only called by written code, so its calls are all known. */
+    if (PT.size) { const seen = PT, ok = () => [...PA].every(([k, a]) => a.every((t, i) => t === 'a' || t === undefined || (PT.get(k) && (PT.get(k)[i] === t || (t === 'N' && PT.get(k)[i] === 'n')))));
+      let pa = new Map([...seen].map(([k, a]) => [k, a.map(t => (t === undefined ? t : 'n'))])), done = false;
+      for (let r = 0; r < 8 && !done; r++) { PA = pa; PT = new Map(); const o2 = writeAll(); if (ok()) { out = o2; done = true; break; }
+        pa = new Map([...PA].map(([k, a]) => [k, a.map((t, i) => { const p = PT.get(k), u = p ? p[i] : 'a'; return t === undefined ? t : ptMeet(t, u === undefined ? 'a' : u); })])); }
+      if (!done) { PA = null; PT = seen; out = writeAll(); } }
+    function writeProc(d, gen, M) {
       let tmp = 0; const T = () => '_' + (tmp++);
       // a plain (not yielding) function keeps the sprite's variables in its own locals: loaded at the start, written back before a
       // call, a stop and the end, and read again after a call for the ones that call may change
@@ -296,11 +317,14 @@
       function itemOfN(L, ie) { const k = ie.k !== undefined ? canon(ie.k) : null, NX = c => `(typeof(t=${c})==='number'?(t===t?t:0):ns(t))`;
         if (k !== null && Number.isInteger(k)) return k >= 1 ? `(${k}<=${L}.length?${NX(`${L}[${k - 1}]`)}:0)` : '0';
         if (ie.t === 'n') { const u = T(); return `((${u}=Math.floor(${ie.c}))>=1&&${u}<=${L}.length?${NX(`${L}[${u}-1]`)}:0)`; }
+        if (ie.k === undefined) { const u = T(), w = T(); return `(typeof(${u}=${RAW(ie)})==='number'?((${w}=Math.floor(${u}))>=1&&${w}<=${L}.length?${NX(`${L}[${w}-1]`)}:0):${NX(`item(${L},${u})`)})`; }
         return null; }
       function itemOf(L, ie) {   // item (index) of list, as the raw value
         const k = ie.k !== undefined ? canon(ie.k) : null;
         if (k !== null && Number.isInteger(k)) return k >= 1 ? `(${k}<=${L}.length?${L}[${k - 1}]:"")` : '""';
         if (ie.t === 'n') { const t = T(); return `((${t}=Math.floor(${ie.c}))>=1&&${t}<=${L}.length?${L}[${t}-1]:"")`; }
+        // Claude (10 Dec, speed): a position not proven a number is tested in place; a number is read the same way as above
+        if (ie.k === undefined) { const u = T(), t = T(); return `(typeof(${u}=${RAW(ie)})==='number'?((${t}=Math.floor(${u}))>=1&&${t}<=${L}.length?${L}[${t}-1]:""):item(${L},${u}))`; }
         return `item(${L},${RAW(ie)})`;
       }
       function rep(b) {
@@ -344,7 +368,7 @@
           case 'data_itemnumoflist': return V(`itemNum(${list(b)},${RAW(A('ITEM'))})`, 'n');
           case 'data_listcontainsitem': return V(`(itemNum(${list(b)},${RAW(A('ITEM'))})>0)`, 'b');
           case 'argument_reporter_string_number': { const n = b.fields.VALUE[0], p = params.get(n); if (!p) return V('0', 'n'); if (numOnly.has(n)) return V(p, 'n');
-            const pa = !gen && PA && PA.get(d.idx), pt = pa && pa[d.names.indexOf(n)]; return V(p, pt === 'n' || pt === 'N' ? pt : 'a'); }
+            const pa = !gen && !M && PA && PA.get(d.idx), pt = pa && pa[d.names.indexOf(n)]; return V(p, pt === 'n' || pt === 'N' ? pt : 'a'); }
           case 'argument_reporter_boolean': { const n = b.fields.VALUE[0], p = params.get(n); return p ? V(`bool(${p})`, 'b') : V('false', 'b'); }
           case 'motion_xposition': return V('rt.xy(TH,0)', 'N');
           case 'motion_yposition': return V('rt.xy(TH,1)', 'N');
@@ -360,14 +384,49 @@
       // Claude (9 Dec, speed): a plain function counts its loop passes in a local and adds them to H.c every 1024 passes (H.c was
       // changed on every pass of every loop); the 15 s guard looks at the clock as before, after about 4 million passes
       const LOOPEND = gen ? `if(++H.c-H.lc>1023||H.c<H.lc){H.lc=H.c;const n_=performance.now(),d_=n_-H.li;H.li=n_;if(rt.hot(d_)){\u0003OUT();yield;if(TH.finished)return;IN(TH);\u0004H.t0=H.li=performance.now();H.lc=H.c;}else if(H.c>4194303)H.stuck();}` : 'if(++_kc>1023){_kc=0;if((H.c+=1024)>4194303)H.stuck();}';
-      function stmt(b) {
+      /* Claude (10 Dec, speed): M = 'Q' (typed like the plain function, can stop at the end of a loop pass: it hands back that loop's
+         number, the counts of the repeat loops around it in RC_) or 'V' (untyped like the yielding one, and can also start again at such a
+         point, R_: every statement before it is skipped, the loops around it take their counts from RC_). Q's starts again are separate
+         functions (continuations, below): a resume test inside Q's own loops made them a third slower. */
+      const LID = new Map(), LIN = new Map(), OWN = new Map(), CS = [];   // loop -> number; block -> loop numbers in it; block -> its C block
+      const walk = (id, o) => { const all = []; for (let k = id; k; k = B[k] && B[k].next) { const b = B[k]; if (!b) break; const s = []; OWN.set(k, o);
+          if (LOOPS[b.opcode]) { LID.set(k, LID.size + 1); s.push(LID.get(k)); }
+          for (const nm of ['SUBSTACK', 'SUBSTACK2']) if (b.inputs && b.inputs[nm]) s.push(...walk(b.inputs[nm][1], k));
+          LIN.set(k, s); all.push(...s); } return all; };
+      let CONT = 0, CG = false;                                // the loop a continuation goes on with; writing continuations
+      if (M) { walk(d.body, null); if (!LID.size || LID.size > 24) return ''; if (M === 'Q') d.qck = new Map(); }
+      const RIN = a => (a.length ? a.map(j => 'R_===' + j).join('||') : 'false');
+      const inChain = id => { const a = []; for (let k = id; k; k = B[k] && B[k].next) a.push(...(LIN.get(k) || [])); return a; };
+      const hasCall = id => { for (let k = id; k; k = B[k] && B[k].next) { const b = B[k]; if (!b) break; if (b.opcode === 'procedures_call') return true;
+          for (const nm of ['SUBSTACK', 'SUBSTACK2']) if (b.inputs && b.inputs[nm] && hasCall(b.inputs[nm][1])) return true; } return false; };
+      // V starting again at a loop's own end: a repeat goes on with one pass less, a while / forever just goes on (no test inside the loop)
+      const AT = k => (M === 'V' ? `if(R_===${LID.get(k)})R_=0;` : ''), IN2 = k => (M === 'V' && LIN.get(k).length > 1 ? 'R_||' : '');
+      const HC = k => (hasCall(B[k].inputs.SUBSTACK && B[k].inputs.SUBSTACK[1]) ? '||H.c!==_hc' : '');
+      const CK = (k, own) => { const j = LID.get(k); if (M === 'Q' && !CG) d.qck.set(j, new Map([...ty].filter(([, t]) => t === 'n' || t === 'N')));
+        return `H.c+=_kn-_kc;const n_=performance.now(),d_=n_-H.li;H.li=n_;if(d_<1){if(_kn<1048575)_kn=_kn*2+1;}else if(d_>4&&_kn>1023)_kn>>=1;_kc=_kn;_hc=H.c;` +
+          `if(rt.hot(d_)){\u0003${CS.map(([l, t]) => `RC_[${l}]=${l === j && own ? own : t};`).join('')}return ${j};}else if(H.c>4194303){H.stuck();_hc=H.c;}`; };
+      /* Q's loops: the passes run in an inner loop that holds no clock code (it breaks out when the pass count is used up); the clock is
+         read in the outer one. With the clock code inside the loop of passes, V8 made the passes about a third slower. */
+      const QL = (k, test, body) => `LP${LID.get(k)}:for(;;){for(;;){${test}${body}if(--_kc<0${HC(k)})break;}${CK(k)}}`;
+      const LE = k => { if (!M) return LOOPEND; const j = LID.get(k);
+        if (M === 'Q' && !CG) d.qck.set(j, new Map([...ty].filter(([, t]) => t === 'n' || t === 'N')));
+        // passes are counted down in a local (_kc) and added to H.c when the clock is read. The clock is read after _kn passes: 1024 at first,
+        // doubled while reads come less than 1 ms apart (up to about a million): reading it every 1024 passes cost as much as the passes.
+        // Read sooner when a called plain function's own passes moved H.c (so a loop of long calls still stops after about 500 ms).
+        return `if(--_kc<0${hasCall(B[k].inputs.SUBSTACK && B[k].inputs.SUBSTACK[1]) ? '||H.c!==_hc' : ''}){H.c+=_kn-_kc;const n_=performance.now(),d_=n_-H.li;H.li=n_;` +
+          `if(d_<1){if(_kn<1048575)_kn=_kn*2+1;}else if(d_>4&&_kn>1023)_kn>>=1;_kc=_kn;_hc=H.c;if(rt.hot(d_)){\u0003${CS.map(([l, t]) => `RC_[${l}]=${t};`).join('')}return ${j};}else if(H.c>4194303){H.stuck();_hc=H.c;}}`; };
+      // Q's continuation at loop k: that loop goes on (a repeat with the count it stopped at, less the pass just done), then the rest of
+      // each chain it is in, and every loop around it goes on the same way. Written from the types that loop's head was checked for.
+      const cont = k0 => { let s = '', k = k0; const go = o => { CONT = LID.get(o); try { s += stmt(B[o], o) + '\n'; } finally { CONT = 0; } }; go(k0);
+        for (;;) { s += seq(B[k] && B[k].next); const o = OWN.get(k); if (!o) break; if (LOOPS[B[o].opcode]) go(o); k = o; } return s; };
+      function stmt(b, k) {
         const o = b.opcode, A = n => input(b, n);
         switch (o) {
           case 'data_setvariableto': { const f = V2(vf(b.fields.VARIABLE[0])), e = A('VALUE'); if (LOC) dirty.add(f); let c = `${f}=${RAW(e)};` + (WK ? `if(${f}===ZZ)zf(-1);` : '');
             const kn = e.k !== undefined ? canon(e.k) : null; if (kn !== null) ty.set(f, 'n'); else if (e.t === 'n' || e.t === 'N') ty.set(f, e.t);
             /* Claude (9 Dec, speed): a variable set to an item of a list that has a number copy keeps that item's number in a temp
                ("set r to item ... of objects" then r * r): the number is the same as reading the item as a number, so no type test */
-            else if (!gen && LOC && e.L && e.nk !== undefined && !LWALL.has(e.L)) { const sh = T(); c += `${sh}=${NUMI(e)};`; ty.set(f, 'S_' + sh); }
+            else if (!gen && !M && LOC && e.L && e.nk !== undefined && !LWALL.has(e.L)) { const sh = T(); c += `${sh}=${NUMI(e)};`; ty.set(f, 'S_' + sh); }
             else ty.delete(f); return c; }
           case 'data_changevariableby': { const f = V2(vf(b.fields.VARIABLE[0])), e = A('VALUE'), w0 = ty.get(f), was = w0 && w0[0] === 'S' ? 'n' : w0, fv = w0 && w0[0] === 'S' ? w0.slice(2) : f; if (LOC) dirty.add(f);
             const c = (WK && !w0 && UEALL.has(vf(b.fields.VARIABLE[0])) ? `if(${f}===ZZ)zf(${vf(b.fields.VARIABLE[0]).slice(3)});` : '') + (RED.has(b.fields.VARIABLE[0]) ? `${f}=ad(${was ? (was === 'n' ? fv : NZ(f)) : NUM(f)},${N(e)});` : `${f}=${was ? (was === 'n' ? fv : NZ(f)) : NUM(f)}+${N(e)};`) + (WK ? `if(${f}===ZZ)zf(-1);` : ''); ty.set(f, FIN(e) ? 'n' : 'N'); return c; }
@@ -376,30 +435,35 @@
             if (k === 1) return `${L}.unshift(${v});`;
             if (k !== null && Number.isInteger(k)) return k > 1 ? `if(${k}<=${L}.length+1&&${k}<=LMAX)ins(${L},${k - 1},${v});` : '';   // Claude (9 Dec): a fixed position
             const t = T(); if (ie.t === 'n') return `{const ${t}=Math.floor(${ie.c});if(${t}>=1&&${t}<=${L}.length+1&&${t}<=LMAX)ins(${L},${t}-1,${v});}`;
-            return `{const ${t}=idx(${RAW(ie)},${L}.length+1);if(${t}&&${t}<=LMAX)ins(${L},${t}-1,${v});}`; }
+            const u = T(); return `{const ${u}=${RAW(ie)},${t}=typeof ${u}==='number'?Math.floor(${u}):idx(${u},${L}.length+1);if(${t}>=1&&${t}<=${L}.length+1&&${t}<=LMAX)ins(${L},${t}-1,${v});}`; }
           case 'data_replaceitemoflist': { const L = list(b), ie = A('INDEX'), v = RAW(A('ITEM')), k = ie.k !== undefined ? canon(ie.k) : null;
             if (k !== null && Number.isInteger(k)) return k >= 1 ? `if(${L}.length>=${k})${L}[${k - 1}]=${v};` : '';
-            const t = T(); return `{const ${t}=idx(${RAW(ie)},${L}.length);if(${t})${L}[${t}-1]=${v};}`; }
+            const t = T(); if (ie.t === 'n') return `{const ${t}=Math.floor(${ie.c});if(${t}>=1&&${t}<=${L}.length)${L}[${t}-1]=${v};}`;
+            const u = T(); return `{const ${u}=${RAW(ie)},${t}=typeof ${u}==='number'?Math.floor(${u}):idx(${u},${L}.length);if(${t}>=1&&${t}<=${L}.length)${L}[${t}-1]=${v};}`; }
           case 'data_deleteoflist': { const L = list(b), ie = A('INDEX'), k = ie.k !== undefined ? canon(ie.k) : null;
             if (k === 1) return `if(${L}.length)${L}.shift();`;
             if (k !== null && Number.isInteger(k)) return k >= 1 ? `if(${L}.length>=${k})del(${L},${k - 1});` : '';
             if (ie.k === 'all') return `${L}.length=0;`;
             const t = T(); if (ie.t === 'n') return `{const ${t}=Math.floor(${ie.c});if(${t}>=1&&${t}<=${L}.length)del(${L},${t}-1);}`;
-            return `{const ${t}=${RAW(ie)};if(${t}==="all")${L}.length=0;else{const k=idx(${t},${L}.length);if(k)del(${L},k-1);}}`; }
+            return `{const ${t}=${RAW(ie)};if(typeof ${t}==='number'){const k=Math.floor(${t});if(k>=1&&k<=${L}.length)del(${L},k-1);}else if(${t}==="all")${L}.length=0;else{const k=idx(${t},${L}.length);if(k)del(${L},k-1);}}`; }
           case 'data_deletealloflist': return `${list(b)}.length=0;`;
-          case 'control_if': { const c = Bx(A('CONDITION')); const t0 = new Map(ty); const body = seq(b.inputs.SUBSTACK && b.inputs.SUBSTACK[1]); join(t0, ty); return `if(${c}){${body}}`; }
+          case 'control_if': { const c = Bx(A('CONDITION')); const t0 = new Map(ty); const body = seq(b.inputs.SUBSTACK && b.inputs.SUBSTACK[1]); join(t0, ty); return `if(${M === 'V' && LIN.get(k).length ? `R_||(${c})` : c}){${body}}`; }
           case 'control_if_else': { const c = Bx(A('CONDITION')); const t0 = new Map(ty); const b1 = seq(b.inputs.SUBSTACK && b.inputs.SUBSTACK[1]); const t1 = ty; ty = new Map(t0);
-            const b2 = seq(b.inputs.SUBSTACK2 && b.inputs.SUBSTACK2[1]); join(t1, ty); return `if(${c}){${b1}}else{${b2}}`; }
-          case 'control_repeat': { const n = N(A('TIMES')), t = T(); const [, body, pre] = loop(b, null);
-            return pre + `for(let ${t}=Math.round(${n});${t}>0;${t}--){${body}${LOOPEND}}`; }
+            const b2 = seq(b.inputs.SUBSTACK2 && b.inputs.SUBSTACK2[1]); join(t1, ty); return `if(${M === 'V' && LIN.get(k).length ? `R_?(${RIN(inChain(b.inputs.SUBSTACK && b.inputs.SUBSTACK[1]))}):(${c})` : c}){${b1}}else{${b2}}`; }
+          case 'control_repeat': { const n = N(A('TIMES')), t = T(), j = LID.get(k), go = CONT === j; CS.push([j, t]);
+            try { const [, body, pre] = loop(b, null);
+              const ini = go ? `RC_[${j}]-1` : (M === 'V' ? `R_===${j}?(R_=0,RC_[${j}]-1):R_?RC_[${j}]:` : '') + `Math.round(${n})`;
+              if (M === 'Q') return pre + `LP${j}:for(let ${t}=${ini};;){for(;;){if(!(${t}>0))break LP${j};${body}${t}--;if(--_kc<0${HC(k)})break;}${CK(k, t + '+1')}}`;
+              return pre + `for(let ${t}=${ini};${t}>0;${t}--){${body}${LE(k)}}`; } finally { CS.pop(); } }
           case 'control_repeat_until': case 'control_while': { const [c, body, pre] = loop(b, () => Bx(A('CONDITION')));
-            return pre + `while(${o === 'control_while' ? '' : '!'}${c}){${body}${LOOPEND}}`; }
-          case 'control_forever': { const [, body, pre] = loop(b, null); return pre + `for(;;){${body}${LOOPEND}}`; }
+            if (M === 'Q') return pre + QL(k, `if(${o === 'control_while' ? '!' : ''}(${c}))break LP${LID.get(k)};`, body);
+            return pre + AT(k) + `while(${IN2(k)}${o === 'control_while' ? `(${c})` : '!' + c}){${body}${LE(k)}}`; }
+          case 'control_forever': { const [, body, pre] = loop(b, null); return M === 'Q' ? pre + QL(k, '', body) : pre + AT(k) + `for(;;){${body}${LE(k)}}`; }
           case 'control_stop': return LOC ? '\u0003return;' : 'return;';
           case 'procedures_call': { const c = b.mutation.proccode, d2 = defs.get(c), ids = JSON.parse(b.mutation.argumentids || '[]');
             const at = [], args = d2.ids.map(id => { const k = ids.indexOf(id); if (k < 0) { at.push('a'); return '""'; } const e = input(b, id);
               at.push(e.k !== undefined ? (canon(e.k) !== null ? 'n' : 'a') : e.t === 'n' || e.t === 'N' ? e.t : 'a'); return RAW(e); });
-            { const prev = PT.get(d2.idx) || []; PT.set(d2.idx, at.map((t, i) => ptMeet(prev[i], t))); }
+            if (!gen || GR.has(d.code)) { const prev = PT.get(d2.idx) || []; PT.set(d2.idx, at.map((t, i) => ptMeet(prev[i], t))); }
             for (const f of WS.get(c) || []) if (f[0] !== '#') ty.delete(tf(f));
             if (gen && YP.has(c)) { kill(); return d2.leaf ? `\u0003yield* PC(${d2.idx},[${args.join(',')}]);if(TH.finished)return;\u0004`   // PAR: maybe worked out ahead
               : `\u0003yield* G${d2.idx}(${args.join(',')});if(TH.finished)return;\u0004`; }   // it may pause: anything may change
@@ -433,15 +497,21 @@
       }
       function meet(a, b) { const r = new Map(); for (const [f, t] of a) { const u = b.get(f); if (u) { if (t === u) r.set(f, t); else if (t[0] !== 'S' && u[0] !== 'S') r.set(f, 'N'); } } return r; }
       function join(a, b) { ty = meet(a, b); }
-      function seq(id) { let s = ''; for (let k = id; k; k = B[k] && B[k].next) s += stmt(B[k]) + '\n'; return s; }
-      const body = seq(d.body);
+      function seq(id) { const ks = []; for (let k = id; k; k = B[k] && B[k].next) ks.push(k); let s = '', last = -1;
+        if (M === 'V') ks.forEach((k, i) => { if (LIN.get(k).length) last = i; });   // only statements up to the last one holding a loop can be skipped
+        ks.forEach((k, i) => { const c = stmt(B[k], k); s += (i <= last ? `if(!R_${LIN.get(k).length ? '||' + RIN(LIN.get(k)) : ''}){${c}}` : c) + '\n'; }); return s; }
+      const body = seq(d.body), conts = [];
+      if (M === 'Q') { CG = true; for (const [k, j] of LID) { ty = new Map(d.qck.get(j)); conts.push([j, cont(k)]); } CG = false; }
       const head = [...numOnly].map(n => `${params.get(n)}=num(${params.get(n)});`).join('');
-      const tmps = `let ${['t'].concat(gen ? [] : ['_kc=0'], Array.from({ length: tmp }, (_, i) => '_' + i)).join(',')};` + [...AL].map(L => `const A${L.slice(1)}=${L}s!==null?${L}s:${L}m();`).join('');
-      let loads = '', flush = '', code = body;
+      const tmps = `let ${['t'].concat(gen && !M ? [] : [M ? '_kc=1023' : '_kc=0'], M ? ['_hc=H.c', '_kn=1023'] : [], Array.from({ length: tmp }, (_, i) => '_' + i)).join(',')};` + [...AL].map(L => `const A${L.slice(1)}=${L}s!==null?${L}s:${L}m();`).join('');
+      let loads = '', flush = '', code = body, post = x => x;
       if (LOC) { if (used.size) loads = `let ${[...used].map(f => f.slice(2) + '=' + f).join(',')};`; flush = [...dirty].map(v => `S.${v}=${v};`).join('');
-        code = body.replace(/\u0003/g, flush).replace(/\u0004/g, [...used].map(f => `${f.slice(2)}=${f};`).join('')).replace(/\u0001(\d+)\u0001/g, (_, k) => { const fl = FLI.get(Number(k)); return [...dirty].filter(v => fl.has('S.' + v)).map(v => `S.${v}=${v};`).join(''); })
+        post = body => body.replace(/\u0003/g, flush).replace(/\u0004/g, [...used].map(f => `${f.slice(2)}=${f};`).join('')).replace(/\u0001(\d+)\u0001/g, (_, k) => { const fl = FLI.get(Number(k)); return [...dirty].filter(v => fl.has('S.' + v)).map(v => `S.${v}=${v};`).join(''); })
           .replace(/\u0002(\d+)\u0002/g, (_, k) => [...WSI.get(Number(k))].filter(f => f[0] !== '#' && used.has(f)).map(f => `${f.slice(2)}=${f};`).join('')); }
-      return `${gen ? 'function*G' : 'function P'}${d.idx}(${d.names.map((_, i) => 'a' + i).join(',')}){${tmps}${loads}${head}${code}${flush}}`;
+      code = post(body); const ps = d.names.map((_, i) => 'a' + i);
+      if (M) return `function ${M}${d.idx}(${(M === 'V' ? ['R_', 'RC_'] : ['RC_']).concat(ps).join(',')}){${tmps}${loads}${head}${code}${flush}}` +
+        conts.map(([j, c]) => `\nfunction Q${d.idx}_${j}(${['RC_'].concat(ps).join(',')}){${tmps}${loads}${head}${post(c)}${flush}}`).join('');
+      return `${gen ? 'function*G' : 'function P'}${d.idx}(${ps.join(',')}){${tmps}${loads}${head}${code}${flush}}`;
     }
     function usesOnlyNumeric(id, name) {
       let ok = true; const NUMCTX = { operator_add: 1, operator_subtract: 1, operator_multiply: 1, operator_divide: 1, operator_mod: 1, operator_round: 1, operator_mathop: 1 };
@@ -481,7 +551,7 @@
     let made = null;
     try { made = new Function('H', 'rt', 'G', 'GW9_', 'EMPTY', src)(H, window.GW_FAST_RT, GW, window.GW9, []); } catch (e) { stats.lastError = 'make: ' + (e && e.message); console.warn('[G-Warp warp] could not make the code', e); }
     for (const [c, r] of why) stats.refused[c] = r;
-    const unit = { defs, why, made, src, wsrc, id: ++unitSeq, byIdx: [...defs.values()] };
+    const unit = { defs, why, made, src, wsrc, id: ++unitSeq, byIdx: [...defs.values()], pa: PA };
     if (made) made.SETU(unit);
     return unit;
   }
@@ -646,6 +716,10 @@ onmessage = e => { const m = e.data;
     try { u = makeUnit(sprite); stats.units++; } catch (e) { stats.lastError = String(e && e.message || e); console.warn('[G-Warp warp] unit', e); }
     stats.makeMs += performance.now() - t0; if (c && c.u) c.u.dead = true; units.set(sprite, { ep, te, u }); return u;
   }
+  // Claude (10 Dec): a worker runs the plain version, whose number parameters were proven only for the calls in compiled code: a script's
+  // call is worked out ahead only when what it passes fits (a word where a number is assumed runs here, the normal way)
+  const fits = (pa, k, a) => { const t = pa && pa.get(k); if (!t) return true; for (let i = 0; i < t.length; i++) { const x = t[i];
+      if ((x === 'n' || x === 'N') && !(typeof a[i] === 'number' && (x === 'N' || a[i] === a[i]))) return false; } return true; };
   const owner = st => { const E = window.Engine; return E && E.sprites ? E.sprites[Number(st.dataset.owner)] : null; };
   function fnFor(key, fallback) {
     if (!on() || !window.GW_SCRATCH_JSON || !key) return null;
@@ -660,7 +734,7 @@ onmessage = e => { const m = e.data;
       const args = names.map(n => { const v = loc[n]; const c = canon(v); return c !== null ? c : (v ?? ''); });
       if (u.bad || !u.made.IN(th)) { if (fallback) yield* fallback(th, rt); return; }
       let st = null;
-      if (d.pi && d.leaf && parOn()) { st = stFor(u, d, th); const r = yield* parEnter(st, th, args);
+      if (d.pi && d.leaf && parOn() && fits(u.pa, d.idx, args)) { st = stFor(u, d, th); const r = yield* parEnter(st, th, args);
         if (r === 1) { u.made.OUT(); return; } if (r === 2) return; if (r === 3) { if (fallback) yield* fallback(th, rt); return; } }
       stats.entries++; const tS = H.t0 = H.li = performance.now();
       try { yield* G.apply(null, args); }

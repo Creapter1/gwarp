@@ -19,9 +19,12 @@
     try{
       if(localStorage.getItem('gwarp-off-song-identity')==='1')return;
       var base=(document.currentScript&&document.currentScript.src||'').replace(/[?#].*$/,'').replace(/[^\/]*$/,'');
+      /* 10 Dec 2026 (bigproj): the add-ons get this file's own ?v= release tag, so after an update a browser never mixes a new
+         app.html with old cached add-ons (no tag = desktop build = no tag, like before) */
+      var tag=((document.currentScript&&document.currentScript.src||'').match(/\?v=[^&#]*/)||[''])[0];
       var add=function(src,next){
         try{
-          var s=document.createElement('script'); s.src=base+src; s.async=false;
+          var s=document.createElement('script'); s.src=base+src+tag; s.async=false;
           s.onload=function(){try{next&&next();}catch(e){}};
           s.onerror=function(){try{s.remove();}catch(e){}};
           (document.head||document.documentElement).appendChild(s);

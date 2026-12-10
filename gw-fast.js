@@ -70,7 +70,7 @@
   };
   // no other script is running (or waiting): then a loop may go on inside this frame without the trip through the frame loop
   const alone = th => {
-    if (window.GW_FAST_ALONE === false) { const G = window.GW; return !(G.__act > 1 || G.__actPrev > 1); }
+    if (!swAlone) { const G = window.GW; return !(G.__act > 1 || G.__actPrev > 1); }
     const T = window.Engine.threads, n = T.length; if (n === 1) return T[0] === th; if (n > 64) return false;
     for (let i = 0; i < n; i++) { const t = T[i]; if (t !== th && t && !t.finished) return false; } return true;
   };
@@ -78,8 +78,12 @@
      26 Nov (Claude, speed): when this is the only script and nothing asked for a redraw, the frame loop would just start this same script
      again (Scratch's rule: keep running scripts until a redraw is asked or the frame time is used). So go on here, without the trip
      through the frame loop. Checks the clock every 64 passes. Off: window.GW_FAST_SOLO = false */
+  /* 10 Dec (Claude, speed): the two off switches are read once per frame. Reading a window property nobody set is slow (the browser also
+     looks for a page element of that name) and they were read on every pass of every looping script. More than 64 scripts: not alone. */
+  let swAt = -1, swSolo = true, swAlone = true;
+  const sw = () => { const t = window.GW.__frameAt; if (t !== swAt) { swAt = t; swSolo = window.GW_FAST_SOLO !== false; swAlone = window.GW_FAST_ALONE !== false; } };
   rt.pass = (th, W) => {
-    if (!W) { const G = window.GW; if (G.__redraw || window.GW_FAST_SOLO === false || !G.__frameAt || !alone(th)) return true; if ((++rt.solo & 63) === 0 && performance.now() - G.__frameAt > (G.__work || 12)) return true; return false; }
+    if (!W) { sw(); if (swAlone && window.Engine.threads.length > 64) return true; const G = window.GW; if (G.__redraw || !swSolo || !G.__frameAt || !alone(th)) return true; if ((++rt.solo & 63) === 0 && performance.now() - G.__frameAt > (G.__work || 12)) return true; return false; }
     if ((++rt.solo & 63) === 0 && performance.now() - rt.start > R.WARP_MS) { R.heavy(th, rt.start); return true; } return false;
   };
   /* 7 Dec 2026 (Claude, owner: "forever turn 15 degrees, add another turn block - it should spin faster right away, like TurboWarp"):
@@ -107,7 +111,7 @@
   GW.__warpMark = GW.__warpMark || (t => { const a = GW.__warpLong || (GW.__warpLong = []); a.push(t); if (a.length > 64) a.shift(); GW.__warpLongAt = t; });
   rt.hot = (ahead) => { const t = performance.now(); if (t + (ahead > 0 ? ahead : 0) - rt.start > R.WARP_MS) { GW.__warpMark(t); return true; } return false; };
   // not warp: may a loop go on inside this frame without a pause? (the same rules as rt.pass: no redraw asked, no other script running)
-  rt.solo1 = th => { const G = window.GW; return window.GW_FAST_SOLO !== false && !!G.__frameAt && !G.__redraw && alone(th); };
+  rt.solo1 = th => { sw(); if (swAlone && window.Engine.threads.length > 64) return false; const G = window.GW; return swSolo && !!G.__frameAt && !G.__redraw && alone(th); };
   // not warp: this frame's script time (or this turn's 10 ms) is used up
   rt.soloUp = () => { const t = performance.now(), G = window.GW; return t - G.__frameAt > (G.__work || 12) || t - rt.start > R.FRAME_MS; };
   // a hot loop stopped for time: pause now (warp: the same note as the block counter gives)
@@ -281,7 +285,7 @@
       case 'op_join': return two((x, y) => V(`(${S_(x)}+${S_(y)})`, 's'));
       case 'op_contains': return two((x, y) => V(`(${S_(x)}).toLowerCase().includes((${S_(y)}).toLowerCase())`, 'b'));   // 1 Dec: the same test as G9.evalNode
       case 'op_round': return one(x => V(`Math.round(${N_(x)})`, 'n'));
-      case 'op_mathop': return one(x => { const F1 = { sin: ['R10(Math.sin(N0(X)*DG))', 'N'], cos: ['R10(Math.cos(N0(X)*DG))', 'N'], abs: ['Math.abs(N0(X))', 'n'], floor: ['Math.floor(N0(X))', 'n'], ceiling: ['Math.ceil(N0(X))', 'n'], sqrt: ['Math.sqrt(N0(X))', 'N'] }[nd.op]; const R1 = c => (INL() && c.startsWith('R10(') ? `(Math.round(${c.slice(4, -1)}*1e10)/1e10)` : c);   // in a hot loop the rounding is written in place; sin / cos are -1..1 or NaN, so no "is it finite" check is needed (NaN stays NaN)
+      case 'op_mathop': return one(x => { const F1 = { sin: ['R10(Math.sin(Math.PI*N0(X)/180))', 'N'], cos: ['R10(Math.cos(Math.PI*N0(X)/180))', 'N'], abs: ['Math.abs(N0(X))', 'n'], floor: ['Math.floor(N0(X))', 'n'], ceiling: ['Math.ceil(N0(X))', 'n'], sqrt: ['Math.sqrt(N0(X))', 'N'] }[nd.op]; const R1 = c => (INL() && c.startsWith('R10(') ? `(Math.round(${c.slice(4, -1)}*1e10)/1e10)` : c);   // in a hot loop the rounding is written in place; sin / cos are -1..1 or NaN, so no "is it finite" check is needed (NaN stays NaN)
         if (F1 && window.GW_FAST_MATHOP !== false && (nd.op === 'sin' || nd.op === 'cos')) { const v = V(R1(x.t === 'n' ? F1[0].replace('N0(X)', () => x.c) : x.t === 'N' ? F1[0].replace('N0(X)', () => `(${x.c}||0)`) : F1[0].replace('X', () => x.c)), F1[1]); v.b1 = true; return v; }
         return F1 && window.GW_FAST_MATHOP !== false ? V(R1(x.t === 'n' ? F1[0].replace('N0(X)', () => x.c) : x.t === 'N' ? F1[0].replace('N0(X)', () => `(${x.c}||0)`) : F1[0].replace('X', () => x.c)), F1[1])   /* a sure number ('n') is used as it is */ : V(`mathop(${x.c},${S(nd.op)})`, 'a'); });
       /* 29 Nov: the length of a join is the sum of the two lengths (a word in the block has a known length): no new text is made */
@@ -307,7 +311,7 @@
   // the old interface (tests and older callers): JavaScript text of a value, or null
   function expr(nd, bool) { if (!nd) return bool ? 'false' : '""'; const e = ex(nd); return e === null ? null : bool ? B_(e) : e.c; }
   const PRE = 'const G=window.GW,G9=window.GW9,ENG=window.Engine,F=G9.fastFN0,{num,cmp,mathop,nf}=G9.fastK,FR=window.GW_FAST_RT,cn=FR.cn,vh=FR.vh,lh=FR.lh,ph=FR.ph,bool=FR.bool,idx=FR.idx,EMPTY=[];' +
-    'let _t;const LMAX=FR.lmax(),EVN=(th,n,x,o)=>{o.__thread=th;return G9.evalNode(th,n,x,o);},isI=v=>typeof v==="number"?Number.isInteger(v):typeof v==="boolean"?true:!String(v).includes("."),rnd=(f,t)=>{const a=num(f),b=num(t),lo=Math.min(a,b),hi=Math.max(a,b);if(lo===hi)return lo;if(isI(f)&&isI(t))return lo+Math.floor(Math.random()*(hi+1-lo));return Math.random()*(hi-lo)+lo;};const lv=v=>typeof v==="number"&&v-v===0&&(v!==0||1/v>0)?v:String(v);const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
+    'let _t;const LMAX=FR.lmax(),EVN=(th,n,x,o)=>{o.__thread=th;return G9.evalNode(th,n,x,o);},isI=v=>typeof v==="number"?(v!==v||(Number.isInteger(v)&&Math.abs(v)<1e21)):typeof v==="boolean"?true:!String(v).includes("."),rnd=(f,t)=>{const a=num(f),b=num(t),lo=Math.min(a,b),hi=Math.max(a,b);if(lo===hi)return lo;if(isI(f)&&isI(t))return lo+Math.floor(Math.random()*(hi+1-lo));return Math.random()*(hi-lo)+lo;};const lv=v=>typeof v==="number"&&v-v===0&&(v!==0||1/v>0)?v:String(v);const mod=(a,b)=>{let r=a%b;if(r/b<0)r+=b;return r;},modp=(a,b)=>{const r=a%b;return r<0?r+b:r;},gtN=(x,c,n)=>x===x?x>c:n,ltN=(x,c,n)=>x===x?x<c:n,eqN=(x,c,n)=>x===x?x===c:n,item=(a,v)=>{const i=idx(v,a.length);return i?(a[i-1]??""):"";},nz=x=>x===x?x:0,' +
     'LA=(h,n)=>(h!==null?h[n]:ENG.lists?.[n])||EMPTY,LG=FR.LG,pr=(h,n)=>h!==null?h[n]:0,tmr=()=>{const n=ENG.clockNow?ENG.clockNow():performance.now();return (n-(ENG.timerStarted||n))/1000;},' +
     'gtc=(x,c)=>typeof x==="number"&&x===x?x>c:cmp(x,c)>0,ltc=(x,c)=>typeof x==="number"&&x===x?x<c:cmp(x,c)<0,eqc=(x,c)=>typeof x==="number"&&x===x?x===c:cmp(x,c)===0,' +
     'DG=Math.PI/180,R10=r=>Number.isFinite(r)?Math.round(r*1e10)/1e10:r,N0=x=>Number(x)||0,rd=(o,th,n)=>{if(o){const v=o[n];if(v!==undefined)return v;}return vg(th,n);},vg=(th,n)=>{const o=vh(th,n);if(!o)return G9.scopedValue(th,n,true);const v=o[n];return v===undefined?G9.scopedValue(th,n,true):v;},' +
@@ -717,13 +721,16 @@
     const fn = fnFor(bl); if (!fn) { stats.fellBack++; return false; }
     th.callStack = []; th.__gen = fn(th, rt); stats.started++; return true;
   }
+  /* Claude (10 Dec, speed): no function made and no clock read per step: the step's start time is the one the runner just read
+     (start), and the long-step note below is only looked at when the script is (or was) inside a My Block */
+  const wf = f => f.type === 'custom' && f.warp;
   function drive(th, start) {
     const o = rt.ops, nx = rt.nx, s = rt.start; rt.ops = 0; rt.nx = 50; rt.start = start; let r;
-    const wf = f => f.type === 'custom' && f.warp, w0 = !!(th.callStack && th.callStack.some(wf)), t0 = performance.now();
+    const w0 = !!(th.callStack && th.callStack.length && th.callStack.some(wf)), t0 = start;
     try { r = th.__gen.next(); } catch (e) { console.warn('[G-Warp fast] script stopped by an error', e); stats.lastError = String(e && e.message || e); th.finished = true; r = null; }
     rt.ops = o; rt.nx = nx; rt.start = s;
     // 8 Dec 2026 (Claude): a long step inside a "run without screen refresh" block is long because the project asked for it (see rt.hot)
-    { const t = performance.now(); if (t - t0 > 50 && (w0 || (th.callStack && th.callStack.some(wf)))) GW.__warpMark(t); }
+    if (w0 || (th.callStack && th.callStack.length)) { const t = performance.now(); if (t - t0 > 50 && (w0 || th.callStack.some(wf))) GW.__warpMark(t); }
     if (rt.mv) { rt.mv = 0; GW.refreshVariableMonitors?.(); } if (rt.ml) { rt.ml = 0; GW.refreshListMonitors?.(); }
     if (r && r.done) th.finished = true;
   }
