@@ -753,4 +753,28 @@
   let premakeDue = false;
   addEventListener('click', e => { try { if (e.target && e.target.closest && e.target.closest('#greenFlagBtn')) premakeDue = true; } catch (x) {} }, true);
   window.GW_FAST = { version: '3.1', start, drive, stats, on, expr, premake };
+  /* 9 Dec 2026 (A3, freezes in GTA_ONLINE / Glitch Hunt / Factory 3D: the made code of a script or My Block was written at its first run,
+     in the middle of the game). While the editor sleeps (project stopped, no input for 1.5 s, see GW_IDLE in gw-run-throttle.js) the code of
+     every My Block and every script is written ahead, about 40 ms at a time in idle time, so a game starts with its code ready. Same blocks,
+     same code; only the moment differs. A change in the code area starts it again at the next sleep. Off: window.GW_FAST_IDLE_MAKE = false */
+  let idleBusy = false, idleDone = '', idleDefs = '';
+  const idleQueue = () => { if (idleBusy) return; idleBusy = true; (window.requestIdleCallback || (f => setTimeout(f, 100)))(idleMake, { timeout: 2000 }); };
+  function idleMake(dl) {
+    idleBusy = false; if (window.GW_FAST_IDLE_MAKE === false || !on()) return; const E = window.Engine;
+    if (!E || E.isRunning || (E.threads && E.threads.length) || !(window.GW_IDLE && window.GW_IDLE.asleep)) return;
+    R = R || GW.__runner; if (!R) return; const ep = GW.__wsEpoch, te = GW.__typeEp, key = ep + ':' + te, t0 = performance.now();
+    const room = () => (dl && typeof dl.timeRemaining === 'function' && !dl.didTimeout ? dl.timeRemaining() > 3 : performance.now() - t0 < 40);
+    if (idleDefs !== key) {   // first the My Blocks (G-Warp's own green-flag pass, which writes for up to 60 ms each time)
+      const c0 = stats.compiled, pm = stats.premade, pms = stats.premakeMs; try { premake(); } catch (e) {} stats.premade = pm; stats.premakeMs = pms;
+      if (stats.compiled === c0) idleDefs = key; if (GW.__wsEpoch === ep && GW.__typeEp === te) idleQueue(); return; }
+    const ws = document.getElementById('workspaceCanvas'); let all = true, wrote = false;
+    if (ws) for (const st of ws.children) { if (!st.classList || !st.classList.contains('block-stack')) continue;   // then every script under a hat
+      const h = st.firstElementChild, t = (h && h.dataset && h.dataset.type) || ''; if (!h || t === 'define_custom' || !(/^when/.test(t) || h.classList.contains('gw-hat-block'))) continue;
+      const bl = [...st.children].slice(1); if (!bl.length || !bl.every(b => b.classList && b.classList.contains('scratch-block'))) continue;
+      const m = made.get(bl[0]); if (m && m.ep === ep && m.te === te && m.n === bl.length && m.first === bl[0]) continue;
+      if (wrote && !room()) { all = false; break; } fnFor(bl); wrote = true; }
+    if (GW.__wsEpoch !== ep || GW.__typeEp !== te) return;   // the code changed meanwhile: the next sleep starts again
+    if (all) idleDone = key; else idleQueue();
+  }
+  if (window.GW_IDLE && window.GW_IDLE.on) window.GW_IDLE.on(sleeping => { if (sleeping && idleDone !== GW.__wsEpoch + ':' + GW.__typeEp) idleQueue(); });
 })();

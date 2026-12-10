@@ -207,7 +207,9 @@
       mode: text(s.mode, 'major'),
       parts: int(s.parts, 12, 1, MAX_PARTS),
       sound: text(s.sound, ''),
+      space: text(s.space, ''),     // Claude (9 Dec): Stereo / 3D / 8D / 3D + 8D comes back when the song is opened again
       tune: text(s.tune, ''),
+      libMel: text(s.libMel, ''),   // Claude (9 Dec): the melody picked from the Melody list
       vol: num(s.vol, 0.8),
       seed: int(s.seed, 0),
       genre: text(s.genre, ''),
