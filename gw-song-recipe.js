@@ -234,6 +234,7 @@
       nameAtSave: text(o.nameAtSave, text(o.name, text(s.name, 'Song')))
     };
     if (s.modeOverride != null) recipe.modeOverride = clone(s.modeOverride);
+    if (isObject(s.groove)) recipe.groove = clone(s.groove);   // Claude (10 Dec): the backing / bass / drum patterns Surprise me picked (only when the song has them)
     recipe.id = text(o.id, '') || recipeId(recipe);
     return recipe;
   }

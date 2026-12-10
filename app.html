@@ -42,7 +42,7 @@ L.ready=function(){build();return!!L.el;};
 window.gwPlayer.info().then(function(i){L.info=i||{};build();},function(){L.info={};build();});
 var mo=new MutationObserver(function(){if(document.body){build();if(L.el)mo.disconnect();}});mo.observe(document.documentElement,{childList:true});
 document.addEventListener('DOMContentLoaded',build);})();}</script>
-<script src="gw-run-throttle.js?v=15730"></script>
+<script src="gw-run-throttle.js?v=15740"></script>
 <script id="gw-claude-icons">/* Claude (22 Nov, owner rule "no emojis in G-Warp's UI - use real icons"): GW_I makes a Font Awesome icon,
    GW_EMOJI_FA turns the emoji kept in recipe / tip data into the matching icon when it is shown. */
 window.GW_I=c=>{const i=document.createElement('i');i.className='fa-solid '+c;i.setAttribute('aria-hidden','true');return i;};
@@ -1506,6 +1506,7 @@ details.gw7-classic[open] > summary{margin-bottom:10px}
 .gwarr-layerbtn i{font-size:10px;color:var(--gw7-faint)}
 #gwArrLayerPop{position:absolute;z-index:20;width:250px;max-width:calc(100% - 16px);display:flex;flex-direction:column;gap:3px;background:var(--gw7-ink1);border:1px solid var(--gw7-line);border-top:3px solid var(--c);border-radius:12px;padding:10px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
 #gwArrLayerPop[hidden]{display:none}
+#gwArrLayerPop .gwarr-pop-groove{display:flex;align-items:center;gap:6px;margin:2px 0 3px;padding-bottom:6px;border-bottom:1px solid var(--gw7-line);font-size:12px}#gwArrLayerPop .gwarr-pop-groove select{flex:1;min-width:0;font-size:12px}
 .gwarr-pop-head{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
 .gwarr-pop-head b{font-size:13px;color:var(--gw7-text)}
 /* Claude (8 Dec, owner): the "Spark Studio" button right next to the layer name */
@@ -5063,7 +5064,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.73.0',label:'Beta v15.73.0',title:'ZapWarp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.74.0',label:'Beta v15.74.0',title:'ZapWarp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -9717,6 +9718,12 @@ nodes.push(el);cur=b.next;}return nodes;};
      “Playful” keeps the old sound. */
   CATALOG.melody.push(['Bell Synth', 'synth:bell'], ['Dark Pluck', 'synth:darkpluck']);
   CATALOG.backing.push(['Warm Keys', 'synth:keys'], ['Wide Pad', 'synth:widepad']);
+  /* Claude (10 Dec, owner: "every song sounds the same ... almost every song uses the warm / white pad"): more sounds, all built-in
+     synths (SYNTH2 / drum2 below), so Surprise me and the instrument lists have real variety. Added at the end: old songs keep theirs. */
+  CATALOG.melody.push(['Chip Lead', 'synth:chip']);
+  CATALOG.backing.push(['Piano Chords', 'synth:piano'], ['Drawbar Organ', 'synth:organ'], ['Synth Stabs', 'synth:stab'], ['Brass Section', 'synth:brass'], ['Funk Guitar', 'synth:gtr'], ['Glass Bells', 'synth:glass'], ['Choir Pad', 'synth:choir'], ['Chip Arp', 'synth:chip'], ['Lo-fi Keys', 'synth:lofikeys'], ['Pizzicato', 'synth:pizz']);
+  CATALOG.bass.push(['Reese Bass', 'synth:reese'], ['Acid Bass', 'synth:acid'], ['Upright Bass', 'synth:upright'], ['FM Bass', 'synth:fmbass'], ['Chip Bass', 'synth:chipbass']);
+  CATALOG.drums.push(['909 Kit', 'kit:909'], ['Jazz Brushes', 'kit:jazz'], ['Chip Kit', 'kit:chip'], ['Rock Kit', 'kit:rock'], ['Bongos', 'part:bongo'], ['Tambourine', 'part:tamb']);
   const MODERN_SWAP = { 'Music Box': 'Bell Synth', 'Pluck Synth': 'Dark Pluck', 'Synth Pad': 'Wide Pad', 'Rhodes Keys': 'Warm Keys' };
   const modern = () => S.sound !== 'classic';
   const DUSTY = ['lofi', 'boombap', 'rnb', 'jazz', 'sexydrill'];
@@ -9751,7 +9758,18 @@ nodes.push(el);cur=b.next;}return nodes;};
     country: { kick: [[0, 8], [0, 8], [0, 6, 8]], snare: [[], [4, 12], [2, 4, 6, 10, 12, 14]], hat: [E8, E8, E8] },
     jazz: { ride: [[0, 4, 6, 8, 12, 14], [0, 4, 6, 8, 12, 14], [0, 4, 6, 8, 10, 12, 14]], kick: [[], [0], [0, 10]], hat: [[4, 12], [4, 12], [4, 12]], snare: [[], [], [7]] },
     reggae: { kick: [[8], [8], [8, 15]], rim: [[], [8], [8]], hat: [E8, E8, E8] },
-    orchestral: { timp: [[], [0], [0, 8]] }
+    orchestral: { timp: [[], [0], [0, 8]] },
+    /* Claude (10 Dec): patterns Surprise me (and the Pattern box of the Drums row) can pick; a genre's own beat is unchanged */
+    jungle: { kick: [[0, 10], [0, 2, 10], [0, 2, 10, 11]], snare: [[], [4, 12], [4, 7, 9, 12, 15]], hat: [E8, E8, E16], ohat: [[], [], [14]] }, // drum and bass breakbeat
+    dnbhalf: { kick: [[0], [0, 10], [0, 10, 11]], snare: [[], [8], [8]], hat: [E8, E8, E16] }, // half-time drum and bass
+    drill2: { kick: [[0], [0, 10], [0, 3, 10, 13]], snare: [[], [8], [8]], hat: [[0, 4, 8, 12], [0, 2.67, 5.33, 8, 10.67, 13.33], [0, 1.33, 2.67, 4, 5.33, 6.67, 8, 10.67, 12, 13.33, 14.67]] }, // UK drill: triplet hats
+    disco: { kick: [FOUR, FOUR, FOUR], snare: [[], [4, 12], [4, 12]], hat: [E8, E16, E16], ohat: [[], OFF, OFF] },
+    perreo: { kick: [[0, 8], FOUR, FOUR], clap: [[], [3, 6, 11, 14], [3, 6, 11, 14]], rim: [[], [7, 15], [7, 10, 15]], hat: [E8, E8, E16] }, // dembow with claps and rims
+    halftime: { kick: [[0], [0, 10], [0, 3, 10]], snare: [[], [8], [8]], hat: [E8, E8, E16] },
+    bossa: { kick: [[0, 8], [0, 6, 8, 14], [0, 6, 8, 14]], rim: [[], [0, 3, 6, 10, 13], [0, 3, 6, 10, 13]], hat: [E8, E8, E16] },
+    chip: { kick: [[0, 8], [0, 8, 10], [0, 3, 8, 10]], snare: [[], [4, 12], [4, 12, 14, 15]], hat: [E8, E8, E16] }, // chiptune
+    march: { kick: [[0], [0, 8], [0, 8]], snare: [[], [0, 3, 4, 8, 11, 12], [0, 2, 3, 4, 6, 8, 10, 11, 12, 14]], timp: [[], [0], [0, 8]] },
+    shuffle: { kick: [[0, 8], [0, 8, 10.67], [0, 2.67, 8, 10.67]], snare: [[], [4, 12], [4, 12]], hat: [[0, 4, 8, 12], [0, 2.67, 4, 6.67, 8, 10.67, 12, 14.67], [0, 2.67, 4, 6.67, 8, 10.67, 12, 14.67]] }
   };
   const BASSLINES = { // [step, length, role]  roles: r root, 3 third, 5 fifth, 8 octave, 7 flat seven
     bouncy: [[0, 3, 'r'], [3, 1, 'r'], [6, 2, '8'], [8, 3, '5'], [12, 2, 'r'], [14, 2, '8']],
@@ -9765,7 +9783,15 @@ nodes.push(el);cur=b.next;}return nodes;};
     funk: [[0, 1, 'r'], [3, 1, '8'], [6, 1, 'r'], [7, 1, '7'], [10, 2, 'r'], [12, 1, '5'], [14, 1, '8']],
     afro: [[0, 3, 'r'], [6, 2, '5'], [10, 3, 'r'], [14, 2, '8']],
     dembow: [[0, 3, 'r'], [3, 3, 'r'], [8, 3, '5'], [11, 3, 'r']],
-    boomchick: [[0, 4, 'r'], [8, 4, '5']]
+    boomchick: [[0, 4, 'r'], [8, 4, '5']],
+    /* Claude (10 Dec): bass styles Surprise me (and the Pattern box of the Bass row) can pick */
+    roll: [[0, 3, 'r'], [3, 3, 'r'], [6, 4, '8'], [10, 6, 'r']], // rolling drum and bass
+    sub: [[0, 6, 'r'], [10, 6, 'r']], // sub hits with the kick
+    octave: E8.map(s => [s, 1.6, s % 4 === 2 ? '8' : 'r']), // disco octaves
+    drill808: [[0, 6, 'r'], [6, 2, '8'], [8, 3, '5'], [11, 3, 'r'], [14, 2, '8']], // legato: the 808 slides between the notes
+    syncop: [[0, 2, 'r'], [3, 1, 'r'], [6, 2, '5'], [8, 2, '8'], [11, 1, 'r'], [12, 2, '5'], [14, 2, '3']],
+    eighths: E8.map(s => [s, 1.7, 'r']),
+    gallop: [[0, 1, 'r'], [1, 1, 'r'], [2, 2, 'r'], [4, 1, 'r'], [5, 1, 'r'], [6, 2, '5'], [8, 1, 'r'], [9, 1, 'r'], [10, 2, 'r'], [12, 1, 'r'], [13, 1, 'r'], [14, 2, '8']]
   };
   const RHYTHMS = { // melody: 16th steps across 2 bars and lengths
     bouncy: [[0, 2], [2, 2], [4, 2], [6, 2], [8, 3], [11, 1], [12, 4], [16, 2], [18, 2], [20, 4], [24, 2], [26, 2], [28, 4]],
@@ -9951,6 +9977,162 @@ nodes.push(el);cur=b.next;}return nodes;};
     hop: lv => (lv >= 2 ? E8.map(x => [x, 1.5, x % 4 === 2 ? '8' : 'r']) : null), // 2D platformer: root / octave hops (calm parts keep long notes)
     pulse: lv => (lv >= 1 ? E8.map(x => [x, 1, 'r', 0.75]) : null)
   };
+  /* ---------- Claude (10 Dec, owner: "Surprise Me should surprise me ... random melody, random backing, random bass, random drums"):
+     GROOVES. S.groove = { backing, bass, drums } (each optional) plays the song's backing / bass / drums in that pattern instead of
+     the genre's own. Surprise me picks them (with the sounds) from pools that suit the genre and the mood; the Pattern box in a
+     row's instrument list changes them; picking a genre, theme or Sound brings back the style's own. A song without S.groove
+     (every song saved before, Generate, a style you pick) plays exactly as before. Section changes (other genres) keep their own. */
+  const BK_GROOVE = { held: 'Held chords', halves: 'Half notes', stabs: 'Stabs', offbeat: 'Off-beat stabs', pump: 'Pumping 8ths', syncop: 'Syncopated chords', strum: 'Strum', skank: 'Reggae skank', comp: 'Jazz comping', gated: 'Trance gate', arp: 'Arpeggio', broken: 'Broken chords' };
+  const BK_HITS = { halves: [[0, 7.5], [8, 7.5]], stabs: [[0, 1.8], [6, 1.8], [8, 1.8], [14, 1.8]], offbeat: [[2, 1.4], [6, 1.4], [10, 1.4], [14, 1.4]], pump: E8.map(s => [s, 1.5]), syncop: [[0, 2.5], [3, 2.5], [6, 3.5], [10, 2.5], [13, 2.5]], strum: [[0, 2.6], [3, 2.6], [6, 1.8], [8, 2.6], [11, 2.6], [14, 1.8]], skank: [[4, 1.2], [12, 1.2]], comp: [[3, 1.8], [6, 1.4], [11, 2.4]], gated: E16.map(s => [s, 0.7]) };
+  const BS_GROOVE = { sparse: 'Long notes', bouncy: 'Bouncy', fast: 'Fast 8ths', eighths: 'Driving 8ths', gallop: 'Gallop', trap: 'Trap 808', drill808: '808 slides', sub: 'Sub hits', roll: 'Rolling', house: 'Off-beat', octave: 'Disco octaves', funk: 'Funk', syncop: 'Syncopated', walking: 'Walking', reggae: 'Reggae', afro: 'Afro', dembow: 'Dembow', boomchick: 'Boom-chick', epic: 'Epic', pedal: 'Pedal', pulse: 'Pulse', swell: 'Swell', long: 'Very long notes', drive: 'Drive', hop: 'Octave hops' };
+  const DR_GROOVE = { pop: 'Pop', rock: 'Rock', shuffle: 'Shuffle', country: 'Country', funk: 'Funk', disco: 'Disco', citypop: 'City pop', house: 'House', electro: 'Electro', techno: 'Techno', tropical: 'Tropical house', garage: 'UK garage 2-step', jersey: 'Jersey club', dnb: 'Drum and bass', jungle: 'Jungle breakbeat', dnbhalf: 'Half-time drum and bass', electronica: 'Electronica', chip: 'Chiptune', trap: 'Trap', drill: 'Drill', drill2: 'UK drill triplets', phonk: 'Phonk', halftime: 'Half-time', lofi: 'Lo-fi', boombap: 'Boom bap', westcoast: 'West coast', worldhh: 'World hip hop', rnb: 'R&B', jazz: 'Jazz swing', bossa: 'Bossa', reggaeton: 'Reggaeton dembow', perreo: 'Perreo', dancehall: 'Dancehall', afro: 'Afrobeats', reggae: 'Reggae one drop', orchestral: 'Timpani', march: 'March' };
+  const GROOVES = { backing: BK_GROOVE, bass: BS_GROOVE, drums: DR_GROOVE };
+  const grooveOf = stem => { const v = S.groove && typeof S.groove === 'object' ? S.groove[stem] : null; return v && GROOVES[stem][v] ? v : null; };
+  const grooveBass = (name, lv) => { const st = BASS_STYLE[name]; if (st) return st(lv); return lv >= 2 ? BASSLINES[name] || null : null; };
+  /* the pools: per genre, the melody sounds | backing sounds | backing patterns | bass sounds | bass styles | kits | extra percussion | drum patterns */
+  const VARY = {
+    dnb: 'Pluck Synth,Lead Synth,Bell Synth,Vocal Chops,Grand Piano,Dark Pluck|Wide Pad,Synth Stabs,Piano Chords,Glass Bells,Choir Pad,String Ensemble|held,stabs,offbeat,arp,gated,halves|Reese Bass,Sub Bass,Synth Bass,Acid Bass|roll,sub,sparse,fast,trap|Breakbeat Kit,909 Kit,Rock Kit|Shaker,Tambourine,Hand Claps|dnb,jungle,dnbhalf',
+    electro: 'Lead Synth,Pluck Synth,Vocal Chops,Bell Synth,Chip Lead|Synth Stabs,Wide Pad,Arpeggiator,Piano Chords,Brass Section,Glass Bells|stabs,offbeat,pump,arp,gated,held|Synth Bass,Acid Bass,FM Bass,Reese Bass|house,octave,bouncy,fast,pulse|909 Kit,Pop Kit,Breakbeat Kit|Hand Claps,Shaker,Tambourine|electro,house,disco,techno',
+    house: 'Grand Piano,Vocal Chops,Pluck Synth,Lead Synth,Bell Synth|Piano Chords,Synth Stabs,Drawbar Organ,Warm Keys,Glass Bells,Wide Pad|offbeat,stabs,syncop,pump,held|Synth Bass,Sub Bass,FM Bass,Acid Bass|house,octave,syncop,bouncy|909 Kit,Pop Kit|Hand Claps,Shaker,Tambourine,Bongos|house,disco,garage,tropical',
+    techhouse: 'Vocal Chops,Pluck Synth,Dark Pluck,Lead Synth|Synth Stabs,Drawbar Organ,Wide Pad,Arpeggiator,Glass Bells|offbeat,stabs,gated,syncop|Acid Bass,Synth Bass,Reese Bass|house,pulse,syncop,octave|909 Kit,Pop Kit|Shaker,Hand Claps,Bongos|techno,house,disco',
+    techno: 'Pluck Synth,Lead Synth,Dark Pluck,Bell Synth,Chip Lead|Arpeggiator,Synth Stabs,Wide Pad,Choir Pad,Glass Bells|arp,gated,stabs,offbeat,held|Acid Bass,Sub Bass,Synth Bass,Reese Bass|pulse,fast,house,roll|909 Kit,Pop Kit,Breakbeat Kit|Hand Claps,Shaker|techno,electro,house',
+    phonk: 'Pluck Synth,Dark Pluck,Bell Synth,Vocal Chops|Wide Pad,Choir Pad,Piano Chords,Glass Bells,Drawbar Organ|held,halves,stabs,arp|808 Bass,Sub Bass,Reese Bass|trap,drill808,sparse,sub|808 Kit|808 Hi-Hats,Hand Claps|phonk,trap,halftime',
+    garage: 'Vocal Chops,Pluck Synth,Grand Piano,Bell Synth|Drawbar Organ,Synth Stabs,Warm Keys,Piano Chords,Wide Pad|syncop,stabs,offbeat,held|Sub Bass,Reese Bass,Synth Bass,FM Bass|syncop,sub,bouncy,roll|Pop Kit,909 Kit,Breakbeat Kit|Shaker,Hand Claps,Tambourine|garage,dnbhalf,house',
+    jersey: 'Vocal Chops,Pluck Synth,Bell Synth,Lead Synth,Chip Lead|Synth Stabs,Wide Pad,Piano Chords,Glass Bells,Choir Pad|stabs,offbeat,held,syncop|808 Bass,Sub Bass,Synth Bass|bouncy,trap,syncop,sub|808 Kit,909 Kit,Breakbeat Kit|Hand Claps,808 Hi-Hats|jersey,perreo,trap',
+    electronica: 'Pluck Synth,Bell Synth,Music Box,Flute,Chip Lead|Arpeggiator,Glass Bells,Wide Pad,Lo-fi Keys,Choir Pad,Chip Arp,Pizzicato|arp,broken,held,halves,gated|Sub Bass,Synth Bass,FM Bass,Reese Bass|sparse,sub,pulse,syncop|Lo-fi Kit,Pop Kit,909 Kit,Chip Kit|Shaker,Tambourine|electronica,halftime,bossa,lofi',
+    tropical: 'Pluck Synth,Music Box,Flute,Vocal Chops,Bell Synth|Acoustic Guitar,Glass Bells,Piano Chords,Synth Stabs,Warm Keys|offbeat,strum,syncop,stabs,broken|Sub Bass,FM Bass,Synth Bass,Electric Bass|house,syncop,afro,bouncy|Pop Kit,909 Kit|Shaker,Bongos,Hand Claps,Tambourine|tropical,house,afro,perreo',
+    trap: 'Music Box,Bell Synth,Dark Pluck,Grand Piano,Flute,Vocal Chops|Piano Chords,String Ensemble,Choir Pad,Glass Bells,Wide Pad,Pizzicato|held,halves,arp,broken,stabs|808 Bass,Sub Bass,Reese Bass|trap,drill808,sparse,sub|808 Kit|808 Hi-Hats,Hand Claps,Shaker|trap,halftime,phonk,drill',
+    drill: 'Grand Piano,Bell Synth,Dark Pluck,Music Box,Flute|String Ensemble,Piano Chords,Choir Pad,Pizzicato,Glass Bells|held,halves,broken,stabs|808 Bass,Sub Bass|drill808,trap,sparse|808 Kit|808 Hi-Hats,Hand Claps|drill,drill2,halftime',
+    sexydrill: 'Vocal Chops,Bell Synth,Grand Piano,Flute|Warm Keys,Lo-fi Keys,Piano Chords,Glass Bells,Choir Pad|held,halves,broken,syncop|808 Bass,Sub Bass|drill808,trap,sparse|808 Kit|Hand Claps,808 Hi-Hats|drill2,drill,rnb',
+    lofi: 'Grand Piano,Flute,Bell Synth,Music Box,Electric Guitar|Lo-fi Keys,Warm Keys,Piano Chords,Acoustic Guitar,Glass Bells,Funk Guitar|held,comp,broken,halves,syncop|Sub Bass,Upright Bass,Electric Bass,FM Bass|sparse,walking,sub,syncop|Lo-fi Kit,Jazz Brushes|Shaker,Tambourine,Bongos|lofi,boombap,bossa,shuffle,jazz',
+    boombap: 'Brass,Grand Piano,Flute,Electric Guitar,Vocal Chops|Warm Keys,Piano Chords,Lo-fi Keys,Brass Section,Drawbar Organ,String Ensemble|stabs,held,comp,syncop|Electric Bass,Upright Bass,FM Bass|sparse,walking,syncop,funk|Lo-fi Kit,Breakbeat Kit,Rock Kit|Shaker,Tambourine|boombap,lofi,shuffle',
+    westcoast: 'Lead Synth,Pluck Synth,Vocal Chops,Bell Synth|Wide Pad,Synth Stabs,Warm Keys,Drawbar Organ,Brass Section|held,stabs,syncop,halves|Synth Bass,FM Bass,808 Bass|sparse,syncop,bouncy,funk|Pop Kit,808 Kit,909 Kit|Hand Claps,Shaker,Tambourine|westcoast,boombap,rnb',
+    worldhh: 'Flute,Pluck Synth,Grand Piano,Bell Synth|Acoustic Guitar,Pizzicato,Glass Bells,Piano Chords,Warm Keys|strum,broken,syncop,held|Electric Bass,Upright Bass,FM Bass|afro,syncop,sparse|Lo-fi Kit,Pop Kit|Shaker,Bongos,Tambourine|worldhh,afro,boombap',
+    afrobeats: 'Pluck Synth,Flute,Bell Synth,Vocal Chops,Grand Piano|Acoustic Guitar,Funk Guitar,Piano Chords,Glass Bells,Synth Stabs|syncop,strum,offbeat,broken|Sub Bass,FM Bass,Electric Bass,808 Bass|afro,syncop,dembow,sub|Pop Kit,909 Kit,Lo-fi Kit|Shaker,Bongos,Tambourine|afro,perreo,dancehall',
+    dancehall: 'Lead Synth,Pluck Synth,Vocal Chops,Bell Synth|Drawbar Organ,Synth Stabs,Piano Chords,Glass Bells|skank,offbeat,stabs,syncop|Sub Bass,808 Bass,FM Bass|dembow,reggae,sub,syncop|808 Kit,909 Kit,Pop Kit|Shaker,Hand Claps,Bongos|dancehall,reggaeton,perreo',
+    reggaeton: 'Pluck Synth,Vocal Chops,Bell Synth,Flute,Grand Piano|Piano Chords,Synth Stabs,Acoustic Guitar,Glass Bells,Wide Pad,Funk Guitar|syncop,stabs,offbeat,strum,held|808 Bass,Sub Bass,FM Bass|dembow,sub,syncop,trap|808 Kit,Pop Kit,909 Kit|Shaker,Bongos,Hand Claps,Tambourine|reggaeton,perreo,dancehall',
+    rock: 'Electric Guitar,Lead Synth,Grand Piano,Brass|Acoustic Guitar,Funk Guitar,Piano Chords,Drawbar Organ,String Ensemble,Brass Section|strum,pump,stabs,held,halves|Electric Bass,Synth Bass,Slap Bass|bouncy,eighths,gallop,fast|Rock Kit,Pop Kit,Breakbeat Kit|Tambourine,Shaker,Hand Claps|rock,pop,shuffle,country',
+    funk: 'Brass,Lead Synth,Electric Guitar,Vocal Chops|Warm Keys,Funk Guitar,Brass Section,Drawbar Organ,Synth Stabs,Piano Chords|syncop,stabs,comp,offbeat|Slap Bass,FM Bass,Electric Bass,Synth Bass|funk,octave,syncop,bouncy|Breakbeat Kit,Rock Kit,Pop Kit|Tambourine,Hand Claps,Bongos|funk,disco,citypop',
+    citypop: 'Lead Synth,Grand Piano,Brass,Electric Guitar,Bell Synth|Warm Keys,Brass Section,Funk Guitar,Synth Stabs,Glass Bells,Piano Chords|syncop,stabs,comp,pump,held|Slap Bass,FM Bass,Electric Bass,Synth Bass|octave,syncop,funk,bouncy|Pop Kit,Rock Kit,Breakbeat Kit|Tambourine,Hand Claps,Shaker|citypop,disco,funk,pop',
+    rnb: 'Vocal Chops,Grand Piano,Bell Synth,Flute|Warm Keys,Lo-fi Keys,Piano Chords,Glass Bells,Choir Pad|held,broken,syncop,halves|Sub Bass,808 Bass,FM Bass,Electric Bass|sparse,trap,syncop,sub|808 Kit,Lo-fi Kit,Jazz Brushes|Hand Claps,Shaker,808 Hi-Hats|rnb,halftime,trap',
+    jazz: 'Brass,Grand Piano,Flute,Vocal Chops|Warm Keys,Piano Chords,Lo-fi Keys,Drawbar Organ,Brass Section|comp,held,broken,syncop|Upright Bass,Electric Bass,FM Bass|walking,sparse,syncop|Jazz Brushes,Lo-fi Kit|Shaker,Bongos|jazz,bossa,shuffle',
+    country: 'Electric Guitar,Flute,Grand Piano,Brass|Acoustic Guitar,Piano Chords,Drawbar Organ,Funk Guitar,String Ensemble|strum,stabs,held,halves|Electric Bass,Upright Bass,Synth Bass|boomchick,walking,bouncy,eighths|Pop Kit,Rock Kit,Jazz Brushes|Tambourine,Shaker|country,shuffle,rock',
+    orchestra: 'Brass,Flute,Grand Piano,Music Box,Bell Synth|String Ensemble,Choir Pad,Pizzicato,Brass Section,Piano Chords,Glass Bells|held,broken,halves,arp,stabs|Sub Bass,Upright Bass,Electric Bass|epic,sparse,swell,long|Pop Kit,Rock Kit|Tambourine|orchestral,march,halftime',
+    reggae: 'Flute,Lead Synth,Brass,Bell Synth|Drawbar Organ,Funk Guitar,Piano Chords,Warm Keys|skank,offbeat,stabs|Electric Bass,Sub Bass,FM Bass|reggae,dembow,sparse|Pop Kit,Lo-fi Kit,Rock Kit|Shaker,Bongos,Tambourine|reggae,dancehall'
+  };
+  const VARY_KEYS = ['mel', 'bk', 'bkp', 'bs', 'bsp', 'kit', 'part', 'drp'];
+  const varyOf = id => { const a = (VARY[id] || VARY.electro).split('|').map(x => x.split(',').filter(Boolean)); return Object.fromEntries(VARY_KEYS.map((k, i) => [k, a[i] || []])); };
+  /* the mood keeps it musical: scary songs never get a funk guitar or a bouncy bass, calm songs no trance gate ... */
+  const VARY_MOOD = {
+    scary: { deny: { mel: ['Chip Lead', 'Vocal Chops', 'Lead Synth', 'Electric Guitar', 'Brass'], bk: ['Funk Guitar', 'Brass Section', 'Chip Arp', 'Drawbar Organ', 'Acoustic Guitar', 'Synth Stabs', 'Warm Keys'], bs: ['Slap Bass', 'FM Bass', 'Chip Bass', 'Electric Bass', 'Acid Bass'], part: ['Tambourine', 'Bongos', 'Hand Claps'] },
+      only: { bkp: ['held', 'halves', 'arp', 'broken', 'gated'], bsp: ['sparse', 'sub', 'pedal', 'pulse', 'long', 'trap', 'drill808', 'roll', 'swell'] }, add: { bsp: ['pedal', 'pulse'], bk: ['Choir Pad', 'String Ensemble'] } },
+    dark: { deny: { mel: ['Chip Lead'], bk: ['Chip Arp', 'Funk Guitar', 'Brass Section'], bkp: ['skank', 'comp', 'pump'], bs: ['Chip Bass'], bsp: ['boomchick', 'reggae', 'octave'] } },
+    calm: { deny: { bk: ['Synth Stabs', 'Chip Arp'], bkp: ['gated', 'pump'], bsp: ['fast', 'gallop', 'eighths', 'roll', 'drive'] } },
+    bright: {}
+  };
+  const moodClass = () => (S.theme === 'horror' || ['suspense', 'fear', 'scary', 'horror'].includes(S.mood) ? 'scary' : ['dark', 'mysterious', 'heavy', 'angry'].includes(S.mood) ? 'dark' : ['chill', 'dreamy', 'elegant'].includes(S.mood) ? 'calm' : 'bright');
+  let lastVary = null;
+  function rollVariety() {
+    const v = varyOf(S.genre), M2 = VARY_MOOD[moodClass()] || {}, one = a => a[Math.floor(Math.random() * a.length)], sw = n => (modern() ? MODERN_SWAP[n] || n : n); // Modern: Music Box plays as Bell Synth ...
+    const pool = k => { let a = v[k].filter(x => !((M2.deny || {})[k] || []).includes(x)); if ((M2.only || {})[k]) a = a.filter(x => M2.only[k].includes(x)); a = [...new Set([...a, ...((M2.add || {})[k] || [])])]; if (!a.length) a = v[k]; return k === 'mel' || k === 'bk' ? [...new Set(a.map(sw))] : a; };
+    const fresh = (k, a) => { const b = a.filter(x => x !== (lastVary || {})[k]); return one(b.length ? b : a); }; // never the same pick twice in a row
+    const chip = ['electro', 'techno', 'electronica', 'jersey'].includes(S.genre) && moodClass() !== 'scary' && Math.random() < (S.theme === 'gaming' ? 0.4 : 0.15);
+    const o = chip ? { mel: 'Chip Lead', bk: 'Chip Arp', bkp: fresh('bkp', ['arp', 'stabs', 'offbeat', 'broken']), bs: 'Chip Bass', bsp: fresh('bsp', ['octave', 'bouncy', 'fast']), kit: 'Chip Kit', drp: 'chip' } // a whole chiptune set
+      : Object.fromEntries(['mel', 'bk', 'bkp', 'bs', 'bsp', 'kit', 'drp'].map(k => [k, fresh(k, pool(k))]));
+    const pads = pool('bk').filter(n => /Pad|String|Choir/.test(n) && n !== o.bk), parts = pool('part');
+    const bk2 = !chip && o.bkp !== 'held' && pads.length && Math.random() < 0.3 ? [sw(one(pads))] : []; // sometimes a soft pad holds the chords under the pattern
+    const part = !chip && parts.length && Math.random() < 0.55 ? [one(parts)] : [];
+    const fills = CATALOG.fills.map(x => x[0]).sort(() => Math.random() - 0.5).slice(0, Math.random() < 0.6 ? 1 : 2); // fills: anything
+    S.inst = { ...S.inst, melody: [sw(o.mel)], backing: [...new Set([sw(o.bk), ...bk2])], bass: [o.bs], drums: [o.kit, ...part], fills };
+    S.groove = { backing: o.bkp, bass: o.bsp, drums: o.drp }; lastVary = o; return o;
+  }
+  /* the backing in a groove: the lead sound plays the pattern, a pad layered under it holds the chords */
+  function grooveBacking(ctx, b, name, chords, tp, lv, outro, bar, step, sw) {
+    const low = TF().pad === 'low' ? 43 : 50;
+    layerPlan(ctx, b, 'backing').forEach((Lr, li) => {
+      const padLike = li > 0 && /Pad|strings|choir/.test(Lr.spec);
+      chords.forEach((c, k) => {
+        const tones = c.tones.map(pc => low + ((pc - low) % 12 + 12) % 12), t0 = tp + k * bar;
+        const held = () => tones.forEach(n => playSpec(ctx, Lr.dest, 'backing', Lr.spec, n, t0, bar * (outro && k === 1 ? 1.6 : 0.98), (outro ? 0.45 : 0.55) * Lr.vel));
+        if (padLike || name === 'held' || outro) return held();
+        if (name === 'arp' || name === 'broken') {
+          const arp = name === 'arp', seq = arp ? [0, 1, 2, 1, 0, 2, 1, 2] : [0, 2, 1, 3, 0, 2, 1, 3], div = arp && lv >= 2 ? 16 : 8;
+          for (let i = 0; i < div; i++) playSpec(ctx, Lr.dest, 'backing', Lr.spec, tones[seq[i % 8] % tones.length] + (arp && i % 8 >= 4 ? 12 : 0), t0 + i * (bar / div), bar / div * (arp ? 0.9 : 1.6), (lv >= 2 ? 0.7 : 0.5) * (arp ? 1 : 0.85) * Lr.vel);
+          return;
+        }
+        const hits = BK_HITS[name]; if (lv < 1 || !hits) return held();
+        hits.forEach(([s, len]) => tones.forEach((n, j) => playSpec(ctx, Lr.dest, 'backing', Lr.spec, n, t0 + s * step + sw(s) + (name === 'strum' ? j * 0.011 : 0), len * step, 0.55 * Lr.vel * (name === 'gated' ? (s % 4 === 0 ? 0.95 : 0.6) : 1))));
+      });
+    });
+  }
+  /* the new synth voices: an attack, a decay toward a level, held to the end, then a release (order-safe automation) */
+  const ENV2 = (g, t, peak, a, tau, sus, end, rel) => { const p = Math.max(0.0002, peak), e = Math.max(end, t + a + 0.01); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(p, t + a);
+    g.gain.setTargetAtTime(Math.max(0.0001, p * sus), t + a, tau); g.gain.setTargetAtTime(0.0001, e, rel); return e + rel * 7; };
+  const SYNTH2 = {
+    piano(ctx, g, f, t, end, vel, br) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(5200 * br, t); lp.frequency.exponentialRampToValueAtTime(1300 * br, t + 1.2); lp.connect(g);
+      const stop = ENV2(g, t, vel * 0.2, 0.004, 0.8, 0.12, end, 0.12); [[1, 1], [2, 0.42], [3, 0.2], [4, 0.1]].forEach(([k, a]) => { const gg = ctx.createGain(); gg.gain.value = a; gg.connect(lp); osc(ctx, k === 1 ? 'triangle' : 'sine', f * k * (1 + 0.0006 * k * k), t, stop, gg); }); },
+    organ(ctx, g, f, t, end, vel) { const stop = ENV2(g, t, vel * 0.06, 0.012, 0.3, 0.92, end, 0.05), trem = ctx.createGain(), lfo = ctx.createOscillator(), dep = ctx.createGain(); trem.gain.value = 1; trem.connect(g);
+      lfo.frequency.value = 5.6; dep.gain.value = 0.12; lfo.connect(dep); dep.connect(trem.gain); lfo.start(t); lfo.stop(stop);
+      [[0.5, 0.6], [1, 1], [2, 0.7], [3, 0.35], [4, 0.25]].forEach(([k, a]) => { const gg = ctx.createGain(); gg.gain.value = a; gg.connect(trem); osc(ctx, 'sine', f * k, t, stop, gg); }); },
+    stab(ctx, g, f, t, end, vel, br) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.setValueAtTime(5000 * br, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.18); lp.connect(g);
+      const stop = ENV2(g, t, vel * 0.11, 0.003, 0.12, 0.25, end, 0.06); [-10, 0, 10].forEach(dt => osc(ctx, 'sawtooth', f, t, stop, lp, dt)); },
+    brass(ctx, g, f, t, end, vel, br) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(2600 * br, t + 0.07); lp.frequency.linearRampToValueAtTime(1700 * br, t + 0.3); lp.connect(g);
+      const stop = ENV2(g, t, vel * 0.1, 0.04, 0.25, 0.75, end, 0.1); [-6, 6].forEach(dt => osc(ctx, 'sawtooth', f, t, stop, lp, dt)); },
+    gtr(ctx, g, f, t, end, vel, br) { const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250; lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(3800 * br, t); lp.frequency.exponentialRampToValueAtTime(1100, t + 0.16); hp.connect(lp); lp.connect(g);
+      const stop = ENV2(g, t, vel * 0.16, 0.002, 0.09, 0.18, end, 0.05); osc(ctx, 'sawtooth', f, t, stop, hp); osc(ctx, 'triangle', f * 2, t, stop, hp, 4); },
+    glass(ctx, g, f, t, end, vel) { const car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), F = f * 2; car.type = mod.type = 'sine'; // an octave up: bells sit above the chords
+      car.frequency.setValueAtTime(F, t); mod.frequency.setValueAtTime(F * 4, t); mg.gain.setValueAtTime(F * 1.2, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, F * 0.05), t + 0.5);
+      const stop = ENV2(g, t, vel * 0.11, 0.002, 0.5, 0.15, end, 0.4); mod.connect(mg); mg.connect(car.frequency); car.connect(g); car.start(t); mod.start(t); car.stop(stop); mod.stop(stop); },
+    choir(ctx, g, f, t, end, vel, br) { const sum = ctx.createGain(); sum.connect(g); const stop = ENV2(g, t, vel * 0.5, 0.35, 0.4, 0.9, end, 0.5);
+      [[650, 6, 1], [1080, 8, 0.55], [2650, 10, 0.2]].forEach(([fr, qq, amt]) => { const bp = ctx.createBiquadFilter(), gg = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = fr * Math.min(1.15, br); bp.Q.value = qq; gg.gain.value = amt; bp.connect(gg); gg.connect(sum); [-7, 7].forEach(dt => osc(ctx, 'sawtooth', f, t, stop, bp, dt)); }); },
+    chip(ctx, g, f, t, end, vel) { const stop = ENV2(g, t, vel * 0.055, 0.002, 0.2, 0.7, end, 0.02); osc(ctx, 'square', f, t, stop, g); },
+    lofikeys(ctx, g, f, t, end, vel, br) { const lp = ctx.createBiquadFilter(), car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), wow = ctx.createOscillator(), wd = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 2000 * br; lp.connect(g);
+      car.type = mod.type = 'sine'; car.frequency.setValueAtTime(f, t); mod.frequency.setValueAtTime(f, t); mg.gain.setValueAtTime(f * 1.1, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, f * 0.12), t + 0.4);
+      wow.frequency.value = 0.9; wd.gain.value = 9; wow.connect(wd); wd.connect(car.detune); wd.connect(mod.detune); mod.connect(mg); mg.connect(car.frequency); car.connect(lp);
+      const stop = ENV2(g, t, vel * 0.22, 0.005, 0.7, 0.35, end, 0.25); [car, mod, wow].forEach(o => { o.start(t); o.stop(stop); }); },
+    pizz(ctx, g, f, t, end, vel, br) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(3000 * br, t); lp.frequency.exponentialRampToValueAtTime(600, t + 0.25); lp.connect(g);
+      const stop = ENV2(g, t, vel * 0.2, 0.003, 0.12, 0.0005, end, 0.08); osc(ctx, 'triangle', f, t, stop, lp); osc(ctx, 'sawtooth', f, t, stop, lp, 5); },
+    reese(ctx, g, f, t, end, vel) { const lp = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), dep = ctx.createGain(), sg = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = 1.5; lp.connect(g);
+      lfo.frequency.value = 0.35; dep.gain.value = 260; lfo.connect(dep); dep.connect(lp.frequency); sg.gain.value = 0.7; sg.connect(g);
+      const stop = ENV2(g, t, vel * 0.2, 0.01, 0.3, 0.9, end, 0.08); [-16, 16].forEach(dt => osc(ctx, 'sawtooth', f, t, stop, lp, dt)); osc(ctx, 'sine', f, t, stop, sg); lfo.start(t); lfo.stop(stop); },
+    acid(ctx, g, f, t, end, vel) { const lp = ctx.createBiquadFilter(), sg = ctx.createGain(); lp.type = 'lowpass'; lp.Q.value = 11; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(320, t + 0.2); lp.connect(g); sg.gain.value = 0.6; sg.connect(g);
+      const stop = ENV2(g, t, vel * 0.2, 0.004, 0.2, 0.6, end, 0.05); osc(ctx, 'sawtooth', f, t, stop, lp); osc(ctx, 'sine', f, t, stop, sg); },
+    upright(ctx, g, f, t, end, vel) { const lp = ctx.createBiquadFilter(), hg = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(500, t + 0.3); lp.connect(g); hg.gain.value = 0.35; hg.connect(lp);
+      const stop = ENV2(g, t, vel * 0.5, 0.008, 0.35, 0.3, end, 0.08); osc(ctx, 'sine', f, t, stop, lp); osc(ctx, 'triangle', f * 2, t, stop, hg); },
+    fmbass(ctx, g, f, t, end, vel) { const car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(); car.type = mod.type = 'sine'; car.frequency.setValueAtTime(f, t); mod.frequency.setValueAtTime(f, t);
+      mg.gain.setValueAtTime(f * 3, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, f * 0.6), t + 0.15); mod.connect(mg); mg.connect(car.frequency); car.connect(g);
+      const stop = ENV2(g, t, vel * 0.42, 0.003, 0.22, 0.55, end, 0.06); car.start(t); mod.start(t); car.stop(stop); mod.stop(stop); },
+    chipbass(ctx, g, f, t, end, vel) { const stop = ENV2(g, t, vel * 0.42, 0.002, 1, 0.95, end, 0.02); osc(ctx, 'triangle', f, t, stop, g); }
+  };
+  /* the new kits and percussion (an old kit or sound returns false: it plays exactly as before) */
+  function drum2(kind, t, vel, kit, H) {
+    const { tone, nz } = H;
+    if (kind === 'bongo1' || kind === 'bongo2') { const f = kind === 'bongo1' ? 420 : 310; tone('sine', f * 1.15, f, 0.02, 0.16, vel * 0.42); nz(2000, 0, 0.012, vel * 0.12); return true; }
+    if (kind === 'tamb') { nz(6500, 0, 0.11, vel * 0.16, t, 9000); nz(5000, 0, 0.03, vel * 0.12, t + 0.012, 7000); return true; }
+    if (kit === '909') {
+      if (kind === 'kick') { tone('sine', 180, 48, 0.1, 0.5, vel * 0.9); tone('triangle', 320, 90, 0.025, 0.05, vel * 0.4); nz(3000, 0, 0.01, vel * 0.3); return true; }
+      if (kind === 'snare') { tone('triangle', 240, 180, 0.04, 0.1, vel * 0.3); nz(1500, 0, 0.2, vel * 0.45, t, 5000); return true; }
+      if (kind === 'hat' || kind === 'ohat') { nz(8000, 0, kind === 'ohat' ? 0.35 : 0.06, vel * 0.2, t, 0, H.hatTo()); return true; }
+    } else if (kit === 'jazz') { // brushes
+      if (kind === 'snare') { nz(800, 0, 0.26, vel * 0.22, t, 3200); return true; }
+      if (kind === 'kick') { tone('sine', 110, 55, 0.08, 0.3, vel * 0.55); return true; }
+      if (kind === 'hat' || kind === 'ohat') { nz(6000, 9000, kind === 'ohat' ? 0.2 : 0.05, vel * 0.1, t, 0, H.hatTo()); return true; }
+      if (kind === 'clap') { nz(700, 0, 0.2, vel * 0.18, t, 2500); return true; }
+    } else if (kit === 'chip') {
+      if (kind === 'kick') { tone('square', 200, 50, 0.07, 0.14, vel * 0.42); tone('sine', 140, 45, 0.08, 0.2, vel * 0.5); return true; }
+      if (kind === 'snare' || kind === 'clap') { nz(0, 0, 0.12, vel * 0.5); tone('square', 230, 160, 0.05, 0.07, vel * 0.14); return true; }
+      if (kind === 'hat' || kind === 'ohat') { nz(9000, 0, kind === 'ohat' ? 0.14 : 0.03, vel * 0.16, t, 0, H.hatTo()); return true; }
+      if (kind.startsWith('tom')) { const f = { tom1: 330, tom2: 250, tom3: 190 }[kind] || 250; tone('square', f, f * 0.5, 0.1, 0.14, vel * 0.12); return true; }
+    } else if (kit === 'rock') {
+      if (kind === 'kick') { tone('sine', 150, 50, 0.09, 0.38, vel * 0.9); tone('triangle', 300, 100, 0.03, 0.06, vel * 0.5); nz(3500, 0, 0.012, vel * 0.4); return true; }
+      if (kind === 'snare') { tone('triangle', 210, 175, 0.04, 0.16, vel * 0.42); nz(1200, 0, 0.3, vel * 0.55, t, 3000); return true; }
+    }
+    return false;
+  }
+  function setGroove(stem, v) { pushSong(); const g = { ...(S.groove && typeof S.groove === 'object' ? S.groove : {}) }; if (v && GROOVES[stem][v]) g[stem] = v; else delete g[stem]; S.groove = Object.keys(g).length ? g : null;
+    try { refresh(); } catch (e) {} try { reschedLive(); } catch (e) {} setStatus(`${STEMS.find(s => s.id === stem).label} pattern: ${v && GROOVES[stem][v] ? GROOVES[stem][v] : 'the style\'s own'}.`); }
+  const grooveInfo = () => ({ backing: grooveOf('backing'), bass: grooveOf('bass'), drums: grooveOf('drums') });
+  const grooveSay = () => { const gi2 = grooveInfo(), L = st => layers(st)[0]; return `${L('backing')}${gi2.backing ? ' (' + BK_GROOVE[gi2.backing].toLowerCase() + ')' : ''}, ${L('bass')}${gi2.bass ? ' (' + BS_GROOVE[gi2.bass].toLowerCase() + ')' : ''}, ${layers('drums').join(' + ')}${gi2.drums ? ' (' + DR_GROOVE[gi2.drums] + ')' : ''}`; };
   const PATCH = {
     melody: { brightness: 8200, attack: 12, release: 240, echo: 0, volume: 80 },
     backing: { brightness: 5200, attack: 40, release: 520, echo: 0, volume: 62 },
@@ -10148,7 +10330,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     const fam = GENRES.filter(x => x.family === G().family && x.id !== S.genre && x.id !== 'orchestra'), alt = fam.length ? fam[Math.floor(r() * fam.length)] : null;
     S.alt = alt ? alt.id : null;
   }
-  function applyGenre(opts = {}) { const g = G(); S.inst = { ...JSON.parse(JSON.stringify(g.layers)), fills: [...T().fills] }; if (opts.setTempo) S.bpm = tempoFor(S.tempo || 'normal');
+  function applyGenre(opts = {}) { const g = G(); S.groove = null; /* Claude (10 Dec): a new style plays its own patterns */ S.inst = { ...JSON.parse(JSON.stringify(g.layers)), fills: [...T().fills] }; if (opts.setTempo) S.bpm = tempoFor(S.tempo || 'normal');
     if (modern()) ['melody', 'backing'].forEach(st => { S.inst[st] = [...new Set(S.inst[st].map(n => MODERN_SWAP[n] || n))]; }); themeInst(S.inst); }
   function resizeParts(n) {
     n = Math.max(4, Math.min(48, Math.round(Number(n) || S.parts)));
@@ -10349,7 +10531,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2800, t); lp.frequency.exponentialRampToValueAtTime(800, t + 0.12); lp.connect(g);
       osc(ctx, 'triangle', f, t, end + 0.2, lp); osc(ctx, 'sawtooth', f * 2, t, t + 0.05, lp);
       env(g, t, vel * 0.5, 0.003, 0.1, 0.45, end, 0.1);
-    }
+    } else if (SYNTH2[kind]) SYNTH2[kind](ctx, g, f, t, end, vel, br); // Claude (10 Dec): the new sounds
   }
   function chain(ctx, dest, hp, bp, lp) { // filters are linear, so one chain per (bus, settings) serves every hit
     const key = [hp, bp, lp].join('|'); dest.__chains = dest.__chains || {}; if (dest.__chains[key]) return dest.__chains[key];
@@ -10387,6 +10569,7 @@ nodes.push(el);cur=b.next;}return nodes;};
     const tone = (type, f1, f2, glide, dur, amp, at = t) => { const n = ctx.createOscillator(), a = ctx.createGain(); n.type = type; n.frequency.setValueAtTime(f1, at); if (f2) n.frequency.exponentialRampToValueAtTime(f2, at + glide); n.connect(a); a.connect(g); a.gain.setValueAtTime(Math.max(0.0002, amp), at); a.gain.exponentialRampToValueAtTime(0.0001, at + dur); n.start(at); n.stop(at + dur + 0.02); };
     const lofi = kit === 'lofi', lpf = lofi ? 5200 : 0;
     const mt = (hp, bp, dur, amp) => { const s2 = ctx.createBufferSource(); s2.buffer = metal(ctx); const a = ctx.createGain(); s2.connect(a); a.connect(chain(ctx, g, hp, bp, lofi ? 9000 : 0)); a.gain.setValueAtTime(Math.max(0.0002, amp), t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s2.start(t, Math.random() * 1.5); s2.stop(t + dur + 0.02); };
+    if (drum2(kind, t, vel, kit, { tone, nz, hatTo })) return; // Claude (10 Dec): the new kits and percussion
     if (modern()) { // v15.20.0 modern kit voices
       if (kind === 'hat' || kind === 'ohat') { const pan = hatTo(); // 6 Dec: hats a little to the right
         const s2 = ctx.createBufferSource(); s2.buffer = metal(ctx); const a2 = ctx.createGain(); s2.connect(a2); a2.connect(chain(ctx, pan, 7000, 10000, lofi ? 9000 : 0)); const dur = kind === 'ohat' ? 0.32 : 0.05, amp = vel * (lofi ? 0.2 : 0.26);
@@ -10605,6 +10788,16 @@ nodes.push(el);cur=b.next;}return nodes;};
      Our library had 1.5 notes per beat. 10 new melodies written in that sparse style (Smoke Signal, Cold Glass, Midnight
      Pluck, Hollow Crown, Low Orbit, Iron Rain, Afterglow, Ghost Lights, Velvet Smoke, Skyline at 3am): 0.56-0.88 a beat. */
   const MEL_FEELS = ["Happy & fun", "Heroic & epic", "Calm & dreamy", "Sad", "Dark & tense"];
+  /* Claude (10 Dec, owner: "categorise the melody list by mood plus style, like 'Happy · City pop', 'Happy · Drum and bass'"): every
+     melody has one mood (from its feel and mood) and one style (from its genre); the Melody box groups them, melodyLib() returns them */
+  const MEL_MOODS = ['Happy', 'Energetic', 'Epic', 'Calm', 'Dreamy', 'Sad', 'Dark', 'Scary'];
+  const melMood = m => (m.f === 3 ? 'Sad' : ['scary', 'horror', 'fear', 'suspense'].includes(m.m) ? 'Scary' : ['dark', 'mysterious', 'heavy', 'angry'].includes(m.m) ? 'Dark' : ['hype', 'busy', 'restless'].includes(m.m) ? 'Energetic' : m.f === 1 || m.m === 'epic' ? 'Epic' : m.m === 'dreamy' ? 'Dreamy' : m.f === 2 || m.m === 'chill' ? 'Calm' : 'Happy');
+  const MEL_STYLE = { dnb: 'Drum and bass', citypop: 'City pop', drill: 'Drill', sexydrill: 'Drill', phonk: 'Phonk', reggaeton: 'Reggaeton', dancehall: 'Dancehall', afrobeats: 'Afrobeats', garage: 'UK garage', boombap: 'Boom bap', westcoast: 'West coast', funk: 'Funk', reggae: 'Reggae', tropical: 'Tropical house', house: 'House', techhouse: 'Tech house', jersey: 'Jersey club' };
+  const MEL_GL = { edm: 'EDM', 'r&b': 'R&B', lofi: 'Lo-fi', chiptune: 'Chiptune', ambient: 'Ambient' }, cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const melStyle = m => (m.gl === 'chiptune' || m.gl === 'ambient' ? MEL_GL[m.gl] : MEL_STYLE[m.g] || MEL_GL[m.gl] || cap1(String(m.gl || m.g || '')));
+  const melGroup = m => melMood(m) + ' · ' + melStyle(m);
+  function melGroups() { const by2 = new Map(); MEL_LIB.forEach(m => { const k = melGroup(m); if (!by2.has(k)) by2.set(k, []); by2.get(k).push(m); });
+    return [...by2.entries()].sort((a, b) => MEL_MOODS.indexOf(melMood(a[1][0])) - MEL_MOODS.indexOf(melMood(b[1][0])) || a[0].localeCompare(b[0])).map(([k, l]) => [k, [...l].sort((x, y) => x.t.localeCompare(y.t))]); }
   /* 8 Dec (Claude, owner: "take the melody of each song, change 70% of it, and add it to our app"): 6 more from the owner's own songs
      (licensed to him on SoundDraw): The Worst Day Theme V2, Big bag on the hose, NO CHOSE RUUUUN, banding machine, menu, super fun.
      Each keeps the song's opening motif (18-27% of its notes, read from the song with the note transcriber); the rest is new. */
@@ -10614,7 +10807,11 @@ nodes.push(el);cur=b.next;}return nodes;};
      2D platformer, cinematic, horror, documentary and vlog. Own notes (no famous tunes); each one was heard inside a song and kept
      only when it rated Good or better. */
   MEL_LIB.push(...[{"id":"blade-rush","t":"Blade Rush","f":1,"g":"rock","gl":"rock","m":"hype","th":"anime","mode":"minor","p":2,"k":2,"n":"0,2,4 2,2,4 4,2,6 6,2,7 8,3,6 11,1,4 12,4,4 16,2,3 18,2,4 20,2,5 22,2,4 24,4,3 28,2,2 30,2,1 32,2,4 34,2,4 36,2,6 38,2,7 40,3,9 43,1,8 44,4,7 48,2,6 50,2,5 52,2,4 54,2,6 56,8,7"},{"id":"skyfire-oath","t":"Skyfire Oath","f":1,"g":"electro","gl":"edm","m":"epic","th":"anime","mode":"minor","p":2,"k":9,"n":"0,4,0 4,2,2 6,2,4 8,8,7 16,4,6 20,2,5 22,2,4 24,8,5 32,4,4 36,2,5 38,2,6 40,8,7 48,4,8 52,2,7 54,2,6 56,8,7"},{"id":"final-whistle","t":"Final Whistle","f":1,"g":"rock","gl":"rock","m":"hype","th":"sports","mode":"minor","p":2,"k":4,"n":"0,2,4 2,2,4 4,2,4 6,4,5 10,2,4 12,4,2 16,2,3 18,2,3 20,2,3 22,4,4 26,2,3 28,4,0 32,2,4 34,2,4 36,2,4 38,4,5 42,2,6 44,4,7 48,2,7 50,2,6 52,2,5 54,2,6 56,8,7"},{"id":"fast-break","t":"Fast Break","f":1,"g":"electro","gl":"edm","m":"busy","th":"sports","mode":"minor","p":1,"k":7,"n":"0,1,4 1,1,3 2,1,2 3,1,3 4,2,4 6,2,7 8,1,6 9,1,5 10,1,4 11,1,5 12,4,4 16,1,4 17,1,3 18,1,2 19,1,3 20,2,4 22,2,2 24,1,1 25,1,2 26,1,3 27,1,1 28,4,0"},{"id":"runway-silk","t":"Runway Silk","f":0,"g":"house","gl":"house","m":"elegant","th":"fashion","mode":"major","p":2,"k":5,"n":"0,3,4 3,3,2 6,2,4 8,6,5 14,2,4 16,3,2 19,3,1 22,2,2 24,8,0 32,3,4 35,3,2 38,2,4 40,6,7 46,2,6 48,3,5 51,3,4 54,2,2 56,8,0"},{"id":"velvet-strut","t":"Velvet Strut","f":4,"g":"sexydrill","gl":"trap","m":"hype","th":"fashion","mode":"minor","p":2,"k":10,"n":"0,2,0 2,1,0 3,3,2 6,2,4 8,4,3 12,2,2 14,2,0 16,2,-1 18,1,-1 19,3,0 22,2,2 24,8,0 32,2,4 34,1,4 35,3,6 38,2,7 40,4,6 44,2,4 46,2,3 48,2,2 50,1,2 51,3,3 54,2,2 56,8,0"},{"id":"clear-horizon","t":"Clear Horizon","f":0,"g":"citypop","gl":"pop","m":"elegant","th":"corporate","mode":"major","p":2,"k":0,"n":"0,2,4 2,2,2 4,2,4 6,2,5 8,6,4 14,2,2 16,2,0 18,2,1 20,2,2 22,2,4 24,8,1 32,2,4 34,2,2 36,2,4 38,2,5 40,6,7 46,2,6 48,2,5 50,2,4 52,2,2 54,2,1 56,8,0"},{"id":"bright-plan","t":"Bright Plan","f":0,"g":"tropical","gl":"pop","m":"happy","th":"corporate","mode":"major","p":2,"k":2,"n":"0,2,0 2,2,2 4,2,4 6,2,2 8,2,5 10,2,4 12,4,2 16,2,1 18,2,2 20,2,4 22,2,1 24,4,0 28,4,-3 32,2,0 34,2,2 36,2,4 38,2,2 40,2,5 42,2,4 44,4,7 48,2,6 50,2,5 52,2,4 54,2,1 56,8,0"},{"id":"fizzy-pop","t":"Fizzy Pop","f":0,"g":"electro","gl":"edm","m":"happy","th":"ads","mode":"major","p":2,"k":5,"n":"0,3,4 3,3,4 6,2,2 8,2,4 10,2,5 12,4,4 16,3,2 19,3,2 22,2,0 24,2,2 26,2,1 28,4,0 32,3,4 35,3,4 38,2,5 40,2,7 42,2,6 44,4,4 48,3,5 51,3,4 54,2,2 56,8,0"},{"id":"big-sale-bounce","t":"Big Sale Bounce","f":1,"g":"jersey","gl":"club","m":"hype","th":"ads","mode":"minor","p":2,"k":9,"n":"0,2,4 2,2,4 4,1,3 5,1,4 6,2,6 8,4,4 12,2,3 14,2,2 16,2,2 18,2,2 20,1,1 21,1,2 22,2,4 24,4,2 28,4,0 32,2,7 34,2,7 36,1,6 37,1,7 38,2,9 40,4,7 44,2,6 46,2,5 48,2,4 50,2,4 52,1,3 53,1,4 54,2,2 56,8,0"},{"id":"data-stream","t":"Data Stream","f":4,"g":"techno","gl":"techno","m":"restless","th":"tech","mode":"minor","p":2,"k":11,"n":"0,2,0 3,2,2 6,2,4 8,2,3 11,2,2 14,2,4 16,2,5 19,2,4 22,2,2 24,2,3 27,2,1 30,2,0 32,2,0 35,2,2 38,2,4 40,2,7 43,2,6 46,2,4 48,2,5 51,2,4 54,2,2 56,4,1 60,4,0"},{"id":"circuit-dawn","t":"Circuit Dawn","f":4,"g":"techhouse","gl":"house","m":"restless","th":"tech","mode":"minor","p":2,"k":4,"n":"0,1,0 2,1,0 4,1,7 6,1,0 8,2,5 10,2,4 12,2,2 14,2,4 16,1,0 18,1,0 20,1,7 22,1,0 24,2,6 26,2,5 28,4,4 32,1,2 34,1,2 36,1,9 38,1,2 40,2,7 42,2,6 44,2,5 46,2,6 48,2,7 50,2,6 52,2,4 54,2,2 56,4,1 60,4,0"},{"id":"coin-rush","t":"Coin Rush","f":0,"g":"techno","gl":"chiptune","m":"busy","th":"gaming","mode":"minor","p":2,"k":2,"n":"0,1,0 1,1,2 2,1,4 3,1,7 4,2,6 6,2,4 8,1,3 9,1,4 10,1,5 11,1,4 12,4,2 16,1,1 17,1,2 18,1,3 19,1,4 20,2,5 22,2,4 24,2,2 26,2,1 28,4,0 32,1,0 33,1,2 34,1,4 35,1,7 36,2,9 38,2,7 40,1,6 41,1,7 42,1,8 43,1,7 44,4,4 48,1,5 49,1,4 50,1,3 51,1,2 52,2,1 54,2,-1 56,8,0"},{"id":"cloud-hop","t":"Cloud Hop","f":0,"g":"electro","gl":"chiptune","m":"happy","th":"gaming","mode":"major","p":2,"k":0,"n":"0,3,0 3,1,2 4,2,4 6,2,7 8,3,5 11,1,4 12,4,2 16,3,1 19,1,2 20,2,4 22,2,6 24,4,7 28,4,4 32,3,0 35,1,2 36,2,4 38,2,7 40,3,9 43,1,8 44,4,7 48,3,5 51,1,6 52,2,8 54,2,6 56,8,7"},{"id":"titan-rising","t":"Titan Rising","f":1,"g":"orchestra","gl":"orchestral","m":"epic","th":"cinematic","mode":"minor","p":2,"k":2,"n":"0,6,0 6,2,0 8,8,4 16,4,3 20,4,2 24,4,1 28,4,2 32,6,4 38,2,4 40,8,7 48,4,6 52,2,5 54,2,6 56,8,7"},{"id":"iron-colossus","t":"Iron Colossus","f":4,"g":"orchestra","gl":"orchestral","m":"heavy","th":"cinematic","mode":"minor","p":2,"k":4,"tp":"slow","n":"0,6,-7 6,2,-6 8,8,-5 16,6,-4 22,2,-5 24,8,-7 32,6,-3 38,2,-4 40,8,-2 48,4,-3 52,4,-4 56,8,-7"},{"id":"crypt-steps","t":"Crypt Steps","f":4,"g":"trap","gl":"trap","m":"heavy","th":"horror","mode":"minor","p":2,"k":0,"n":"0,2,0 4,2,0 8,2,-2 12,2,-3 16,2,-2 20,2,-1 24,8,-3 32,2,0 36,2,1 40,2,2 44,2,1 48,2,0 52,2,-1 56,8,-3"},{"id":"hollow-nursery","t":"Hollow Nursery","f":4,"g":"electronica","gl":"ambient","m":"horror","th":"horror","mode":"minor","p":2,"k":9,"n":"0,4,11 4,2,9 6,2,10 8,8,8 16,4,9 20,2,8 22,2,7 24,8,6 32,4,11 36,2,9 38,2,10 40,4,8 44,4,4 48,4,5 52,2,6 54,2,8 56,8,7"},{"id":"dont-look-back","t":"Don’t Look Back","f":4,"g":"drill","gl":"trap","m":"fear","th":"horror","mode":"minor","p":2,"k":0,"n":"0,2,0 6,2,0 10,2,1 14,2,0 16,1,5 17,1,4 18,6,1 24,8,0 32,2,0 36,2,0 38,2,1 40,2,2 42,2,1 44,4,5 48,2,4 50,2,1 52,4,5 56,8,1"},{"id":"wrong-door","t":"Wrong Door","f":4,"g":"orchestra","gl":"orchestral","m":"horror","th":"horror","mode":"minor","p":2,"k":5,"n":"0,6,0 6,2,1 8,8,2 16,6,1 22,2,2 24,8,3 32,6,2 38,2,3 40,4,4 44,2,5 46,2,4 48,1,11 49,3,10 52,4,5 56,8,1"},{"id":"quiet-planet","t":"Quiet Planet","f":2,"g":"orchestra","gl":"orchestral","m":"elegant","th":"documentary","mode":"major","p":2,"k":2,"n":"0,4,2 4,4,4 8,6,5 14,2,4 16,4,2 20,4,1 24,8,0 32,4,2 36,4,4 40,4,7 44,2,6 46,2,5 48,4,4 52,4,1 56,8,0"},{"id":"long-river","t":"Long River","f":2,"g":"electronica","gl":"ambient","m":"chill","th":"documentary","mode":"minor","p":2,"k":9,"n":"0,2,4 2,2,3 4,4,2 8,2,4 10,2,5 12,4,4 16,2,2 18,2,1 20,4,0 24,4,1 28,4,2 32,2,4 34,2,5 36,4,7 40,2,6 42,2,5 44,4,4 48,2,3 50,2,2 52,4,1 56,8,0"},{"id":"deep-water","t":"Deep Water","f":4,"g":"electronica","gl":"ambient","m":"fear","th":"documentary","mode":"minor","p":2,"k":2,"n":"0,4,0 4,4,1 8,4,2 12,4,1 16,4,0 20,4,-2 24,8,-3 32,4,0 36,4,1 40,4,2 44,4,4 48,4,5 52,4,4 56,8,1"},{"id":"sunny-errands","t":"Sunny Errands","f":0,"g":"lofi","gl":"lofi","m":"happy","th":"vlog","mode":"major","p":2,"k":5,"n":"2,2,2 4,2,4 6,4,5 10,2,4 12,4,2 18,2,1 20,2,2 22,4,4 26,2,2 28,4,0 34,2,2 36,2,4 38,4,7 42,2,6 44,4,5 50,2,4 52,2,2 54,2,1 56,8,0"}].filter(m => !MEL_LIB.some(x => x.id === m.id)));
-  function useLibMelody(id) {
+  /* Claude (10 Dec, owner: "add more unique melodies and more variety"): 34 new melodies for the styles and moods the list missed
+     (drum and bass, reggaeton, drill, house, funk, city pop, afrobeats, dancehall, UK garage, boom bap, reggae, west coast, chiptune,
+     ambient ...). Own notes, no real songs; each one was heard in a song and checked. */
+  MEL_LIB.push(...[{"id":"liquid-sunrise","t":"Liquid Sunrise","f":0,"g":"dnb","gl":"dnb","m":"happy","th":"vlog","mode":"major","p":2,"n":"0,3,4 3,3,2 6,2,4 8,6,7 14,2,6 16,3,6 19,3,4 22,2,1 24,6,1 30,2,2 32,3,5 35,3,4 38,2,5 40,6,7 46,2,9 48,3,7 51,3,5 54,2,3 56,8,0"},{"id":"rain-tunnel","t":"Rain Tunnel","f":4,"g":"dnb","gl":"dnb","m":"dark","th":"gaming","mode":"minor","p":2,"n":"0,2,0 2,2,2 4,2,4 6,2,2 8,4,7 12,2,6 14,2,4 16,2,5 18,2,4 20,4,2 24,2,0 26,2,2 28,4,5 32,2,4 34,2,6 36,2,4 38,2,2 40,4,6 44,2,7 46,2,6 48,4,3 52,2,1 54,2,-1 56,8,1"},{"id":"skyline-breaker","t":"Skyline Breaker","f":1,"g":"dnb","gl":"dnb","m":"epic","th":"anime","mode":"minor","p":2,"n":"0,6,4 6,2,2 8,4,4 12,4,7 16,6,5 22,2,4 24,4,2 28,4,0 32,6,2 38,2,4 40,4,6 44,4,9 48,6,8 54,2,6 56,8,4"},{"id":"playa-pulse","t":"Playa Pulse","f":0,"g":"reggaeton","gl":"reggaeton","m":"happy","th":"travel","mode":"major","p":2,"n":"0,3,4 3,3,4 6,2,5 8,3,4 11,3,2 14,2,0 16,3,1 19,3,1 22,2,2 24,3,4 27,3,1 30,2,-1 32,3,0 35,3,0 38,2,2 40,3,5 43,3,4 46,2,2 48,3,3 51,3,2 54,2,0 56,8,0"},{"id":"neon-calle","t":"Neon Calle","f":4,"g":"reggaeton","gl":"reggaeton","m":"dark","th":"fashion","mode":"minor","p":2,"k":9,"n":"0,3,0 3,3,2 6,2,4 8,3,4 11,3,2 14,2,0 16,3,5 19,3,4 22,2,2 24,8,0 32,3,2 35,3,4 38,2,6 40,3,6 43,3,4 46,2,2 48,3,1 51,3,3 54,2,1 56,8,-1"},{"id":"sunset-perreo","t":"Sunset Perreo","f":2,"g":"reggaeton","gl":"reggaeton","m":"chill","th":"vlog","mode":"minor","p":2,"n":"0,3,4 3,3,4 6,2,2 8,4,0 12,2,2 14,2,4 16,3,5 19,3,5 22,2,3 24,6,0 30,2,2 32,3,3 35,3,3 38,2,1 40,4,-1 44,2,1 46,2,3 48,3,4 51,3,4 54,2,2 56,6,2 62,2,1"},{"id":"cold-concrete","t":"Cold Concrete","f":4,"g":"drill","gl":"drill","m":"dark","th":"cinematic","mode":"minor","p":2,"k":6,"n":"0,4,4 4,2,3 6,2,2 8,8,4 16,4,5 20,2,4 22,2,2 24,8,0 32,4,2 36,2,4 38,2,6 40,8,4 48,4,3 52,2,1 54,2,0 56,8,1"},{"id":"night-patrol","t":"Night Patrol","f":4,"g":"drill","gl":"drill","m":"suspense","th":"horror","mode":"minor","p":2,"n":"0,6,0 6,2,1 8,8,2 16,6,4 22,2,5 24,8,4 32,6,0 38,2,1 40,8,2 48,4,5 52,4,4 56,8,1"},{"id":"glow-stick-hour","t":"Glow Stick Hour","f":0,"g":"house","gl":"house","m":"happy","th":"ads","mode":"major","p":2,"n":"0,2,4 3,2,4 6,2,5 8,4,4 12,2,2 14,2,4 16,2,6 19,2,6 22,2,4 24,4,1 28,4,2 32,2,7 35,2,7 38,2,5 40,4,4 44,2,5 46,2,4 48,2,3 51,2,2 54,2,0 56,8,0"},{"id":"velvet-floor","t":"Velvet Floor","f":2,"g":"house","gl":"house","m":"dreamy","th":"fashion","mode":"major","p":2,"n":"0,4,2 4,2,4 6,6,4 12,4,2 16,4,1 20,2,2 22,6,4 28,4,6 32,4,7 36,2,5 38,6,4 44,4,2 48,4,3 52,2,5 54,6,4 60,4,0"},{"id":"elbow-grease","t":"Elbow Grease","f":0,"g":"funk","gl":"funk","m":"happy","th":"vlog","mode":"major","p":2,"n":"0,1,4 2,1,4 3,2,5 6,1,4 7,1,2 8,2,0 11,2,2 14,2,4 16,1,1 18,1,1 19,2,2 22,1,1 23,1,-1 24,2,1 27,2,4 30,2,1 32,1,0 34,1,0 35,2,2 38,1,0 39,1,-2 40,2,0 43,2,2 46,2,5 48,1,3 50,1,3 51,2,5 54,1,3 55,1,2 56,4,0 60,2,2 62,2,0"},{"id":"pocket-rocket","t":"Pocket Rocket","f":1,"g":"funk","gl":"funk","m":"hype","th":"sports","mode":"minor","p":1,"k":4,"n":"0,2,0 2,1,0 3,1,2 4,2,3 6,2,4 8,1,4 9,1,3 10,2,2 12,2,0 14,2,3 16,2,5 18,1,5 19,1,4 20,2,2 22,2,0 24,2,2 26,2,4 28,4,0"},{"id":"harbor-lights-drive","t":"Harbor Lights Drive","f":0,"g":"citypop","gl":"citypop","m":"happy","th":"travel","mode":"major","p":2,"n":"0,2,2 2,2,4 4,3,6 7,1,5 8,6,4 14,2,2 16,2,1 18,2,2 20,3,4 23,1,6 24,6,4 30,2,2 32,2,0 34,2,2 36,3,4 39,1,5 40,4,7 44,4,6 48,2,5 50,2,3 52,3,2 55,1,0 56,8,1"},{"id":"rearview-mirror","t":"Rearview Mirror","f":3,"g":"citypop","gl":"citypop","m":"dark","th":"vlog","mode":"minor","p":2,"n":"0,2,4 2,2,2 4,4,4 8,2,6 10,2,4 12,4,2 16,4,0 20,2,2 22,2,4 24,8,2 32,2,4 34,2,6 36,4,7 40,2,6 42,2,4 44,4,2 48,4,3 52,2,1 54,2,0 56,8,-1"},{"id":"golden-sandals","t":"Golden Sandals","f":0,"g":"afrobeats","gl":"afrobeats","m":"happy","th":"travel","mode":"major","p":2,"n":"0,3,2 3,3,4 6,2,2 8,2,0 10,2,2 12,4,4 16,3,1 19,3,2 22,2,1 24,2,-1 26,2,1 28,4,4 32,3,0 35,3,2 38,2,0 40,2,-2 42,2,0 44,4,2 48,3,3 51,3,2 54,2,0 56,8,0"},{"id":"palm-shade","t":"Palm Shade","f":2,"g":"afrobeats","gl":"afrobeats","m":"chill","th":"vlog","mode":"minor","p":2,"k":2,"n":"0,3,4 3,3,2 6,2,0 8,2,2 10,2,4 12,4,2 16,3,3 19,3,5 22,2,3 24,2,2 26,2,0 28,4,0 32,3,3 35,3,1 38,2,-1 40,2,1 42,2,3 44,4,1 48,3,2 51,3,4 54,2,6 56,2,4 58,2,2 60,4,2"},{"id":"riddim-rush","t":"Riddim Rush","f":1,"g":"dancehall","gl":"dancehall","m":"hype","th":"gaming","mode":"minor","p":2,"n":"0,2,0 3,2,0 6,2,2 8,3,4 11,3,2 14,2,0 16,2,5 19,2,5 22,2,4 24,3,2 27,3,0 30,2,2 32,2,4 35,2,4 38,2,6 40,3,6 43,3,4 46,2,2 48,2,3 51,2,3 54,2,1 56,6,-1 62,2,0"},{"id":"two-step-taxi","t":"Two-Step Taxi","f":2,"g":"garage","gl":"garage","m":"chill","th":"vlog","mode":"minor","p":2,"k":5,"n":"0,2,4 3,2,4 6,4,2 10,2,0 12,4,2 16,2,3 19,2,5 22,4,3 26,2,0 28,4,5 32,2,6 35,2,6 38,4,3 42,2,1 44,4,3 48,2,4 51,2,6 54,4,4 58,6,2"},{"id":"dusty-crates","t":"Dusty Crates","f":2,"g":"boombap","gl":"boombap","m":"chill","th":"documentary","mode":"minor","p":2,"n":"2,2,4 4,4,2 8,2,0 10,2,2 12,4,4 18,2,5 20,4,3 24,2,0 26,2,2 28,4,3 34,2,6 36,4,4 40,2,3 42,2,1 44,4,-1 50,2,2 52,4,4 56,8,2"},{"id":"back-alley-cipher","t":"Back Alley Cipher","f":4,"g":"boombap","gl":"boombap","m":"mysterious","th":"documentary","mode":"minor","p":1,"n":"0,3,4 3,1,3 4,4,2 8,2,0 10,2,2 12,4,3 16,3,3 19,1,1 20,4,-1 24,2,1 26,2,3 28,4,1"},{"id":"island-kettle","t":"Island Kettle","f":0,"g":"reggae","gl":"reggae","m":"happy","th":"travel","mode":"major","p":2,"n":"2,2,4 4,4,4 8,2,5 10,2,4 12,4,2 18,2,1 20,4,1 24,2,2 26,2,1 28,4,-1 34,2,0 36,4,0 40,2,2 42,2,4 44,4,5 50,2,3 52,4,3 56,2,2 58,2,1 60,4,0"},{"id":"cold-coffee","t":"Cold Coffee","f":3,"g":"lofi","gl":"lofi","m":"dark","th":"vlog","mode":"minor","p":2,"n":"0,4,4 4,2,3 6,2,2 8,6,0 14,2,2 16,4,5 20,2,4 22,2,2 24,8,0 32,4,2 36,2,4 38,2,6 40,6,4 46,2,3 48,4,3 52,2,1 54,2,-1 56,8,0"},{"id":"brushstroke-evening","t":"Brushstroke Evening","f":2,"g":"jazz","gl":"jazz","m":"elegant","th":"documentary","mode":"major","p":2,"n":"0,3,3 3,1,5 4,4,7 8,2,5 10,2,3 12,4,1 16,3,3 19,1,4 20,4,6 24,2,4 26,2,3 28,4,1 32,3,2 35,1,4 36,4,6 40,2,4 42,2,2 44,4,0 48,3,0 51,1,2 52,4,4 56,2,2 58,2,0 60,4,-2"},{"id":"banners-of-ash","t":"Banners of Ash","f":1,"g":"orchestra","gl":"orchestral","m":"epic","th":"cinematic","mode":"minor","p":2,"n":"0,6,0 6,2,2 8,8,4 16,6,5 22,2,4 24,8,2 32,6,4 38,2,6 40,8,9 48,6,8 54,2,6 56,8,3"},{"id":"pixel-picnic","t":"Pixel Picnic","f":0,"g":"electro","gl":"chiptune","m":"happy","th":"gaming","mode":"major","p":2,"n":"0,1,0 1,1,2 2,1,4 3,1,7 4,2,4 6,2,2 8,2,4 10,2,5 12,4,4 16,1,1 17,1,4 18,1,6 19,1,8 20,2,6 22,2,4 24,2,6 26,2,5 28,4,4 32,1,0 33,1,2 34,1,5 35,1,7 36,2,5 38,2,4 40,2,5 42,2,7 44,4,5 48,1,3 49,1,5 50,1,7 51,1,10 52,2,9 54,2,7 56,8,5"},{"id":"turbo-cartridge","t":"Turbo Cartridge","f":1,"g":"techno","gl":"chiptune","m":"hype","th":"gaming","mode":"minor","p":2,"tp":"fast","n":"0,1,0 1,1,0 2,1,2 3,1,4 4,2,7 6,2,4 8,1,6 9,1,6 10,1,4 11,1,2 12,4,4 16,1,5 17,1,5 18,1,4 19,1,2 20,2,0 22,2,2 24,1,2 25,1,4 26,1,5 27,1,7 28,4,9 32,1,9 33,1,9 34,1,7 35,1,6 36,2,4 38,2,6 40,1,9 41,1,9 42,1,6 43,1,4 44,4,6 48,1,6 49,1,6 50,1,5 51,1,3 52,2,1 54,2,3 56,2,1 58,2,-1 60,4,0"},{"id":"glacier-breath","t":"Glacier Breath","f":2,"g":"electronica","gl":"ambient","m":"dreamy","th":"documentary","mode":"major","p":2,"n":"0,6,4 6,2,5 8,8,2 16,6,6 22,2,7 24,8,4 32,6,7 38,2,9 40,8,7 48,6,5 54,2,4 56,8,2"},{"id":"victory-lap","t":"Victory Lap","f":1,"g":"trap","gl":"trap","m":"hype","th":"sports","mode":"minor","p":2,"n":"0,3,4 3,3,4 6,2,6 8,4,7 12,4,4 16,3,5 19,3,5 22,2,4 24,8,2 32,3,6 35,3,6 38,2,7 40,4,9 44,4,6 48,3,8 51,3,6 54,2,4 56,8,3"},{"id":"lowrider-breeze","t":"Lowrider Breeze","f":2,"g":"westcoast","gl":"westcoast","m":"chill","th":"vlog","mode":"minor","p":2,"n":"0,6,4 6,2,6 8,8,7 16,6,5 22,2,4 24,8,3 32,6,6 38,2,4 40,8,3 48,6,2 54,2,1 56,8,2"},{"id":"coconut-postcard","t":"Coconut Postcard","f":0,"g":"tropical","gl":"tropical","m":"happy","th":"travel","mode":"major","p":1,"n":"0,2,4 2,2,5 4,2,4 6,2,2 8,3,4 11,3,5 14,2,7 16,2,6 18,2,4 20,2,1 22,2,2 24,3,4 27,3,2 30,2,1"},{"id":"porch-swing-morning","t":"Porch Swing Morning","f":0,"g":"country","gl":"folk","m":"happy","th":"travel","mode":"major","p":2,"n":"0,2,0 2,2,2 4,4,4 8,2,4 10,2,5 12,4,4 16,2,1 18,2,2 20,4,1 24,4,-1 28,4,1 32,2,0 34,2,0 36,4,2 40,2,4 42,2,2 44,4,0 48,2,3 50,2,2 52,4,0 56,8,0"},{"id":"silk-hour","t":"Silk Hour","f":2,"g":"rnb","gl":"r&b","m":"dreamy","th":"fashion","mode":"major","p":2,"n":"0,3,4 3,1,5 4,4,4 8,2,2 10,2,1 12,4,2 16,3,6 19,1,7 20,4,6 24,2,4 26,2,2 28,4,4 32,3,7 35,1,9 36,4,7 40,2,5 42,2,4 44,4,2 48,3,5 51,1,4 52,4,2 56,8,0"},{"id":"bunker-signal","t":"Bunker Signal","f":4,"g":"techno","gl":"techno","m":"scary","th":"horror","mode":"minor","p":2,"n":"0,2,0 2,2,0 4,4,1 8,2,0 10,6,-1 16,2,1 18,2,1 20,4,3 24,2,1 26,6,0 32,2,0 34,2,0 36,4,2 40,2,4 42,2,5 44,4,4 48,2,4 50,2,4 52,4,1 56,8,-1"},{"id":"laser-commute","t":"Laser Commute","f":1,"g":"electro","gl":"edm","m":"busy","th":"tech","mode":"minor","p":2,"n":"0,1,0 1,1,2 2,1,4 3,1,2 4,1,0 5,1,2 6,2,4 8,1,7 9,1,6 10,1,4 11,1,2 12,4,4 16,1,3 17,1,5 18,1,7 19,1,5 20,1,3 21,1,5 22,2,7 24,1,8 25,1,7 26,1,5 27,1,3 28,4,5 32,1,4 33,1,6 34,1,8 35,1,6 36,1,4 37,1,6 38,2,8 40,1,9 41,1,8 42,1,6 43,1,4 44,4,6 48,1,7 49,1,6 50,1,4 51,1,2 52,2,4 54,2,2 56,8,0"}].filter(m => !MEL_LIB.some(x => x.id === m.id)));
+  function useLibMelody(id, quiet) {
     const m = MEL_LIB.find(x => x.id === id);
     if (!m) { const lib = !!S.libMel; S.libMel = ''; if (lib) S.myMelody = null; if (S.tune === 'mix' && sparkEdits()) S.tune = 'mixmine'; refresh(true); if (P.out) play(0); return; }
     /* Claude (9 Dec, melody check): a melody's own speed does not carry over to the next melody (a speed you picked stays) */
@@ -10624,8 +10821,8 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (Number.isInteger(m.k)) S.root = m.k;   /* 6 Dec: a melody can ask for its own key (0 = C ... 11 = B) and speed */
     if (m.tp) { S.tempo = m.tp; S.bpm = tempoFor(m.tp); }
     setMyMelody.__lib = true; try { setMyMelody(m.n.split(' ').map(s => { const [step, len, deg] = s.split(',').map(Number); return { step, len, deg }; })); } finally { setMyMelody.__lib = false; }
-    S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), melody: m.p }; S.libMel = m.id;
-    refresh(true); setStatus('Melody: “' + m.t + '” (' + MEL_FEELS[m.f].toLowerCase() + ', ' + m.gl + ', ' + m.mode + '). Change the genre, mood or key and the melody follows.'); if (P.out) play(0);
+    S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), melody: m.p }; S.libMel = m.id; if (quiet === true) return;
+    refresh(true); setStatus('Melody: “' + m.t + '” (' + melGroup(m) + ', ' + m.mode + '). Change the genre, mood or key and the melody follows.'); if (P.out) play(0);
   }
   function setMyMelody(notes, inst) {
     if (S.libMel && !setMyMelody.__lib) { S.libMel = ''; if (Array.isArray(notes) && notes.length) { S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), melody: Math.max(1, Math.min(8, Math.ceil(Math.max(...notes.map(x => (x.step | 0) + (x.len | 0 || 1))) / 32))) }; } } /* a melody from somewhere else replaces the library one */
@@ -10703,7 +10900,9 @@ nodes.push(el);cur=b.next;}return nodes;};
     if (S.grid.bass[p] && MY.bass?.length) { const plan = layerPlan(ctx, b, 'bass'); myOf('bass').forEach(x => plan.forEach(Lr => playSpec(ctx, Lr.dest, 'bass', Lr.spec, myNote(36, x.deg, x), tp + x.step * step, Math.max(1, x.len) * step * 0.95, 0.9 * myVel * Lr.vel))); }
     if (S.grid.drums[p] && MY.drums?.length) { const kit = (layers('drums').map(n => specOf('drums', n)).find(sp => sp.startsWith('kit:')) || 'kit:pop').slice(4); myOf('drums').forEach(x => drum(ctx, b.drums, x.kind, tp + x.step * step, (x.kind === 'hat' ? 0.7 : 1) * myVel, kit)); }
     // backing: each layer plays in its own style (pads hold, guitars strum, arps run)
-    if (S.grid.backing[p] && !MY.backing?.length) layerPlan(ctx, b, 'backing').forEach(Lr => {
+    const GV = schedulePart.__alt ? null : grooveInfo(); // Claude (10 Dec): the song's own groove (Surprise me / the Pattern box); a section in another genre keeps that genre's
+    if (S.grid.backing[p] && !MY.backing?.length && GV?.backing) grooveBacking(ctx, b, GV.backing, chords, tp, lv, outro, bar, step, sw);
+    else if (S.grid.backing[p] && !MY.backing?.length) layerPlan(ctx, b, 'backing').forEach(Lr => {
       const arp = Lr.spec === 'synth:arp', held = /Pad|strings/.test(Lr.spec) || !!TF().pad, strum = /Guitar/.test(Lr.spec), low = TF().pad === 'low' ? 43 : 50; // Claude (9 Dec): chords under the tune (D3-C#4, was G3-F#4: the same octave as the tune, half-step rubs); held for cinematic / documentary, a low drone for horror
       chords.forEach((c, k) => {
         const tones = c.tones.map(pc => low + ((pc - low) % 12 + 12) % 12), t0 = tp + k * bar;
@@ -10721,17 +10920,19 @@ nodes.push(el);cur=b.next;}return nodes;};
         const t0 = tp + k * bar;
         let pat = lv === 0 ? [[0, 16, 'r']] : lv === 1 ? [[0, 7, 'r'], [8, 7, 'r']] : (BASSLINES[g.bass] || BASSLINES.bouncy);
         const bs = BASS_STYLE[MF().bass || TF().bass]?.(lv); if (bs) pat = bs; // Claude (9 Dec): pedal (scary), long notes (documentary), 8ths (action) ...
+        if (GV?.bass) pat = grooveBass(GV.bass, lv) || (lv === 0 ? [[0, 16, 'r']] : lv === 1 ? [[0, 7, 'r'], [8, 7, 'r']] : BASSLINES[g.bass] || BASSLINES.bouncy); // Claude (10 Dec): the song's bass style
         if (tw && lv >= 1) pat = pat.map(([st2, len, role]) => [st2, len, (st2 === 8 || st2 === 14) && role === 'r' ? '8' : role]); // twist: octave jumps
         pat.forEach(([s, len, role, bv]) => plan.forEach(Lr => playSpec(ctx, Lr.dest, 'bass', Lr.spec, bassNote(c, role), t0 + s * step + sw(s), len * step * 0.95, (lv === 0 ? 0.7 : 0.9) * (bv || 1) * Lr.vel)));
       });
     }
     // drums: the genre's groove, voiced by each kit layer; part layers add hats / claps / shaker
     if (S.grid.drums[p] && lv >= 1 && !MY.drums?.length) {
-      const TB = beatOf(PATTERNS[g.drums] || PATTERNS.pop, Math.min(3, lv) - 1), pat = TB.pat, li = Math.min(3, lv) - 1; // Claude (9 Dec): the theme's and the mood's beat
+      const dk = GV?.drums && PATTERNS[GV.drums] ? GV.drums : g.drums, ROLLS = ['trap', 'drill', 'phonk', 'drill2', 'halftime']; // Claude (10 Dec): the song's drum pattern (dk = g.drums without one)
+      const TB = beatOf(PATTERNS[dk] || PATTERNS.pop, Math.min(3, lv) - 1), pat = TB.pat, li = Math.min(3, lv) - 1; // Claude (9 Dec): the theme's and the mood's beat
       const loose = modern() && DUSTY.includes(S.genre) ? 0.011 : modern() ? 0.004 : 0; // modern: played by a person, not a clock (a little late, never early)
       const hit = (kind, s, v, kit, t0) => { drum(ctx, b.drums, kind, t0 + s * step + sw(s) + (loose ? Math.random() * loose : 0), loose ? v * (0.88 + Math.random() * 0.24) : v, kit); };
-      if (TB.extras && !TB.thin && modern() && lv >= 2 && ['trap', 'drill', 'phonk'].includes(g.drums)) [12, 12.5, 13, 13.33, 13.67, 14, 14.25, 14.5, 14.75, 15, 15.25, 15.5, 15.75].forEach((st2, i) => hit('hat', st2, 0.45 + i * 0.03, '808', tp + bar)); // hi-hat roll
-      if (TB.extras && modern() && p % 4 === 3 && !outro && !['trap', 'drill', 'phonk'].includes(g.drums) && !(pat.snare || pat.clap || [])[li]?.includes(14)) [13, 14, 15].forEach((st2, i) => hit(pat.clap && !pat.snare ? 'clap' : 'snare', st2, 0.32 + i * 0.16, 'pop', tp + bar)); // a small fill at the end of each phrase
+      if (TB.extras && !TB.thin && modern() && lv >= 2 && ROLLS.includes(dk)) [12, 12.5, 13, 13.33, 13.67, 14, 14.25, 14.5, 14.75, 15, 15.25, 15.5, 15.75].forEach((st2, i) => hit('hat', st2, 0.45 + i * 0.03, '808', tp + bar)); // hi-hat roll
+      if (TB.extras && modern() && p % 4 === 3 && !outro && !ROLLS.includes(dk) && !(pat.snare || pat.clap || [])[li]?.includes(14)) [13, 14, 15].forEach((st2, i) => hit(pat.clap && !pat.snare ? 'clap' : 'snare', st2, 0.32 + i * 0.16, 'pop', tp + bar)); // a small fill at the end of each phrase
       if (modern() && DUSTY.includes(S.genre)) for (let i = 0; i < 10; i++) drum(ctx, b.drums, 'dust', tp + Math.random() * 2 * bar, 0.5 + Math.random() * 0.5, 'lofi'); // vinyl dust
       let kitsUsed = 0;
       layers('drums').forEach(name => {
@@ -10742,7 +10943,7 @@ nodes.push(el);cur=b.next;}return nodes;};
             const kit = spec.slice(4), extra = (kitsUsed > 0 ? 0.55 : 1) * TB.vel;
             if (tw && kitsUsed === 0 && TB.extras) { OFF.forEach(st2 => hit('ohat', st2, 0.42, kit, t0)); if (lv >= 2 && barI === 1) [13, 14, 15].forEach((st2, i) => hit('snare', st2, 0.3 + i * 0.12, kit, t0)); } // twist: open hats + a little roll
             Object.entries(pat).forEach(([kind, lvls]) => (lvls[li] || []).forEach(s => {
-              const ghost = (g.drums === 'dnb' || g.drums === 'funk') && (s === 7 || s === 15) && kind === 'snare';
+              const ghost = (dk === 'dnb' || dk === 'funk' || dk === 'jungle') && (s === 7 || s === 15 || (dk === 'jungle' && s === 9)) && kind === 'snare';
               hit(kind, s, (ghost ? 0.35 : kind === 'hat' ? (s % 4 === 0 ? 0.9 : 0.65) : 1) * extra, kit, t0);
               if (kind === 'kick' && lv >= 2 && kitsUsed === 0) { const gg = b.backing.gain, tt = t0 + s * step; gg.setValueAtTime(BUS.backing * 0.55, tt); gg.linearRampToValueAtTime(BUS.backing, tt + 0.16); } // gentle pump
             }));
@@ -10750,6 +10951,8 @@ nodes.push(el);cur=b.next;}return nodes;};
           else if (spec === 'part:hats808') (PATTERNS.trap.hat[li] || []).filter(s => !TB.thin || s % 4 === 0).forEach(s => hit('hat', s, s % 4 === 0 ? 0.85 : 0.6, '808', t0));
           else if (spec === 'part:claps') (lv >= 2 ? [4, 12] : [12]).forEach(s => hit('clap', s, 0.85, 'pop', t0));
           else if (spec === 'part:shaker') (TB.thin ? E8 : E16).forEach(s => hit('shaker', s, s % 2 ? 0.7 : 1, 'pop', t0));
+          else if (spec === 'part:bongo') [3, 6, 10, 13, 14].forEach((s, i) => hit(i % 2 ? 'bongo2' : 'bongo1', s, TB.thin ? 0.55 : 0.8, 'pop', t0)); // Claude (10 Dec)
+          else if (spec === 'part:tamb') (lv >= 2 && !TB.thin ? E8 : [4, 12]).forEach(s => hit('tamb', s, s % 4 === 0 ? 0.9 : 0.6, 'pop', t0));
         }
         if (spec.startsWith('kit:')) kitsUsed++;
       });
@@ -10844,12 +11047,14 @@ nodes.push(el);cur=b.next;}return nodes;};
     const ctx = audio(), out = ctx.createGain(); out.connect(ctx.destination); PV.out = out;
     const b = buses(ctx, out), spec = specOf(stem, name), t = ctx.currentTime + 0.05, beat = 60 / S.bpm, step = beat / 4, c = chordsOfPart(0)[0];
     if (stem === 'drums') {
-      const pat = PATTERNS[G().drums] || PATTERNS.pop;
+      const pat = PATTERNS[grooveOf('drums') || G().drums] || PATTERNS.pop;
       for (let barI = 0; barI < 2; barI++) {
         const t0 = t + barI * beat * 4;
         if (spec.startsWith('kit:')) Object.entries(pat).forEach(([kind, lv]) => (lv[1] || []).forEach(s => drum(ctx, b.drums, kind, t0 + s * step, kind === 'hat' ? 0.7 : 1, spec.slice(4))));
         else if (spec === 'part:hats808') PATTERNS.trap.hat[2].forEach(s => drum(ctx, b.drums, 'hat', t0 + s * step, 0.75, '808'));
         else if (spec === 'part:claps') [4, 12].forEach(s => drum(ctx, b.drums, 'clap', t0 + s * step, 0.9, 'pop'));
+        else if (spec === 'part:bongo') [3, 6, 10, 13, 14].forEach((s, i) => drum(ctx, b.drums, i % 2 ? 'bongo2' : 'bongo1', t0 + s * step, 0.85, 'pop'));
+        else if (spec === 'part:tamb') E8.forEach(s => drum(ctx, b.drums, 'tamb', t0 + s * step, s % 4 === 0 ? 0.9 : 0.6, 'pop'));
         else E16.forEach(s => drum(ctx, b.drums, 'shaker', t0 + s * step, s % 2 ? 0.7 : 1, 'pop'));
       }
     } else if (stem === 'fills') {
@@ -10988,21 +11193,26 @@ nodes.push(el);cur=b.next;}return nodes;};
      their own. A melody the user made himself stays. */
   let surpriseDeck = [];
   const nextLibMelody = () => { if (!surpriseDeck.length) { surpriseDeck = MEL_LIB.map(m => m.id); for (let i = surpriseDeck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [surpriseDeck[i], surpriseDeck[j]] = [surpriseDeck[j], surpriseDeck[i]]; } } return surpriseDeck.pop(); };
+  /* Claude (10 Dec, owner: "When I click Surprise Me I want a random melody, random backing, random bass, random drums (fills can be
+     anything)"): after the melody (from the list or a new one, as before), rollVariety() picks the backing sound + pattern, the bass
+     sound + style, the kit + drum pattern and the fills, each on its own from the genre's and mood's pools, never the same pick twice
+     in a row. Everything stays changeable: the rows' instrument lists and their Pattern box, the genre / mood / theme boxes. */
   function surprise() {
-    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const pick = a => a[Math.floor(Math.random() * a.length)], oldBpm = S.bpm;
     if (!(ownTune() && !S.libMel && S.myMelody?.length) && Math.random() < 0.5) {
-      const oldBpm = S.bpm, id = nextLibMelody(); useLibMelody(id);
-      if (S.bpm < oldBpm && S.parts * 8 * 60 / S.bpm > SCRATCH_MAX + 0.01 && !window.GW_NOT_SCRATCH?.get?.()) { S.bpm = oldBpm; refresh(true); if (P.out) play(0); }
-      const m = MEL_LIB.find(x => x.id === id); setStatus(`Surprise: the melody “${m.t}”, ${G().label}, ${M().label}, ${themeName()} - all ${S.parts} parts.`); return;
+      const id = nextLibMelody(), m = MEL_LIB.find(x => x.id === id); useLibMelody(id, true); rollVariety();
+      if (S.bpm < oldBpm && S.parts * 8 * 60 / S.bpm > SCRATCH_MAX + 0.01 && !window.GW_NOT_SCRATCH?.get?.()) S.bpm = oldBpm;
+      refresh(true); if (P.out) play(0);
+      setStatus(`Surprise: the melody “${m.t}”, ${G().label}, ${M().label}, ${themeName()} - ${grooveSay()} - all ${S.parts} parts.`); return;
     }
     /* Claude (9 Dec, owner): Surprise me never touches the Tune - a melody from the list makes way for a new made-up tune, the Tune stays as it is */
     if (S.libMel) { S.libMel = ''; S.myMelody = null; }
     S.genre = pick(GENRES).id; S.mood = pick(MOODS).id; S.theme = Math.random() < 1 / (THEMES.length + 1) ? NO_THEME : pick(THEMES).id; S.root = Math.floor(Math.random() * 12); // Claude (9 Dec): sometimes No theme
     /* 23 Nov (Claude, owner): keep every part the user added or copied - Surprise fills ALL of them (it used to cut the song
        back to the old 45-second length). A slower surprise speed that would push the song past 3 minutes keeps the old speed. */
-    const oldBpm = S.bpm; applyGenre({ setTempo: true });
+    applyGenre({ setTempo: true });
     if (S.bpm < oldBpm && S.parts * 8 * 60 / S.bpm > SCRATCH_MAX + 0.01 && !window.GW_NOT_SCRATCH?.get?.()) S.bpm = oldBpm;
-    generate(true); refresh(true); setStatus(`Surprise: ${G().label}, ${M().label}, ${themeName()} - all ${S.parts} parts.`); if (P.out) play(0);
+    generate(true); rollVariety(); refresh(true); setStatus(`Surprise: ${G().label}, ${M().label}, ${themeName()} - ${grooveSay()} - all ${S.parts} parts.`); if (P.out) play(0);
   }
   function build(mount) {
     const families = [...new Set(GENRES.map(g => g.family))];
@@ -11055,8 +11265,8 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
               pushSong(); dropSparkEdits(); S.tune = v; refresh(true); if (P.out) play(0); setStatus('New music made. Your Spark Studio changes were removed.'); }); return; }
             S.tune = v; refresh(true); if (P.out) play(0); setStatus(S.tune === 'mixmine' ? 'Mix (mine + generated): your Spark Studio changes, plus the Song maker\'s tunes for the rest.' : S.tune === 'mine' ? (S.myMelody?.length && !S.libMel ? 'My melody: your own melody leads, in this song\'s key.' : S.libMel ? 'My melody: the melody from the list leads until you send your own from Spark Studio.' : 'No melody of yours yet: make one in Spark Studio and send it to the Song maker. Until then the Song maker\'s tunes play.') : 'Classic Song maker: the Song maker\'s own tunes, old and new.'); } },
           h('option', { value: 'mix', text: 'Classic Song maker' }), h('option', { value: 'mixmine', text: 'Mix (mine + generated)' }), h('option', { value: 'mine', text: 'My melody' }))),
-        h('label', { class: 'gwarr-field', title: 'Start from a ready-made melody: ' + MEL_LIB.length + ' melodies in many styles. The song gets a matching genre, mood and key.' }, h('span', { text: 'Melody' }), h('select', { id: 'gwArrLib', class: 'gw7-field', onchange: e => useLibMelody(e.target.value) },
-          h('option', { value: '', text: 'Song maker\'s own' }), MEL_FEELS.map((f, i) => h('optgroup', { label: f }, MEL_LIB.filter(m => m.f === i).map(m => h('option', { value: m.id, text: m.t + ' · ' + m.gl }))))) ),
+        h('label', { class: 'gwarr-field', title: 'Start from a ready-made melody: ' + MEL_LIB.length + ' melodies, sorted by mood and style. The song gets a matching genre, mood and key.' }, h('span', { text: 'Melody' }), h('select', { id: 'gwArrLib', class: 'gw7-field', onchange: e => useLibMelody(e.target.value) },
+          h('option', { value: '', text: 'Song maker\'s own' }), melGroups().map(([label, list]) => h('optgroup', { label }, list.map(m => h('option', { value: m.id, text: m.t, title: label + ', ' + m.mode }))))) ),
         h('button', { type: 'button', class: 'gw7-btn', id: 'gwArrSurprise', html: '<i class="fa-solid fa-dice"></i> Surprise me', onclick: surprise })),
       h('div', { class: 'gwarr-controls' },
         h('label', { class: 'gwarr-field' }, h('span', { text: 'Key' }), h('span', { class: 'gwarr-pair' }, rootSel, modeSel)),
@@ -11114,7 +11324,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
   /* Claude (2 Nov, to-do M2): Clear all (empty song) + Undo for the squares, energies and twists */
   const SUNDO = [], SREDO = [];
   /* 8 Nov (Claude, A7): Undo / Redo cover EVERY Song maker change - squares, parts, settings (genre, mood, key, speed…), style changes, Generate / Surprise */
-  const SETK = ['genre', 'mood', 'theme', 'root', 'mode', 'modeOverride', 'bpm', 'tempo', 'sound', 'space', 'tune', 'vol', 'inst', 'genres', 'moods', 'themes', 'prog', 'prog2', 'motifs', 'seed', 'bright', 'my', 'myMelody', 'libMel', 'alt', 'shift'];
+  const SETK = ['genre', 'mood', 'theme', 'root', 'mode', 'modeOverride', 'bpm', 'tempo', 'sound', 'space', 'tune', 'vol', 'inst', 'genres', 'moods', 'themes', 'prog', 'prog2', 'motifs', 'seed', 'bright', 'my', 'myMelody', 'libMel', 'alt', 'shift', 'groove'];
   function songSnap() {
     let voice = null; try { voice = window.GW_SONG_VOICE?.snapshot?.() || null; } catch (e) {}
     return JSON.stringify({ parts: S.parts, grid: S.grid, energy: S.energy, dyn: S.dyn || [], partMeta: S.partMeta || [], sel: [...(S.sel || [])], voice, styleSections: S.styleSections || [], set: Object.fromEntries(SETK.map(k => [k, S[k] === undefined ? null : S[k]])) });
@@ -11169,6 +11379,11 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
     pop.appendChild(h('div', { class: 'gwarr-pop-head' }, h('div', { class: 'gwarr-pop-title' }, h('b', { text: st.label + ' layers' }),
       h('button', { type: 'button', class: 'gwarr-pop-spark', id: 'gwArrToSpark', title: `Open the ${st.label} of this song in Spark Studio - the same notes it plays now, one whole melody. Change any note, then go back: the Song maker plays your version (Undo takes it back).`, 'aria-label': `Open ${st.label} in Spark Studio`, html: '<i class="fa-solid fa-bolt" aria-hidden="true"></i>Spark Studio', onclick: () => toSpark(stem) })),
       h('span', { class: 'gw7-sub', style: 'margin:0', text: `Pick up to ${MAX_LAYERS}. The first one leads.` })));
+    if (GROOVES[stem]) { /* Claude (10 Dec): the row's pattern, at the top so it shows without scrolling - Surprise me picks one, "Style's own" plays the genre's own */
+      const gsel = h('select', { id: 'gwArrGroove-' + stem, class: 'gw7-field', title: `How the ${st.label.toLowerCase()} plays. Style's own: the genre's own pattern.`, onchange: e => setGroove(stem, e.target.value) },
+        h('option', { value: '', text: 'Style\'s own' }), Object.entries(GROOVES[stem]).map(([k, l]) => h('option', { value: k, text: l })));
+      gsel.value = grooveOf(stem) || '';
+      pop.appendChild(h('label', { class: 'gwarr-pop-groove' }, h('span', { text: 'Pattern' }), gsel)); }
     const cur = layers(stem);
     CATALOG[stem].forEach(([name]) => {
       const on = cur.includes(name), full = cur.length >= MAX_LAYERS && !on, id = 'gwArrLayer-' + stem + '-' + name.replace(/\W+/g, '');
@@ -11317,10 +11532,10 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
     return h('div', { class: 'gwarr-helppop', id: 'gwArrHelp', role: 'dialog', 'aria-label': 'Song maker help', tabindex: '-1', hidden: '', onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); helpShow(false, true); } } },
       h('div', { class: 'gwarr-helptop' }, h('b', { text: 'Song maker help' }), h('button', { type: 'button', class: 'gw7-btn gwarr-helpx', 'aria-label': 'Close help', title: 'Close', html: '<i class="fa-solid fa-xmark" aria-hidden="true"></i>', onclick: () => helpShow(false, true) })),
       h('div', { class: 'gwarr-helpgrid' },
-        q('How do I start?', '', h('p', { text: 'Pick a genre, mood and theme: the sounds change at once. Then press Generate for a new song. Or click the DJ for a surprise song.' })),
-        q('What can I make?', '', h('p', { text: `${GENRES.length} genres, ${MOODS.length} moods and ${THEMES.length} themes. Combine up to ${MAX_TAGS} of each with "+". The Melody box has ${MEL_LIB.length} ready melodies.` })),
+        q('How do I start?', '', h('p', { text: 'Pick a genre, mood and theme: the sounds change at once. Then press Generate for a new song. Or click the DJ for a surprise song: a random melody, backing, bass and drums.' })),
+        q('What can I make?', '', h('p', { text: `${GENRES.length} genres, ${MOODS.length} moods and ${THEMES.length} themes. Combine up to ${MAX_TAGS} of each with "+". The Melody box has ${MEL_LIB.length} ready melodies, sorted by mood and style.` })),
         q('What do the symbols mean?', 'gwarr-qa-wide', sym),
-        q('How do I edit the song?', '', h('p', { text: 'Click a square: lighter, harder or off. Click an energy icon: the whole part gets wilder. "+" in Twist: a new tune. Stack up to 3 instruments on a row. A phrase is 2 parts: under each one, copy it or add one after it. Hold a time and drag it to move a part.' })),
+        q('How do I edit the song?', '', h('p', { text: 'Click a square: lighter, harder or off. Click an energy icon: the whole part gets wilder. "+" in Twist: a new tune. Stack up to 3 instruments on a row and pick its pattern. A phrase is 2 parts: under each one, copy it or add one after it. Hold a time and drag it to move a part.' })),
         q('Can I change it in Spark Studio?', '', h('p', { text: 'Yes. Click the instrument button on a row (like Lead Synth) and pick Spark Studio. Change the notes, then press Back to Song maker. The Tune switches to Mix (mine + generated).' })),
         q('How do I use it?', 'gwarr-qa-wide', h('p', { text: 'Save song to sprite puts it in this sprite\'s sounds: use it with a "play sound until done" block. Download saves a WAV file. Scratch takes songs up to 3 minutes.' }))));
   }
@@ -11388,6 +11603,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
   /* 8 Nov (Claude): A3 - open a saved G-Warp song (its gwSong recipe) back in the Song maker, even after a Scratch round-trip. */
   function loadRecipe(r) { if (!r || typeof r !== 'object' || !r.grid) return false; try { pushSong(); } catch (e) {}
     ['genre','mood','theme','root','mode','bpm','tempo','parts','seed','prog','prog2','energy','grid','dyn','inst','motifs','bright','vol','sound','space','tune','genres','moods','themes','partMeta','styleSections','my','myMelody'].forEach(k => { if (r[k] !== undefined && r[k] !== null) S[k] = JSON.parse(JSON.stringify(r[k])); });
+    S.groove = r.groove && typeof r.groove === 'object' && !Array.isArray(r.groove) ? JSON.parse(JSON.stringify(r.groove)) : null; // Claude (10 Dec): a song saved before plays its genre's own patterns, as before
     S.libMel = typeof r.libMel === 'string' && MEL_LIB.some(m => m.id === r.libMel) ? r.libMel : ''; if (!['mix', 'mixmine', 'mine'].includes(S.tune)) S.tune = 'mix'; if (!SPACE_SAY[S.space]) S.space = 'stereo'; // Claude (9 Dec)
     /* Claude (8 Dec): songs saved before 8 Dec kept no tune ideas (motifs: []), so their melody could not play after opening them
        again. Their tunes are made again from the song's own seed (the same way Generate made them); everything else stays as saved. */
@@ -11398,7 +11614,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
     try { if (r.voice) window.GW_SONG_VOICE?.restore?.(r.voice); } catch (e) {}
     try { refresh(true); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {}
     setStatus('Loaded "' + (r.name || 'your song') + '" - edit it and press Save to sprite again.'); return true; }
-  window.GW_SONG_ARRANGER = { surprise, melodyLib: () => MEL_LIB.map(m => ({ id: m.id, title: m.t, feel: MEL_FEELS[m.f], genre: m.gl, mode: m.mode, parts: m.p })), useLibMelody, loadRecipe, movePart, removeParts, addPart, duplicateParts, setMyPart: (layer, notes) => { S.my = S.my || {}; S.my[layer] = Array.isArray(notes) && notes.length ? notes : null; if (S.my[layer] && (!S.tune || S.tune === 'mix')) S.tune = 'mixmine'; /* Claude (8 Dec): your layer is in -> Mix + mine (the same sound) */ try { refresh(); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {} return S.my[layer]; }, myParts: () => S.my || {}, keyInfo: () => ({ root: S.root, scale: [...(S.modeOverride ? SCALES[S.mode] : moodTune()[0])], name: keyName(), bpm: S.bpm }), setMyLen: (layer, k) => { S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), [layer]: Math.max(1, Math.min(8, k | 0 || 1)) }; }, drumAt: (dest, kind, t, vel, kit) => { try { drum(audio(), dest, kind, t, vel == null ? 0.9 : vel, kit || 'pop'); } catch (e) {} }, tapDrum: (kind, kit) => { try { const ctx = audio(); drum(ctx, ctx.destination, kind, ctx.currentTime + 0.01, 0.9, kit || 'pop'); } catch (e) {} }, state: S, generate, setStyle, melodyNotes, setMyMelody, play, stop, previewLayer, renderOffline, saveToSprite, diagnostics, catalog: CATALOG, genres: GENRES, moods: MOODS, themes: THEMES, maxLayers: MAX_LAYERS, twists, lengths: LENGTHS, lenSec: LEN_SEC, tempos: TEMPOS, snapBpm, tempoFor, refresh, partsFor, realEnergy, energyScore, shiftAt, altOn, sectionsFor, sectionAt, addTag, removeTag, maxTags: MAX_TAGS, mix: MIX, loudness, limit,
+  window.GW_SONG_ARRANGER = { surprise, grooveInfo, setGroove, grooves: GROOVES, melodyLib: () => MEL_LIB.map(m => ({ id: m.id, title: m.t, feel: MEL_FEELS[m.f], genre: m.gl, mode: m.mode, parts: m.p, mood: melMood(m), style: melStyle(m), group: melGroup(m) })), melodyMoods: MEL_MOODS, useLibMelody, loadRecipe, movePart, removeParts, addPart, duplicateParts, setMyPart: (layer, notes) => { S.my = S.my || {}; S.my[layer] = Array.isArray(notes) && notes.length ? notes : null; if (S.my[layer] && (!S.tune || S.tune === 'mix')) S.tune = 'mixmine'; /* Claude (8 Dec): your layer is in -> Mix + mine (the same sound) */ try { refresh(); } catch (e) {} try { window.GW_SONG_LIVE?.resched?.(); } catch (e) {} return S.my[layer]; }, myParts: () => S.my || {}, keyInfo: () => ({ root: S.root, scale: [...(S.modeOverride ? SCALES[S.mode] : moodTune()[0])], name: keyName(), bpm: S.bpm }), setMyLen: (layer, k) => { S.my = S.my || {}; S.my.len = { ...(S.my.len || {}), [layer]: Math.max(1, Math.min(8, k | 0 || 1)) }; }, drumAt: (dest, kind, t, vel, kit) => { try { drum(audio(), dest, kind, t, vel == null ? 0.9 : vel, kit || 'pop'); } catch (e) {} }, tapDrum: (kind, kit) => { try { const ctx = audio(); drum(ctx, ctx.destination, kind, ctx.currentTime + 0.01, 0.9, kit || 'pop'); } catch (e) {} }, state: S, generate, setStyle, melodyNotes, setMyMelody, play, stop, previewLayer, renderOffline, saveToSprite, diagnostics, catalog: CATALOG, genres: GENRES, moods: MOODS, themes: THEMES, maxLayers: MAX_LAYERS, twists, lengths: LENGTHS, lenSec: LEN_SEC, tempos: TEMPOS, snapBpm, tempoFor, refresh, partsFor, realEnergy, energyScore, shiftAt, altOn, sectionsFor, sectionAt, addTag, removeTag, maxTags: MAX_TAGS, mix: MIX, loudness, limit,
     /* Claude (8 Dec, owner): melody loop markers + "Place in Spark Studio" (read one layer, undo point, status line) */
     melodyLoop: () => ({ parts: melLoop(), seconds: melLoop() * partSeconds(), pos: [...Array(S.parts).keys()].map(melPos) }), layerNotes, toSpark, pushUndo: () => pushSong(), status: m => setStatus(m) };
   window.GW_RUN_V1570_SONG_MAKER_TEST = diagnostics;
@@ -17755,7 +17971,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 </script>
-<script src="gw-a3-skins.js?v=15730" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15730" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
+<script src="gw-a3-skins.js?v=15740" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15740" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
 <script id="gw-v1510-pmcore">
 (() => {
   'use strict';
@@ -27887,8 +28103,8 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
 <script id="gw-v1558-visits" src="gw-stats.js" defer></script><!-- v15.58.0 (Claude): visit + online-now counter, only on the real site, numbers only (owner 2026-10-26) -->
 <!-- website build: the private local-AI helper (gwarp-ollama.js) is not included -->
 <script src="gspark-draw.js"></script>
-<script src="gw-perf.js?v=15730" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
-<script src="lan-live.js"></script><!-- 9 Nov (Claude, owner): LAN Live - everyone edits the same project at the same time, plus a temporary chat --><script src="lan-share.js?v=15730"></script>
+<script src="gw-perf.js?v=15740" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
+<script src="lan-live.js"></script><!-- 9 Nov (Claude, owner): LAN Live - everyone edits the same project at the same time, plus a temporary chat --><script src="lan-share.js?v=15740"></script>
 <script id="gw-app1-webshare">
 (() => {
   'use strict';
@@ -31578,10 +31794,10 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   GW.smoothFrame = (now, draw) => { if (!on() || !prev.size || !iv) return; drawAt(Math.min(1, (now - stepT) / iv), draw); };
 })();
 </script>
-<script src="gw-svg360.js?v=15730" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-bigmap.js?v=15730" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-spark-pro.js?v=15730" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
-<script src="gw-graffy-draw.js?v=15730" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
+<script src="gw-svg360.js?v=15740" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-bigmap.js?v=15740" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-spark-pro.js?v=15740" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
+<script src="gw-graffy-draw.js?v=15740" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
 <script src="gw-book.js" onerror="this.remove()"></script>
 <script id="gw-project-settings">/* 7 Dec 2026 (Claude, owner: "we should have the option to save [the settings] into the current project ... when you hit
    save ... automatically saved inside the project, just like how TurboWarp does it"). The settings a project runs with (frame rate,
@@ -31703,7 +31919,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     tick.gwRunCritical = true; setInterval(tick, 1000); // not slowed down by gw-run-throttle.js while a project runs
   }
 })();</script>
-<script src="gw-fast.js?v=15730" onerror="this.remove()"></script><script src="gw-warp.js?v=15730" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
+<script src="gw-fast.js?v=15740" onerror="this.remove()"></script><script src="gw-warp.js?v=15740" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
 <script id="gw-claude-typed-undo">/* Claude (22 Nov, fuzzer find): a value typed into a block lives only in the input's .value, but undo snapshots copy the
    code area's HTML - so the snapshot kept the OLD value, typing never made an undo step, and Undo+Redo lost what was typed.
    Now every snapshot first writes the typed values into the HTML, and finishing an edit (change / Enter / Tab / leaving the
