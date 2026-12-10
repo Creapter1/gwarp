@@ -183,13 +183,13 @@
 
   /* Exact copy of the melodyLine() motif choice, with the stable slot. */
   function motifKeyFor(state, slot, tw) {
-    if (state.tune === 'mine' && Array.isArray(state.myMelody) && state.myMelody.length) return 'my';
+    // Claude (9 Dec, owner): the Tune is Classic Song maker / Mix (mine + generated) / My melody; a melody from the list leads too
+    const own = state.tune === 'mine' || state.tune === 'mixmine' || !!state.libMel;
+    if (own && Array.isArray(state.myMelody) && state.myMelody.length) return 'my';
     const mo = state.motifs || {};
-    const tune = state.tune === 'mine' ? 'mix' : state.tune || 'classic';
     const fr = !!mo.nA;
     let keys;
-    if (tune === 'fresh' && fr) keys = tw ? ['nC', 'nC', 'nD', 'nC'] : ['nA', 'nA', 'nB', 'nA'];
-    else if (tune === 'mix' && fr) keys = tw ? ['nC', 'C', 'nD', 'nC'] : ['A', 'A', 'nA', 'B'];
+    if (fr) keys = tw ? ['nC', 'C', 'nD', 'nC'] : ['A', 'A', 'nA', 'B'];
     else keys = tw && mo.C ? ['C', 'C', 'D', 'C'] : ['A', 'A', 'B', 'A'];
     return keys[((int(slot, 0) % 4) + 4) % 4];
   }

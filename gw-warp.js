@@ -23,8 +23,12 @@
   const on = () => window.GW_WARP_ON !== false;
   const stats = { units: 0, entries: 0, refused: {}, stuck: 0, lastError: null, makeMs: 0 };
   const STUCK = { gwWarpStuck: true };
+  let unitSeq = 0;
 
   // ---------- Scratch's rules (helpers the made code uses) ----------
+  /* Claude (9 Dec): the helpers are made by one self-contained function, so the very same code also runs in the worker threads that work
+     out calls ahead (see PAR below). stuckMs() = how long a block may run without a pause. */
+  function mkH(STUCK, stuckMs) {
   const isWS = s => typeof s === 'string' && s.trim() === '';
   // words read as numbers: the last 4 words are remembered (an item like ".8" in a list is read millions of times while it renders)
   let w0 = null, n0 = 0, w1 = null, n1 = 0, w2 = null, n2 = 0, w3 = null, n3 = 0, wi = 0;
@@ -58,14 +62,19 @@
     mod: (a, b) => { let r = a % b; if (r / b < 0) r += b; return r; },
     tan(a) { a = a % 360; if (a === -270 || a === 90) return Infinity; if (a === -90 || a === 270) return -Infinity; return Math.round(Math.tan(Math.PI * a / 180) * 1e10) / 1e10; },
     letter(i, s) { s = H.str(s); const k = H.num(i) - 1; return k < 0 || k >= s.length ? '' : s.charAt(Math.floor(k)); },
-    stuck() { H.c = 0; if (performance.now() - H.t0 > (window.GW_WARP_STUCK_MS || 15000)) throw STUCK; },
+    stuck() { H.c = 0; if (performance.now() - H.t0 > stuckMs()) throw STUCK; },
     c: 0, t0: 0, lc: 0, li: 0,
+    ad: (x, y) => x + y,   // "change by" of a sum variable (see RED; a worker checks the steps)
+    pc: null,              // PAR: the page's hook for calls that may have been worked out ahead
     // delete / insert at a position (0-based, already checked): short moves are done in place, the way a short list is quickest
     del(a, i) { const n = a.length - 1; if (i === 0) { a.shift(); return; } if (n - i > 32) { a.splice(i, 1); return; } for (let j = i; j < n; j++) a[j] = a[j + 1]; a.pop(); },
     ins(a, i, v) { const n = a.length; if (i === 0) { a.unshift(v); return; } if (i >= n) { a.push(v); return; } if (n - i > 32) { a.splice(i, 0, v); return; }
       a.push(a[n - 1]); for (let j = n - 1; j > i; j--) a[j] = a[j - 1]; a[i] = v; },
   };
   H.ns = numSlow;
+  return H;
+  }
+  const H = mkH(STUCK, () => window.GW_WARP_STUCK_MS || 15000), numSlow = H.ns, isWS = s => typeof s === 'string' && s.trim() === '';
   // a typed word in a block that is a number written the way JavaScript writes it ("5", "0.001", "-2") is the same as that number
   // for every Scratch block, so it can be used as a number ("-1.0", "1e3", ".5" stay words)
   const canon = s => { if (typeof s !== 'string' || s === '') return null; const n = Number(s); return n === n && String(n) === s ? n : null; };
@@ -133,6 +142,19 @@
         for (const nm of ['SUBSTACK', 'SUBSTACK2']) if (b.inputs && b.inputs[nm] && heavyLoop(b.inputs[nm][1], inLoop || lp)) return true; } return false; };
     const YP = new Set(); for (const d of defs.values()) if (!why.has(d.code) && heavyLoop(d.body, false)) YP.add(d.code);
     for (let more = true; more;) { more = false; for (const d of defs.values()) if (!why.has(d.code) && !YP.has(d.code) && [...d.callsW].some(c => YP.has(c))) { YP.add(d.code); more = true; } }
+    // PAR (9 Dec): a "leaf" My Block calls no My Block that may pause, so all of it can be worked out ahead in one piece (see PAR)
+    for (const d of defs.values()) if (!why.has(d.code)) d.leaf = ![...d.callsW].some(c => YP.has(c));
+    /* PAR: a variable that the compiled blocks only ever change with "change by" (never read or set otherwise: a counter like the
+       raytracer's cycleCount) is a SUM: a worker can count it from nothing and the page adds the worker's total to the real value. Its
+       adds go through ad(), which in a worker also checks that every step is a whole number, so the total is exact in any order. */
+    const RED = new Set(), notRed = new Set();
+    const redR = inp => { if (!inp) return; const v = inp[1]; if (Array.isArray(v)) { if (v[0] === 12) notRed.add(v[1]); return; }
+      const b = typeof v === 'string' && B[v]; if (!b) return; if (b.opcode === 'data_variable' && b.fields && b.fields.VARIABLE) notRed.add(b.fields.VARIABLE[0]); for (const nm in b.inputs || {}) redR(b.inputs[nm]); };
+    const redS = id => { for (let k = id; k; k = B[k] && B[k].next) { const b = B[k]; if (!b) break;
+        if (b.opcode === 'data_changevariableby') RED.add(b.fields.VARIABLE[0]); else if (b.fields && b.fields.VARIABLE) notRed.add(b.fields.VARIABLE[0]);
+        for (const nm in b.inputs || {}) { if (nm === 'SUBSTACK' || nm === 'SUBSTACK2') redS(b.inputs[nm][1]); else redR(b.inputs[nm]); } } };
+    for (const d of defs.values()) if (!why.has(d.code)) redS(d.body);
+    for (const n of notRed) RED.delete(n);
     // Claude (8 Dec): a list no compiled block changes is read as numbers from a number copy (made the first time it is read that
     // way after the unit starts or continues after a pause, so changes made by other scripts in between are always seen)
     const LWALL = new Set(); for (const w of WS.values()) for (const f of w) if (f[0] === '#') LWALL.add(f.slice(1));
@@ -148,10 +170,51 @@
     for (let more = true; more;) { more = false; for (const d of defs.values()) { const r = RS.get(d.code); if (!r) continue;
       for (const c of d.callsW) { const r2 = RS.get(c); if (r2) for (const f of r2) if (!r.has(f)) { r.add(f); more = true; } } } }
     const FLI = new Map([...defs.values()].map(d => [d.idx, new Set([...(RS.get(d.code) || []), ...(WS.get(d.code) || [])].filter(f => f[0] !== '#'))]));
+    /* PAR (9 Dec): for each My Block, the variables it may READ BEFORE SETTING them (UE: their value at the call matters) and the ones it
+       sets on every way out (MW). Calls use the summaries of the blocks they call (worked out again until nothing changes, for
+       recursion). A loop may run 0 times; "forever" only ends with a stop. Only UE variables need the right value in a worker. */
+    const UE = new Map(), MW = new Map(), UNR = {};   // MW null = every variable (nothing is known yet / never returns)
+    for (const d of defs.values()) if (!why.has(d.code)) { UE.set(d.code, new Set()); MW.set(d.code, null); }
+    const hasW = (mw, f) => mw === null || mw.has(f), addW = (mw, f) => (mw === null ? null : new Set(mw).add(f));
+    const uniW = (mw, s2) => (mw === null || s2 === null ? null : new Set([...mw, ...s2]));
+    const intW = (a2, b2) => (a2 === UNR ? b2 : b2 === UNR ? a2 : a2 === null ? b2 : b2 === null ? a2 : new Set([...a2].filter(x => b2.has(x))));
+    const rdU = (inp, mw, ue) => { if (!inp) return; const v = inp[1]; if (Array.isArray(v)) { if (v[0] === 12) { const f = vf(v[1]); if (!hasW(mw, f)) ue.add(f); } return; }
+      const b = typeof v === 'string' && B[v]; if (!b) return; if (b.opcode === 'data_variable' && b.fields && b.fields.VARIABLE) { const f = vf(b.fields.VARIABLE[0]); if (!hasW(mw, f)) ue.add(f); }
+      for (const nm in b.inputs || {}) rdU(b.inputs[nm], mw, ue); };
+    const wkU = (id, mw, ue, ex) => { for (let k = id; k; k = B[k] && B[k].next) { const b = B[k]; if (!b) break; const o = b.opcode, I = b.inputs || {};
+        for (const nm in I) if (nm !== 'SUBSTACK' && nm !== 'SUBSTACK2') rdU(I[nm], mw, ue);
+        const sub = nm => I[nm] && I[nm][1];
+        if (o === 'data_setvariableto' || o === 'data_changevariableby') { const f = vf(b.fields.VARIABLE[0]); if (o === 'data_changevariableby' && !hasW(mw, f)) ue.add(f); mw = addW(mw, f); }
+        else if (o === 'control_if') wkU(sub('SUBSTACK'), mw, ue, ex);
+        else if (o === 'control_if_else') { const r1 = wkU(sub('SUBSTACK'), mw, ue, ex), r2 = wkU(sub('SUBSTACK2'), mw, ue, ex); mw = intW(r1, r2); if (mw === UNR) return UNR; }
+        else if (o === 'control_repeat') { const r = wkU(sub('SUBSTACK'), mw, ue, ex), n = I.TIMES && Array.isArray(I.TIMES[1]) ? canon(String(I.TIMES[1][1])) : null; if (n !== null && n >= 0.5) { if (r === UNR) return UNR; mw = r; } }
+        else if (o === 'control_repeat_until' || o === 'control_while') wkU(sub('SUBSTACK'), mw, ue, ex);
+        else if (o === 'control_forever') { wkU(sub('SUBSTACK'), mw, ue, ex); return UNR; }
+        else if (o === 'control_stop') { ex.push(mw); return UNR; }
+        else if (o === 'procedures_call') { const c = b.mutation.proccode; for (const f of UE.get(c) || []) if (!hasW(mw, f)) ue.add(f); mw = uniW(mw, MW.get(c)); } }
+      return mw; };
+    for (let more = true, it = 0; more && it < 50; it++) { more = false;
+      for (const d of defs.values()) { if (why.has(d.code)) continue; const ue = new Set(), ex = [], r = wkU(d.body, new Set(), ue, ex);
+        let mw = r; for (const e of ex) mw = intW(mw, e); if (mw === UNR) mw = null;
+        const u0 = UE.get(d.code), m0 = MW.get(d.code);
+        if (ue.size !== u0.size || (m0 === null) !== (mw === null) || (mw !== null && mw.size !== m0.size)) more = true;
+        UE.set(d.code, ue); MW.set(d.code, mw); } }
+    // the worker's copy checks every read of these (variables some block may read before setting) against the 'never set' mark
+    const UEALL = new Set(); for (const u of UE.values()) for (const f of u) UEALL.add(f);
+    // Claude (9 Dec, PAR): the lists each My Block (or one it calls) uses at all, and the variables it may read (as numbers), for the
+    // calls worked out ahead on other CPU cores (see PAR below)
+    const LU = new Map();
+    const listsR = (inp, r) => { if (!inp) return; const v = inp[1], b = typeof v === 'string' && B[v]; if (!b) return; if (b.fields && b.fields.LIST) r.add(lf(b.fields.LIST[0])); for (const nm in b.inputs || {}) listsR(b.inputs[nm], r); };
+    const listsS = (id, r) => { for (let k = id; k; k = B[k] && B[k].next) { const b = B[k]; if (!b) break; if (b.fields && b.fields.LIST) r.add(lf(b.fields.LIST[0]));
+        for (const nm in b.inputs || {}) { if (nm === 'SUBSTACK' || nm === 'SUBSTACK2') listsS(b.inputs[nm][1], r); else listsR(b.inputs[nm], r); } } };
+    for (const d of defs.values()) { if (why.has(d.code)) continue; const r = new Set(); listsS(d.body, r); LU.set(d.code, r); }
+    for (let more = true; more;) { more = false; for (const d of defs.values()) { const r = LU.get(d.code); if (!r) continue;
+      for (const c of d.callsW) { const r2 = LU.get(c); if (r2) for (const f of r2) if (!r.has(f)) { r.add(f); more = true; } } } }
     // what the calls inside the unit pass: a parameter every call fills with a number is a number inside the plain function
     let PT = new Map(), PA = null;                          // proc idx -> [type per parameter] seen at the calls / assumed
     const ptMeet = (a, b) => (a === undefined ? b : a === b ? a : a === 'a' || b === 'a' ? 'a' : 'N');
     const writeAll = () => { const o = []; for (const d of defs.values()) { if (why.has(d.code)) continue; o.push(writeProc(d, false), writeProc(d, true)); } return o; };
+    let WK = false;                                        // writing the worker's copy (PAR): every set / change also checks the 'never set' mark
     let out = writeAll();
     if ([...PT.values()].some(a => a.some(t => t === 'n' || t === 'N'))) {
       const seen = PT; PA = seen; PT = new Map(); const out2 = writeAll();
@@ -173,25 +236,38 @@
       let ty = new Map();                                   // variable field -> 'n' | 'N' (known number) while proven
       const kill = () => { ty = new Map(); };
       // a value: { c: code, t: 'n' number (never NaN) | 'N' number (maybe NaN) | 's' text | 'b' true/false | 'a' anything, k: typed word }
-      const V = (c, t, k) => ({ c, t, k });
+      const V = (c, t, k) => ({ c, t, k }), VU = (c, t, u) => ({ c, t, k: undefined, u });
       const frames = [];                                    // loops being written: the lists they change, reads moved before them
-      const N = e => { if (e.k !== undefined) return NL(canon(e.k) ?? numSlow(e.k)); if (e.t === 'n') return e.c; if (e.t === 'N') return NZ(e.c); if (e.t === 'b') return `(${e.c}?1:0)`;
+      const NC = e => { if (e.sh) return e.sh; if (e.k !== undefined) return NL(canon(e.k) ?? numSlow(e.k)); if (e.t === 'n') return e.c; if (e.t === 'N') return NZ(e.c); if (e.t === 'b') return `(${e.c}?1:0)`;
         const fr = frames[frames.length - 1];
         if (e.hk !== undefined && fr && !fr.lw.has(e.L) && (e.kv === undefined || !fr.vw.has(e.kv))) { const key = e.L + ':' + e.hk; let u = fr.h.get(key); if (!u) { u = T(); fr.h.set(key, u); fr.pre += `${u}=${NUMI(e)};`; } return u; }
+        // Claude (9 Dec, speed): a variable no block in the loop (or a My Block it calls) changes is made a number once, before the loop
+        if (e.f !== undefined && e.t === 'a' && fr && !fr.vw.has(e.f)) { const key = 'v:' + e.f; let u = fr.h.get(key); if (!u) { u = T(); fr.h.set(key, u); fr.pre += `${u}=${NUMI(e)};`; } return u; }
         return NUMI(e); };
-      const NUMI = e => (e.L && e.nk !== undefined && !LWALL.has(e.L) ? `${e.L}r(${e.nk})` : NUM(e.c));
+      /* Claude (9 Dec, speed): a sum / product / maths tree is also kept WITHOUT the "not a number counts as 0" step between its blocks
+         (u). Those operators keep NaN (NaN in = NaN out), so when the whole tree's value is not NaN no block in it gave NaN, and every one
+         of those steps would have changed nothing: the value is exactly Scratch's. Only when it is NaN is the careful tree used. */
+      const U = e => (e.u !== undefined ? e.u : e.t === 'N' && ID.test(e.c) ? e.c : NC(e));
+      const N = e => (e.u !== undefined && e.t === 'N' ? `((t=${e.u})===t?t:${NC(e)})` : NC(e));
+      const CV = e => (e.u !== undefined && e.t === 'N' ? `((t=${e.u})===t?t:${e.c})` : e.c);   // the block's own value (NaN stays NaN)
+      /* Claude (9 Dec, speed): a plain function reads a list's number copy straight from a local (made once at its start); nothing can
+         change that list while it runs (no compiled block changes it and no other script runs). A huge list has no copy (false). */
+      const AL = new Set();
+      const NUMI = e => { if (!(e.L && e.nk !== undefined && !LWALL.has(e.L))) return e.cn || NUM(e.c); if (gen) return `${e.L}r(${e.nk})`;
+        const a = 'A' + e.L.slice(1), k = T(); AL.add(e.L); return `(${a}!==false?((${k}=${e.nk})>=1&&${k}<=${a}.length?${a}[${k}-1]:0):${e.L}r(${e.nk}))`; };
       const Sx = e => (e.k !== undefined ? J(e.k) : e.t === 's' ? e.c : `str(${e.c})`);
       const Bx = e => (e.t === 'b' ? e.c : e.k !== undefined ? String(H.bool(e.k)) : `bool(${e.c})`);
-      const RAW = e => (e.k !== undefined ? (canon(e.k) !== null ? NL(canon(e.k)) : J(e.k)) : e.c);
+      const RAW = e => (e.k !== undefined ? (canon(e.k) !== null ? NL(canon(e.k)) : J(e.k)) : CV(e));
       const FIN = (e, nz) => { if (e.k === undefined) return false; const k = canon(e.k) ?? numSlow(e.k); return k - k === 0 && (!nz || k !== 0); };
       function input(b, name) {
         const inp = b.inputs && b.inputs[name]; if (!inp) return V('""', 's', '');
         const v = inp[1];
-        if (Array.isArray(v)) { if (v[0] === 12) { const cf = vf(v[1]), f = V2(cf), r = V(f, ty.get(f) || 'a'); r.f = cf; return r; } return V(J(String(v[1] ?? '')), 's', String(v[1] ?? '')); }
+        if (Array.isArray(v)) { if (v[0] === 12) { const cf = vf(v[1]), f = V2(cf), t0 = ty.get(f) || 'a', r = V(WK && UEALL.has(cf) && !ty.has(f) ? `(${f}===ZZ?zf(${cf.slice(3)}):${f})` : f, t0[0] === 'S' ? 'a' : t0); if (t0[0] === 'S') r.sh = t0.slice(2); r.f = cf; return r; } return V(J(String(v[1] ?? '')), 's', String(v[1] ?? '')); }
         if (typeof v === 'string' && B[v]) { const r = B[v]; if (r.shadow && !REP.has(r.opcode)) { const fv = Object.values(r.fields || {})[0]; return V(J(String(fv ? fv[0] : '')), 's', String(fv ? fv[0] : '')); } return rep(r); }
         return V('""', 's', '');
       }
       function cmpOp(x, y, op) {
+        if (x.u !== undefined && x.t === 'N') x = V(CV(x), 'N'); if (y.u !== undefined && y.t === 'N') y = V(CV(y), 'N');
         const js = op === '<' ? '<' : op === '>' ? '>' : '===';
         if (x.t === 'n' && y.t === 'n') return V(`(${x.c}${js}${y.c})`, 'b');
         const kx = x.k !== undefined ? canon(x.k) : null, ky = y.k !== undefined ? canon(y.k) : null;
@@ -204,12 +280,23 @@
         if (kx !== null && (y.t === 'N' || y.t === 'a') && y.k === undefined) return fast(y, NL(kx), false);
         if (x.t === 'n' && (y.t === 'N' || y.t === 'a') && y.k === undefined) return fast(y, x.c, false);
         if (y.t === 'n' && (x.t === 'N' || x.t === 'a') && x.k === undefined) return fast(x, y.c, true);
+        // Claude (9 Dec, speed): two values that are numbers (maybe NaN) or anything: compared in place when both are real numbers
+        if ((x.t === 'N' || x.t === 'a') && (y.t === 'N' || y.t === 'a') && x.k === undefined && y.k === undefined) { const u = T(), w = T();
+          const tx = x.t === 'N' ? `(${u}=${x.c})===${u}` : `typeof(${u}=${x.c})==='number'&&${u}===${u}`, tw = y.t === 'N' ? `(${w}=${y.c})===${w}` : `typeof(${w}=${y.c})==='number'&&${w}===${w}`;
+          return V(`(${tx}&&${tw}?${u}${js}${w}:${f0}(${u},${w}))`, 'b'); }
         if (op === '=') { const w = x.k !== undefined && canon(x.k) === null && Number(x.k) !== Number(x.k) ? x : y.k !== undefined && canon(y.k) === null && Number(y.k) !== Number(y.k) ? y : null;
           if (w && !isWS(w.k)) { const o = w === x ? y : x; return V(`eqW(${o.k !== undefined ? J(o.k) : o.c},${J(String(w.k).toLowerCase())})`, 'b'); } }
         const f = op === '<' ? 'lt' : op === '>' ? 'gt' : 'eq';
         return V(`${f}(${RAW(x)},${RAW(y)})`, 'b');
       }
       function list(b) { const f = b.fields && b.fields.LIST; return lf(f ? f[0] : ''); }
+      /* Claude (9 Dec, speed): an item read as a number is made a number INSIDE the "is there such an item" test, so both ways give a
+         number (no item = "" = 0, Scratch's rule). Before, a number read from a list of numbers met the "" of the other way first
+         and V8 had to box it (a new heap object per read: about a kilobyte of garbage per raytracer sample). null = no such form. */
+      function itemOfN(L, ie) { const k = ie.k !== undefined ? canon(ie.k) : null, NX = c => `(typeof(t=${c})==='number'?(t===t?t:0):ns(t))`;
+        if (k !== null && Number.isInteger(k)) return k >= 1 ? `(${k}<=${L}.length?${NX(`${L}[${k - 1}]`)}:0)` : '0';
+        if (ie.t === 'n') { const u = T(); return `((${u}=Math.floor(${ie.c}))>=1&&${u}<=${L}.length?${NX(`${L}[${u}-1]`)}:0)`; }
+        return null; }
       function itemOf(L, ie) {   // item (index) of list, as the raw value
         const k = ie.k !== undefined ? canon(ie.k) : null;
         if (k !== null && Number.isInteger(k)) return k >= 1 ? `(${k}<=${L}.length?${L}[${k - 1}]:"")` : '""';
@@ -221,18 +308,18 @@
         switch (o) {
           case 'operator_add': case 'operator_subtract': case 'operator_multiply': {
             const x = A('NUM1'), y = A('NUM2'), op = o === 'operator_add' ? '+' : o === 'operator_subtract' ? '-' : '*', nz = op === '*';
-            return V(`(${N(x)}${op}${N(y)})`, FIN(x, nz) || FIN(y, nz) ? 'n' : 'N'); }
-          case 'operator_divide': return V(`(${N(A('NUM1'))}/${N(A('NUM2'))})`, 'N');
-          case 'operator_mod': return V(`mod(${N(A('NUM1'))},${N(A('NUM2'))})`, 'N');
-          case 'operator_round': return V(`Math.round(${N(A('NUM'))})`, 'n');
-          case 'operator_mathop': { const op = b.fields.OPERATOR[0], x = N(A('NUM'));
-            if (MATH_NUM[op]) return V(MATH_NUM[op].replace('X', x), 'n');
-            if (op === 'sqrt') return V(`Math.sqrt(${x})`, 'N');
-            if (op === 'sin' || op === 'cos') return V(`(Math.round(Math.${op}(Math.PI*${x}/180)*1e10)/1e10)`, 'N');
-            if (op === 'tan') return V(`tan(${x})`, 'N');
-            if (op === 'asin' || op === 'acos' || op === 'atan') return V(`(Math.${op}(${x})*180/Math.PI)`, 'N');
-            if (op === 'ln') return V(`Math.log(${x})`, 'N'); if (op === 'log') return V(`(Math.log(${x})/Math.LN10)`, 'N');
-            if (op === 'e ^') return V(`Math.exp(${x})`, 'N'); if (op === '10 ^') return V(`Math.pow(10,${x})`, 'N');
+            return VU(`(${NC(x)}${op}${NC(y)})`, FIN(x, nz) || FIN(y, nz) ? 'n' : 'N', `(${U(x)}${op}${U(y)})`); }
+          case 'operator_divide': { const x = A('NUM1'), y = A('NUM2'); return VU(`(${NC(x)}/${NC(y)})`, 'N', `(${U(x)}/${U(y)})`); }
+          case 'operator_mod': { const x = A('NUM1'), y = A('NUM2'); return VU(`mod(${NC(x)},${NC(y)})`, 'N', `mod(${U(x)},${U(y)})`); }
+          case 'operator_round': { const x = A('NUM'); return VU(`Math.round(${NC(x)})`, 'n', `Math.round(${U(x)})`); }
+          case 'operator_mathop': { const op = b.fields.OPERATOR[0], a = A('NUM'), x = NC(a), xu = U(a), M = (tp, f) => VU(f(x), tp, f(xu));
+            if (MATH_NUM[op]) return M('n', z => MATH_NUM[op].replace('X', z));
+            if (op === 'sqrt') return M('N', z => `Math.sqrt(${z})`);
+            if (op === 'sin' || op === 'cos') return M('N', z => `(Math.round(Math.${op}(Math.PI*${z}/180)*1e10)/1e10)`);
+            if (op === 'tan') return M('N', z => `tan(${z})`);
+            if (op === 'asin' || op === 'acos' || op === 'atan') return M('N', z => `(Math.${op}(${z})*180/Math.PI)`);
+            if (op === 'ln') return M('N', z => `Math.log(${z})`); if (op === 'log') return M('N', z => `(Math.log(${z})/Math.LN10)`);
+            if (op === 'e ^') return M('N', z => `Math.exp(${z})`); if (op === '10 ^') return M('N', z => `Math.pow(10,${z})`);
             return V('0', 'n'); }
           case 'operator_random': { const f = A('FROM'), t = A('TO');
             if (f.k !== undefined && t.k !== undefined) { const a = numSlow(f.k), c = numSlow(t.k), lo = Math.min(a, c), hi = Math.max(a, c), isI = s => !String(s).includes('.');
@@ -248,7 +335,7 @@
           case 'operator_letter_of': return V(`letter(${RAW(A('LETTER'))},${RAW(A('STRING'))})`, 's');
           case 'operator_length': return V(`${Sx(A('STRING'))}.length`, 'n');
           case 'operator_contains': return V(`${Sx(A('STRING1'))}.toLowerCase().includes(${Sx(A('STRING2'))}.toLowerCase())`, 'b');
-          case 'data_itemoflist': { const L = list(b), ie = A('INDEX'), v = V(itemOf(L, ie), 'a'), k = ie.k !== undefined ? canon(ie.k) : null;
+          case 'data_itemoflist': { const L = list(b), ie = A('INDEX'), v = V(itemOf(L, ie), 'a'), k = ie.k !== undefined ? canon(ie.k) : null; v.cn = itemOfN(L, ie);
             v.L = L;                                          // hk: what makes the read the same on every loop pass (a fixed position or a variable)
             if (k !== null && Number.isInteger(k)) { v.hk = String(k); v.nk = String(k); } else if (ie.f) { v.hk = ie.f; v.kv = ie.f; }
             if (v.nk === undefined && ie.t === 'n') v.nk = `Math.floor(${ie.c})`;
@@ -270,17 +357,24 @@
       // loops almost never does: the Cycles Raytracer ran several rows (2 s) without letting the screen draw.
       // It also stops before a pass that would not fit in the frame's time any more (a pass that takes as long as the last one did),
       // so a loop whose passes are long (a raytracer row) lets the screen draw after about one pass instead of two or three.
-      const LOOPEND = gen ? `if(++H.c-H.lc>1023||H.c<H.lc){H.lc=H.c;const n_=performance.now(),d_=n_-H.li;H.li=n_;if(rt.hot(d_)){\u0003OUT();yield;if(TH.finished)return;IN(TH);\u0004H.t0=H.li=performance.now();H.lc=H.c;}else if(H.c>4194303)H.stuck();}` : 'if(++H.c>4194303)H.stuck();';
+      // Claude (9 Dec, speed): a plain function counts its loop passes in a local and adds them to H.c every 1024 passes (H.c was
+      // changed on every pass of every loop); the 15 s guard looks at the clock as before, after about 4 million passes
+      const LOOPEND = gen ? `if(++H.c-H.lc>1023||H.c<H.lc){H.lc=H.c;const n_=performance.now(),d_=n_-H.li;H.li=n_;if(rt.hot(d_)){\u0003OUT();yield;if(TH.finished)return;IN(TH);\u0004H.t0=H.li=performance.now();H.lc=H.c;}else if(H.c>4194303)H.stuck();}` : 'if(++_kc>1023){_kc=0;if((H.c+=1024)>4194303)H.stuck();}';
       function stmt(b) {
         const o = b.opcode, A = n => input(b, n);
         switch (o) {
-          case 'data_setvariableto': { const f = V2(vf(b.fields.VARIABLE[0])), e = A('VALUE'); if (LOC) dirty.add(f); const c = `${f}=${RAW(e)};`;
-            const kn = e.k !== undefined ? canon(e.k) : null; if (kn !== null) ty.set(f, 'n'); else if (e.t === 'n' || e.t === 'N') ty.set(f, e.t); else ty.delete(f); return c; }
-          case 'data_changevariableby': { const f = V2(vf(b.fields.VARIABLE[0])), e = A('VALUE'), was = ty.get(f); if (LOC) dirty.add(f);
-            const c = `${f}=${was ? (was === 'n' ? f : NZ(f)) : NUM(f)}+${N(e)};`; ty.set(f, FIN(e) ? 'n' : 'N'); return c; }
+          case 'data_setvariableto': { const f = V2(vf(b.fields.VARIABLE[0])), e = A('VALUE'); if (LOC) dirty.add(f); let c = `${f}=${RAW(e)};` + (WK ? `if(${f}===ZZ)zf(-1);` : '');
+            const kn = e.k !== undefined ? canon(e.k) : null; if (kn !== null) ty.set(f, 'n'); else if (e.t === 'n' || e.t === 'N') ty.set(f, e.t);
+            /* Claude (9 Dec, speed): a variable set to an item of a list that has a number copy keeps that item's number in a temp
+               ("set r to item ... of objects" then r * r): the number is the same as reading the item as a number, so no type test */
+            else if (!gen && LOC && e.L && e.nk !== undefined && !LWALL.has(e.L)) { const sh = T(); c += `${sh}=${NUMI(e)};`; ty.set(f, 'S_' + sh); }
+            else ty.delete(f); return c; }
+          case 'data_changevariableby': { const f = V2(vf(b.fields.VARIABLE[0])), e = A('VALUE'), w0 = ty.get(f), was = w0 && w0[0] === 'S' ? 'n' : w0, fv = w0 && w0[0] === 'S' ? w0.slice(2) : f; if (LOC) dirty.add(f);
+            const c = (WK && !w0 && UEALL.has(vf(b.fields.VARIABLE[0])) ? `if(${f}===ZZ)zf(${vf(b.fields.VARIABLE[0]).slice(3)});` : '') + (RED.has(b.fields.VARIABLE[0]) ? `${f}=ad(${was ? (was === 'n' ? fv : NZ(f)) : NUM(f)},${N(e)});` : `${f}=${was ? (was === 'n' ? fv : NZ(f)) : NUM(f)}+${N(e)};`) + (WK ? `if(${f}===ZZ)zf(-1);` : ''); ty.set(f, FIN(e) ? 'n' : 'N'); return c; }
           case 'data_addtolist': { const L = list(b); return `if(${L}.length<LMAX)${L}.push(${RAW(A('ITEM'))});`; }
           case 'data_insertatlist': { const L = list(b), ie = A('INDEX'), v = RAW(A('ITEM')), k = ie.k !== undefined ? canon(ie.k) : null;
             if (k === 1) return `${L}.unshift(${v});`;
+            if (k !== null && Number.isInteger(k)) return k > 1 ? `if(${k}<=${L}.length+1&&${k}<=LMAX)ins(${L},${k - 1},${v});` : '';   // Claude (9 Dec): a fixed position
             const t = T(); if (ie.t === 'n') return `{const ${t}=Math.floor(${ie.c});if(${t}>=1&&${t}<=${L}.length+1&&${t}<=LMAX)ins(${L},${t}-1,${v});}`;
             return `{const ${t}=idx(${RAW(ie)},${L}.length+1);if(${t}&&${t}<=LMAX)ins(${L},${t}-1,${v});}`; }
           case 'data_replaceitemoflist': { const L = list(b), ie = A('INDEX'), v = RAW(A('ITEM')), k = ie.k !== undefined ? canon(ie.k) : null;
@@ -307,7 +401,8 @@
               at.push(e.k !== undefined ? (canon(e.k) !== null ? 'n' : 'a') : e.t === 'n' || e.t === 'N' ? e.t : 'a'); return RAW(e); });
             { const prev = PT.get(d2.idx) || []; PT.set(d2.idx, at.map((t, i) => ptMeet(prev[i], t))); }
             for (const f of WS.get(c) || []) if (f[0] !== '#') ty.delete(tf(f));
-            if (gen && YP.has(c)) { kill(); return `\u0003yield* G${d2.idx}(${args.join(',')});if(TH.finished)return;\u0004`; }   // it may pause: anything may change
+            if (gen && YP.has(c)) { kill(); return d2.leaf ? `\u0003yield* PC(${d2.idx},[${args.join(',')}]);if(TH.finished)return;\u0004`   // PAR: maybe worked out ahead
+              : `\u0003yield* G${d2.idx}(${args.join(',')});if(TH.finished)return;\u0004`; }   // it may pause: anything may change
             return `\u0001${d2.idx}\u0001P${d2.idx}(${args.join(',')});\u0002${d2.idx}\u0002`; }
           case 'motion_setx': return `rt.gx(TH,1,${N(A('X'))});`;
           case 'motion_sety': return `rt.gx(TH,2,${N(A('Y'))});`;
@@ -336,12 +431,12 @@
           const nx = meet(head, ty); if (nx.size === head.size && [...nx].every(([f, t]) => head.get(f) === t)) break; head = it < 6 ? nx : new Map(); }
         ty = head; return [c, body, fr.pre];
       }
-      function meet(a, b) { const r = new Map(); for (const [f, t] of a) { const u = b.get(f); if (u) r.set(f, t === u ? t : 'N'); } return r; }
+      function meet(a, b) { const r = new Map(); for (const [f, t] of a) { const u = b.get(f); if (u) { if (t === u) r.set(f, t); else if (t[0] !== 'S' && u[0] !== 'S') r.set(f, 'N'); } } return r; }
       function join(a, b) { ty = meet(a, b); }
       function seq(id) { let s = ''; for (let k = id; k; k = B[k] && B[k].next) s += stmt(B[k]) + '\n'; return s; }
       const body = seq(d.body);
       const head = [...numOnly].map(n => `${params.get(n)}=num(${params.get(n)});`).join('');
-      const tmps = `let ${['t'].concat(Array.from({ length: tmp }, (_, i) => '_' + i)).join(',')};`;
+      const tmps = `let ${['t'].concat(gen ? [] : ['_kc=0'], Array.from({ length: tmp }, (_, i) => '_' + i)).join(',')};` + [...AL].map(L => `const A${L.slice(1)}=${L}s!==null?${L}s:${L}m();`).join('');
       let loads = '', flush = '', code = body;
       if (LOC) { if (used.size) loads = `let ${[...used].map(f => f.slice(2) + '=' + f).join(',')};`; flush = [...dirty].map(v => `S.${v}=${v};`).join('');
         code = body.replace(/\u0003/g, flush).replace(/\u0004/g, [...used].map(f => `${f.slice(2)}=${f};`).join('')).replace(/\u0001(\d+)\u0001/g, (_, k) => { const fl = FLI.get(Number(k)); return [...dirty].filter(v => fl.has('S.' + v)).map(v => `S.${v}=${v};`).join(''); })
@@ -360,7 +455,11 @@
     }
     // ---------- put it together ----------
     const vn = [...VARS.keys()], ln = [...LISTS.keys()];
-    const src = '"use strict";const {num,nz,str,bool,lt,gt,eq,eqW,idx,item,rnd,mod,tan,letter,ns,del,ins}=H,itemNum=G9.itemNum;let TH=null,LMAX=200000;' +
+    for (const d of defs.values()) { if (why.has(d.code)) continue;
+      d.pi = { rv: [...RS.get(d.code)].map(f => Number(f.slice(3))), ul: [...LU.get(d.code)].map(f => Number(f.slice(1))),
+        wl: [...WS.get(d.code)].filter(f => f[0] === '#').map(f => Number(f.slice(2))), red: new Set([...RED].filter(n => VARS.has(n)).map(n => Number(VARS.get(n).slice(1)))),
+        ue: [...UE.get(d.code)].map(f => Number(f.slice(3))) }; }
+    const asm = (out, wk) => '"use strict";const {num,nz,str,bool,lt,gt,eq,eqW,idx,item,rnd,mod,tan,letter,ns,del,ins,ad}=H,itemNum=GW9_.itemNum;let TH=null,LMAX=200000,UNIT=null;' + /* 9 Dec 2026 (Claude): GW9_, a My Block named G9 hid the old name */ (wk ? 'const ZZ=H.ZZ,zf=H.zf;' : '') +
       `const S={${vn.map((n, i) => 'v' + i + ':0').join(',')}};let VH=[],${ln.length ? ln.map((_, i) => 'L' + i + '=EMPTY').join(',') : '_unused=0'};` +
       `const VN=${J(vn)},LN=${J(ln)};` +
       ln.map((n, i) => LWALL.has('L' + i) ? '' : `let L${i}s=null;function L${i}m(){const n=L${i}.length;if(n>65536)return L${i}s=false;const a=new Float64Array(n);for(let i=0;i<n;i++){const v=L${i}[i];a[i]=typeof v==="number"?(v===v?v:0):ns(v);}return L${i}s=a;}` +
@@ -370,12 +469,173 @@
       ln.map((n, i) => `{const h=rt.lh(th,LN[${i}]);L${i}=h!==null?(h[LN[${i}]]||(h[LN[${i}]]=[])):G.list(LN[${i}]);H.norm(L${i});${LWALL.has('L' + i) ? '' : `L${i}s=null;`}}`).join('') +
       vn.map((n, i) => `S.v${i}=H.cv(VH[${i}][VN[${i}]]);`).join('') + 'return true;}' +
       'function OUT(){' + vn.map((n, i) => `VH[${i}][VN[${i}]]=S.v${i};`).join('') + 'rt.mv=1;rt.ml=1;}' +
-      out.join('\n') + `\nreturn {IN,OUT,P:[${[...defs.values()].map(d => why.has(d.code) ? 'null' : 'P' + d.idx).join(',')}],G:[${[...defs.values()].map(d => why.has(d.code) ? 'null' : 'G' + d.idx).join(',')}]};`;
+      // PAR: the whole state as plain arrays (SNAP / SPUT / LGET) and, in a worker, set straight from them (SSET)
+      `function SNAP(){return [${vn.map((n, i) => 'S.v' + i).join(',')}];}function SPUT(a){${vn.map((n, i) => 'S.v' + i + '=a[' + i + '];').join('')}}` +
+      `function LGET(){return [${ln.map((n, i) => 'L' + i).join(',')}];}function SSET(a,ls,lm){SPUT(a);${ln.map((n, i) => 'L' + i + '=ls[' + i + '];' + (LWALL.has('L' + i) ? '' : 'L' + i + 's=null;')).join('')}LMAX=lm;TH=null;}` +
+      // PAR: a call of a long My Block from inside compiled code: maybe already worked out by a worker (H.pc), else run here
+      'function SETU(u){UNIT=u;}function* PC(k,a){if(H.pc!==null)yield* H.pc(UNIT,k,a,TH,GA[k]);else yield* GA[k].apply(null,a);}' +
+      `const GA=[${[...defs.values()].map(d => why.has(d.code) ? 'null' : 'G' + d.idx).join(',')}];` +
+      out.join('\n') + `\nreturn {IN,OUT,SNAP,SPUT,LGET,SSET,SETU,P:[${[...defs.values()].map(d => why.has(d.code) ? 'null' : 'P' + d.idx).join(',')}],G:[${[...defs.values()].map(d => why.has(d.code) ? 'null' : 'G' + d.idx).join(',')}]};`;
+    const src = asm(out, false);
+    let wsrc = null; try { WK = true; wsrc = asm(writeAll(), true); } catch (e) { wsrc = null; } finally { WK = false; }
     let made = null;
-    try { made = new Function('H', 'rt', 'G', 'G9', 'EMPTY', src)(H, window.GW_FAST_RT, GW, window.GW9, []); } catch (e) { stats.lastError = 'make: ' + (e && e.message); console.warn('[G-Warp warp] could not make the code', e); }
+    try { made = new Function('H', 'rt', 'G', 'GW9_', 'EMPTY', src)(H, window.GW_FAST_RT, GW, window.GW9, []); } catch (e) { stats.lastError = 'make: ' + (e && e.message); console.warn('[G-Warp warp] could not make the code', e); }
     for (const [c, r] of why) stats.refused[c] = r;
-    return { defs, why, made, src };
+    const unit = { defs, why, made, src, wsrc, id: ++unitSeq, byIdx: [...defs.values()] };
+    if (made) made.SETU(unit);
+    return unit;
   }
+
+  // ---------- PAR (Claude, 9 Dec 2026): the next calls of a long "run without screen refresh" block, worked out ahead on other CPU cores ----------
+  /* A long My Block set to "run without screen refresh" that a script calls again and again (the Cycles Raytracer: one row of pixels per
+     call) is worked out AHEAD in worker threads, on the computer's other CPU cores; the page then only checks the answer and applies it.
+     Scratch's rules stay exact:
+     - A call is worked out ahead from a GUESS of the state it will start with: a variable (or input) that stayed the same, or went up or
+       down by the same whole number, over the last three calls is guessed to go on like that. Every other variable gets a "poison" value
+       that stops the worker the moment the call reads it (so no guess is needed for a variable the call sets before reading it).
+     - When the call really comes, the guess is checked against the real state: every guessed variable and input, and every item of
+       every list the call uses. Only if all of it is right is the worker's answer applied: the variables and lists the call changed,
+       then its moves and pen blocks in their order, on the real sprite. Anything else (a wrong guess, a poisoned variable read, an
+       error) and the call simply runs here as before.
+     - While the script waits for a worker, no other script runs (the call is still running without screen refresh), so no script can
+       see or change anything in between, and pen lines keep their order.
+     - Pick random gives other numbers in another thread, which is fine: they are random. Blocks that read where the sprite is (x / y
+       position) stop the worker (the call then runs here).
+     Only for calls that took 15 ms (window.GW_WARP_PAR_MS) to 10 s. Off: window.GW_WARP_PAR = false (before the green flag). Numbers: GW_WARP.stats.par */
+  const PS = stats.par = { workers: 0, jobs: 0, used: 0, wrong: 0, miss: 0, err: 0, waitMs: 0, last: '' };
+  const parOn = () => window.GW_WARP_PAR !== false && typeof Worker === 'function' && (navigator.hardwareConcurrency || 1) >= 2;
+  // the worker: the same helpers (mkH), a recorder for moves and pen blocks, poison values for the variables nobody could guess
+  const WSRC = () => `'use strict';
+const STUCK = { gwWarpStuck: true };
+let stuckMs = 15000, LOG = [], LMAX = 200000;
+const H = (${mkH.toString()})(STUCK, () => stuckMs);
+function MISS(i) { this.i = i; }
+const PV = [], PA = [];
+const pz = (arr, tag, i) => arr[i] || (arr[i] = (() => { const o = Object.create(null), t = () => { throw new MISS(tag + i); }; o.valueOf = t; o.toString = t; o[Symbol.toPrimitive] = t; o.__pz = tag + i; return o; })());
+const isPZ = v => typeof v === 'object' && v !== null && v.__pz !== undefined;
+const bool0 = H.bool; H.bool = v => { if (typeof v === 'object' && v !== null) throw new MISS(v.__pz); return bool0(v); };
+const ZZ = H.ZZ = -2.0844097230618e-310; H.zf = i => { throw new MISS(i < 0 ? 'set to the mark' : 'v' + i); };
+H.ad = (x, y) => { const r = x + y; if (!Number.isInteger(y) || !Number.isInteger(r) || r > 9007199254740991 || r < -9007199254740991) throw new MISS('sum'); return r; };
+const PZ0 = [], pz0 = i => PZ0[i] || (PZ0[i] = (() => { const o = Object.create(null), t = () => 0; o.valueOf = t; o.toString = () => '0'; o[Symbol.toPrimitive] = t; o.__p0 = i; return o; })());
+const ws = v => typeof v === 'string' && v.trim() === '';
+const itemNum = (a, v) => { let nv = Number(v); if (nv === 0 && ws(v)) nv = NaN; const n = a.length;
+  if (Number.isNaN(nv)) { const sv = String(v), lv = sv.toLowerCase(); for (let i = 0; i < n; i++) { const x = a[i]; if (x === sv) return i + 1; const xs = typeof x === 'string' ? x : String(x); if (xs.toLowerCase() === lv) return i + 1; } return 0; }
+  let lv = null; for (let i = 0; i < n; i++) { const x = a[i]; let nx; if (typeof x === 'number') nx = x; else { nx = Number(x); if (nx === 0 && ws(x)) nx = NaN; }
+    if (nx === nv) return i + 1; if (Number.isNaN(nx)) { if (lv === null) lv = String(v).toLowerCase(); if (String(x).toLowerCase() === lv) return i + 1; } } return 0; };
+const rt = { gx(th, k, a, b) { LOG.push([0, k, a, b]); }, pen(th, op, o) { LOG.push([1, op, o]); }, xy() { throw new MISS('xy'); }, hot: () => false, lmax: () => LMAX, vh: () => null, lh: () => null, mv: 0, ml: 0 };
+const G = { __redraw: false, list: () => [] }, units = new Map();
+onmessage = e => { const m = e.data;
+  if (m.t === 'unit') { let u = null; try { u = new Function('H', 'rt', 'G', 'GW9_', 'EMPTY', m.src)(H, rt, G, { itemNum }, []); } catch (x) {} units.set(m.id, u); if (units.size > 6) units.delete(units.keys().next().value); return; }
+  if (m.t !== 'run') return;
+  const u = units.get(m.u), t0 = performance.now(); if (!u) { postMessage({ id: m.id, ok: false, why: 'no unit', u: m.u }); return; }
+  const v = m.v.map((x, i) => (m.vp[i] === 3 || m.vp[i] === 1 ? ZZ : m.vp[i] === 2 ? pz0(i) : x)), a = m.a.map((x, i) => (m.ap[i] ? pz(PA, 'a', i) : x)), ls = m.l.map(x => x || []);
+  LOG = []; LMAX = m.lmax; G.__redraw = false; stuckMs = m.stuckMs; H.c = 0; H.t0 = t0;
+  let ok = true, why = '', out = null, keep = null, lo = null;
+  try { u.SSET(v, ls, m.lmax); u.P[m.k].apply(null, a); } catch (x) { ok = false; why = x instanceof MISS ? 'miss ' + x.i : x === STUCK ? 'stuck' : x instanceof RangeError ? 'too deep' : 'error ' + (x && x.message); }
+  if (ok) { const f = u.SNAP(); out = new Array(f.length); keep = new Array(f.length);
+    for (let i = 0; i < f.length; i++) { const x = f[i]; if (m.vp[i] && Object.is(x, v[i])) { keep[i] = 1; out[i] = 0; } else if (isPZ(x) || (typeof x === 'object' && x !== null)) { ok = false; why = 'poison kept'; break; } else { keep[i] = 0; out[i] = x; } } }
+  if (ok) { lo = {}; const L = u.LGET(); for (const k of m.wl) { const arr = L[k]; for (let i = 0; i < arr.length; i++) if (isPZ(arr[i])) { ok = false; why = 'poison in a list'; break; } lo[k] = arr; } }
+  if (ok) for (const op of LOG) if (op[0] === 1) for (const k in op[2]) if (isPZ(op[2][k])) { ok = false; why = 'poison in a pen block'; }
+  postMessage(ok ? { id: m.id, ok, v: out, keep, l: lo, log: LOG, redraw: G.__redraw, ms: performance.now() - t0 } : { id: m.id, ok, why, ms: performance.now() - t0 });
+};`;
+  let POOL = null, HOLD = null, jobSeq = 0;
+  const ACTIVE = new Set();                                   // call sites that may hand out work when a worker is free
+  function pool() {
+    if (POOL) return POOL; POOL = [];
+    try { const hc = navigator.hardwareConcurrency || 2, n = Math.max(1, Math.min(16, window.GW_WARP_PAR_N || Math.min(8, hc <= 2 ? hc : hc - 1))), url = URL.createObjectURL(new Blob([WSRC()], { type: 'text/javascript' }));
+      for (let i = 0; i < n; i++) { const o = { w: new Worker(url), job: null, units: new Set() };
+        o.w.onmessage = e => done(o, e.data); o.w.onerror = e => { try { e.preventDefault(); } catch (x) {} done(o, { id: o.job && o.job.id, ok: false, why: 'worker error ' + (e && e.message) }); };
+        POOL.push(o); }
+      PS.workers = n; } catch (e) { stats.lastError = 'par: ' + (e && e.message); POOL = []; }
+    return POOL; }
+  function done(o, r) { const J = o.job; o.job = null; if (r && r.why === 'no unit') o.units.delete(r.u);
+    if (J && r && r.id === J.id) { J.res = r; if (r.ms) { PS.workMs = (PS.workMs || 0) + r.ms; PS.gapMs = (PS.gapMs || 0) + (performance.now() - J.t0 - r.ms); } }
+    for (const st of ACTIVE) { if (st.u.dead) ACTIVE.delete(st); else launch(st); } }
+  // one call site: one My Block in one sprite (each clone has its own)
+  function stFor(u, d, th) { const sp = th.sprite || th, m = u.par || (u.par = new Map()); let w = m.get(d.idx); if (!w) m.set(d.idx, w = new WeakMap());
+    let st = w.get(sp); if (!st) w.set(sp, st = { u, d, hist: [], next: 0, jobs: new Map(), ms: 0, back: 0, fails: 0, pz: new Set() }); return st; }
+  // the state at a call: its inputs, every variable, a copy of every list it uses (no copies of huge lists: then nothing is done ahead)
+  function snap(st, args) { const M = st.u.made, L = M.LGET(), l = new Array(L.length).fill(null); let n = 0;
+    for (const k of st.d.pi.ul) { n += L[k].length; if (n > 200000) return null; l[k] = L[k].slice(); }
+    return { a: args.slice(), v: M.SNAP(), l }; }
+  const same = (x, y) => { if (x === y) return true; if (!x || !y || x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (!Object.is(x[i], y[i])) return false; return true; };
+  const NOPE = {};
+  // a value n calls after the last one: the same, or the same whole-number step again; else NOPE (poison)
+  const guess = (a, b, c, n) => { if (Object.is(a, b) && Object.is(b, c)) return c;
+    if (typeof a === 'number' && typeof b === 'number' && typeof c === 'number') { const s = c - b; if (b - a === s && Number.isInteger(s) && Number.isInteger(c)) { const r = c + n * s; if (Math.abs(r) <= 9007199254740991) return r; } }
+    return NOPE; };
+  function predict(st, n) { const [A, B, C] = st.hist, pi = st.d.pi;
+    for (const k of pi.ul) if (!same(A.l[k], B.l[k]) || !same(B.l[k], C.l[k])) return null;   // a list that changes between calls: no guess
+    // vp: 0 guessed (checked later), 1 poison (read = stop), 2 a sum (counted from nothing), 3 not read before set (the 'never set' mark)
+    const v = new Array(C.v.length).fill(0), vp = new Array(C.v.length).fill(3), a = new Array(C.a.length).fill(0), ap = new Array(C.a.length).fill(1);
+    for (const i of pi.ue) { if (pi.red.has(i)) { vp[i] = 2; continue; } vp[i] = 1; if (st.pz.has('v' + i)) continue; const g = guess(A.v[i], B.v[i], C.v[i], n); if (g !== NOPE) { v[i] = g; vp[i] = 0; } }
+    for (let i = 0; i < C.a.length; i++) { if (st.pz.has('a' + i)) continue; const g = guess(A.a[i], B.a[i], C.a[i], n); if (g !== NOPE) { a[i] = g; ap[i] = 0; } }
+    return { v, vp, a, ap, l: C.l }; }
+  // null = the guess was right for everything the worker may have used; else what was wrong ('v3' variable, 'a0' input, 'l2' list)
+  function check(J, E, pi) { const p = J.p;
+    for (const i of pi.ue) { if (p.vp[i] === 2) { const n = H.num(E.v[i]); if (!Number.isInteger(n) || Math.abs(n) > 4503599627370496) return 's' + i; continue; }
+      if (!p.vp[i] && !Object.is(p.v[i], E.v[i])) return 'v' + i; }
+    for (let i = 0; i < p.a.length; i++) if (!p.ap[i] && !Object.is(p.a[i], E.a[i])) return 'a' + i;
+    for (const k of pi.ul) if (!same(p.l[k], E.l[k])) return 'l' + k;
+    return null; }
+  // hand the next calls (not started yet) to free workers
+  function launch(st) {
+    if (st.hist.length < 3 || st.back > 0 || st.ms < (window.GW_WARP_PAR_MS ?? 15) || st.ms > 10000 || st.u.dead || !st.u.wsrc) return;   // only calls long enough to be worth it, short enough to wait for
+    const P = pool(); if (!P.length) return; ACTIVE.add(st);
+    for (let n = 1; n <= P.length; n++) { const t = st.next - 1 + n; if (st.jobs.has(t)) continue;
+      const o = P.find(x => !x.job); if (!o) return;
+      const p = predict(st, n); if (!p) return;
+      const J = { id: ++jobSeq, u: st.u, t, p, res: null, t0: performance.now() }; st.jobs.set(t, J); o.job = J; PS.jobs++;
+      if (!o.units.has(st.u.id)) { o.w.postMessage({ t: 'unit', id: st.u.id, src: st.u.wsrc }); o.units.add(st.u.id); }
+      o.w.postMessage({ t: 'run', id: J.id, u: st.u.id, k: st.d.idx, a: p.a, ap: p.ap, v: p.v, vp: p.vp, l: p.l, wl: st.d.pi.wl, lmax: window.GW_FAST_RT.lmax(), stuckMs: window.GW_WARP_STUCK_MS || 15000 }); } }
+  const fail = st => { st.fails++; st.back = Math.min(64, 1 << Math.min(6, st.fails)); };
+  // the worker's answer, on the real state: changed variables and lists, then the moves and pen blocks in their order
+  function apply(u, J, th) { const r = J.res, M = u.made, cur = M.SNAP(), R = window.GW_FAST_RT;
+    const red = J.p.vp; for (let i = 0; i < cur.length; i++) if (!r.keep[i]) cur[i] = red[i] === 2 ? H.num(cur[i]) + r.v[i] : r.v[i]; M.SPUT(cur);
+    const L = M.LGET(); for (const k in r.l) { const a = L[k], b = r.l[k]; a.length = 0; for (let i = 0; i < b.length; i++) a.push(b[i]); }
+    for (const op of r.log) { if (op[0] === 0) R.gx(th, op[1], op[2], op[3]); else R.pen(th, op[1], op[2]); }
+    if (r.redraw) GW.__redraw = true; }
+  /* at the start of a call (after IN): 1 = done with a worker's answer (OUT next), 0 = run it here (the state is loaded), 2 = the script
+     was stopped, 3 = the state could not be loaded again (the old way runs it) */
+  function* parEnter(st, th, args) {
+    const u = st.u, pi = st.d.pi, E = snap(st, args), e = st.next++;
+    if (E) { st.hist.push(E); if (st.hist.length > 3) st.hist.shift(); } else st.hist.length = 0;
+    if (st.back > 0) st.back--;
+    let J = st.jobs.get(e); for (const k of [...st.jobs.keys()]) if (k <= e) st.jobs.delete(k);
+    /* a variable guessed wrong once is poisoned from now on (it changed by chance the same way three times; usually one the call sets
+       before reading it); a poisoned one the call did read is guessed again (see 'miss' below) */
+    if (J) { const w = !E || J.u !== u ? 'x' : check(J, E, pi); if (w) { PS.wrong++; PS.last = 'wrong ' + w; if (w[0] !== 'l') st.pz.add(w); fail(st); J = null; } }
+    if (!J) { launch(st); return 0; }
+    launch(st);
+    if (!J.res) { const t0 = performance.now(), h = { th, until: t0 + 20000, tick: -1, wc: null, ready: () => J.res !== null };   // a worker always answers: at the latest its 15 s stuck limit
+      th.waitCondition = h.wc = () => J.res !== null || HOLD !== h || performance.now() > h.until; HOLD = h;
+      // the variables go home while it waits (like every pause of compiled code), and come back after (IN below)
+      u.made.OUT(); yield; th.waitCondition = null; if (HOLD === h) HOLD = null; PS.waitMs += performance.now() - t0;
+      if (th.finished) return 2;
+      if (!u.made.IN(th)) return 3;
+      const E2 = snap(st, args); if (!E2 || check(J, E2, pi)) { PS.wrong++; PS.last = 'changed while waiting'; fail(st); return 0; } }
+    const r = J.res;
+    if (r && r.ok) { apply(u, J, th); PS.used++; st.fails = 0; st.ms = r.ms; launch(st); return 1; }
+    if (r) { if (/^miss/.test(r.why)) { PS.miss++; st.pz.delete(r.why.slice(5)); } else PS.err++; PS.last = r.why; } else { PS.err++; PS.last = 'no answer in time'; }
+    fail(st); return 0;
+  }
+  // a call of a long "leaf" My Block from inside compiled code (the raytracer's "scan line", called by "multi scanlines")
+  H.pc = function* (u, k, args, th, g) { const d = u && !u.dead && th && parOn() ? u.byIdx[k] : null;
+    if (!d || !d.pi || !d.leaf) { yield* g.apply(null, args); return; }
+    const st = stFor(u, d, th), r = yield* parEnter(st, th, args); if (r === 1 || r === 2) return;
+    const t0 = performance.now(); yield* g.apply(null, args); st.ms = performance.now() - t0; };
+  // while a script waits for a worker's answer, the other scripts wait too (see above); never longer than the wait's time limit, and
+  // never after that script was stopped
+  const holdOn = () => { const h = HOLD; if (h === null) return false; const E = window.Engine;   // (only while that script really is waiting)
+    if (h.th.finished || h.th.waitCondition !== h.wc || !E || !E.isRunning || performance.now() > h.until || (h.tick !== E.__tickN && (h.tick = E.__tickN, !E.threads.includes(h.th)))) { HOLD = null; return false; }
+    return true; };
+  try { if (typeof ScriptThread === 'function' && !ScriptThread.prototype.__gwParHold) { const step0 = ScriptThread.prototype.step;
+    ScriptThread.prototype.step = function () { const h = HOLD; if (h !== null && h.th !== this && holdOn()) return; return step0.apply(this, arguments); };
+    ScriptThread.prototype.__gwParHold = 1; } } catch (e) {}
+  // ...and no frame is drawn (nothing on the stage can change, and the call runs without screen refresh): on a two-core computer the
+  // page's frames would take CPU time from the workers. The frame after the answer comes runs as usual.
+  try { const fg0 = GW.frameGate; if (typeof fg0 === 'function' && !fg0.__gwPar) { const fg = function (now) { const h = HOLD; if (h !== null && !h.ready() && holdOn()) return false; return fg0.apply(this, arguments); };
+    fg.__gwPar = 1; GW.frameGate = fg; } } catch (e) {}
 
   // ---------- the way in: the made function of a My Block's inside (gw-fast.js asks here first) ----------
   const units = new WeakMap();                              // original sprite -> { ep, te, u }
@@ -384,7 +644,7 @@
     if (c && c.ep === ep && c.te === te) return c.u;
     const t0 = performance.now(); let u = null;
     try { u = makeUnit(sprite); stats.units++; } catch (e) { stats.lastError = String(e && e.message || e); console.warn('[G-Warp warp] unit', e); }
-    stats.makeMs += performance.now() - t0; units.set(sprite, { ep, te, u }); return u;
+    stats.makeMs += performance.now() - t0; if (c && c.u) c.u.dead = true; units.set(sprite, { ep, te, u }); return u;
   }
   const owner = st => { const E = window.Engine; return E && E.sprites ? E.sprites[Number(st.dataset.owner)] : null; };
   function fnFor(key, fallback) {
@@ -399,7 +659,10 @@
       const f = th.callStack[th.callStack.length - 1], loc = (f && f.locals) || {};
       const args = names.map(n => { const v = loc[n]; const c = canon(v); return c !== null ? c : (v ?? ''); });
       if (u.bad || !u.made.IN(th)) { if (fallback) yield* fallback(th, rt); return; }
-      stats.entries++; H.t0 = H.li = performance.now();
+      let st = null;
+      if (d.pi && d.leaf && parOn()) { st = stFor(u, d, th); const r = yield* parEnter(st, th, args);
+        if (r === 1) { u.made.OUT(); return; } if (r === 2) return; if (r === 3) { if (fallback) yield* fallback(th, rt); return; } }
+      stats.entries++; const tS = H.t0 = H.li = performance.now();
       try { yield* G.apply(null, args); }
       catch (e) {
         u.made.OUT();
@@ -409,8 +672,9 @@
         throw e;
       }
       u.made.OUT();
+      if (st) st.ms = performance.now() - tS;
       { const t = performance.now(); if (t - H.t0 > 50) GW.__warpMark?.(t); }   // a long last piece: on purpose, not a freeze (see rt.hot)
     };
   }
-  window.GW_WARP = { fnFor, stats, on, unitFor, H };
+  window.GW_WARP = { fnFor, stats, on, unitFor, H, wsrc: WSRC, hold: () => HOLD };
 })();
