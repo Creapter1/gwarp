@@ -14,3 +14,4 @@
 | v15.70.26 | 2026-12-08 | 30710c6 | G-Warp v15.70.26: random Scratch projects strip, Search Console file |
 | v15.70.26-b | 2026-12-08 | 25ea294 | Bug robot (every hour) + rules for every AI agent + one backup branch |
 | v15.71.0 | 2026-12-08 | c6c0517 | v15.71.0: version tags on gw-fast.js and gw-warp.js so browsers never mix a cached old file with the new page |
+| v15.71.0-b | 2026-12-09 | e1e3c87 | Website update 9 Dec: Song maker showcase, real Animation demo, new docs, terms/privacy/security, Freebuff rules (#24) |

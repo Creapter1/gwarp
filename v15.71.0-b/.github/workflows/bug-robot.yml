@@ -1,0 +1,35 @@
+name: Bug robot
+# Every hour GitHub's own computers open random shared Scratch projects in G-Warp (this repository's app.html) and file
+# one issue per new kind of problem (label "bug-robot"). Free on public repositories.
+# Run it by hand: Actions > Bug robot > Run workflow.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: How many random Scratch projects
+        default: '8'
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: bug-robot
+  cancel-in-progress: false
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the robot's browser
+        run: npm install --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+      - name: Hunt bugs in random Scratch projects
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          COUNT: ${{ github.event.inputs.count || '8' }}
+        run: node tools/bug-robot/hunt.mjs
