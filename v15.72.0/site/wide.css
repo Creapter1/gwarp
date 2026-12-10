@@ -1,0 +1,14 @@
+/* 3 Dec 2026 (Claude, owner: "use the whole screen from left to right"): the docs and tutorial pages run edge to edge.
+   The page list stays on the left, the text keeps a readable width, and on wide screens "On this page" (made by wide.js
+   from the page's headings) fills the right side. Phones keep their layout. */
+@media(min-width:761px){.layout{max-width:none;padding:22px clamp(16px,3vw,56px)}}
+.toc{display:none}
+@media(min-width:1300px){
+  .layout.has-toc{grid-template-columns:240px minmax(0,1fr) 250px}
+  .layout>aside:first-child{align-self:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+  .toc{display:block;align-self:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .toc b{display:block;margin-bottom:8px}
+  .toc a{display:block;padding:4px 0 4px 10px;border-left:2px solid var(--line);text-decoration:none;color:var(--muted);font-size:.95rem}
+  .toc a:hover{color:var(--text);border-left-color:var(--wire)}
+}
+@media(min-width:1700px){main{font-size:17px}}
