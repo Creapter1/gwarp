@@ -17,3 +17,4 @@
 | v15.71.0-b | 2026-12-09 | e1e3c87 | Website update 9 Dec: Song maker showcase, real Animation demo, new docs, terms/privacy/security, Freebuff rules (#24) |
 | v15.72.0 | 2026-12-09 | 9068d16 | Merge pull request #26 from Creapter1/claude/app-update-1209 |
 | v15.72.1 | 2026-12-09 | 15279b9 | Merge pull request #29 from Creapter1/claude/lag-fixes-1209 |
+| v15.73.0 | 2026-12-10 | 18dca18 | Merge pull request #33 from Creapter1/claude/zapwarp-1210 |
