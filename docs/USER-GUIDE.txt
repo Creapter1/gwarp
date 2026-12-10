@@ -1,18 +1,18 @@
-G-WARP USER GUIDE
-Complete practical guide for G-Warp Desktop v15.48.0
+ZAPWARP USER GUIDE
+Complete practical guide for ZapWarp Desktop v15.48.0
 Last updated: 2026-10-19
 
 START HERE
 
 ## Visual orientation
 
-![G-Warp editor map](../docs/images/gwarp-editor-map.svg)
+![ZapWarp editor map](../docs/images/gwarp-editor-map.svg)
 
-The editor map introduces the main areas before you read the detailed feature instructions. The diagrams for block shapes and the G-Warp/Scratch architecture are in the [learning guide](../docs/LEARNING-GUIDE.md) and [engineering reference](../docs/ENGINEERING-REFERENCE.md).
+The editor map introduces the main areas before you read the detailed feature instructions. The diagrams for block shapes and the ZapWarp/Scratch architecture are in the [learning guide](../docs/LEARNING-GUIDE.md) and [engineering reference](../docs/ENGINEERING-REFERENCE.md).
 
-G-Warp is a Scratch-style block-programming environment with additional creative and developer tools. This file is the detailed feature/user manual, not the first lesson. For the easy step-by-step learning path, start at docs/LEARNING-GUIDE.md. For a deeper explanation of how a Scratch-like editor is structured and how G-Warp differs internally from Scratch, read docs/ENGINEERING-REFERENCE.md. This guide describes the checked-in app.html interface inspected for this document. Layouts and features can change between commits.
+ZapWarp is a Scratch-style block-programming environment with additional creative and developer tools. This file is the detailed feature/user manual, not the first lesson. For the easy step-by-step learning path, start at docs/LEARNING-GUIDE.md. For a deeper explanation of how a Scratch-like editor is structured and how ZapWarp differs internally from Scratch, read docs/ENGINEERING-REFERENCE.md. This guide describes the checked-in app.html interface inspected for this document. Layouts and features can change between commits.
 
-Previously documented app URL: https://creapter1.github.io/gwarp/ (canonical URL has not been reconfirmed by the owner)
+Previously documented app URL: https://creapter1.github.io/zapwarp/ (canonical URL has not been reconfirmed by the owner)
 Beginner learning path: ../docs/LEARNING-GUIDE.md
 Deep engineering research: ../docs/ENGINEERING-REFERENCE.md
 Master index: ../docs/README.md
@@ -42,14 +42,14 @@ CONTENTS
 - Category rail: block families and Extensions. Live-tested: one click on Looks navigated the palette to its blocks. The old static-audit concern is not confirmed; see the live report.
 - Block palette: find blocks and drag them into scripts.
 - Workspace: assemble scripts, pan/zoom, clean up, and use right-click actions.
-- Stage: preview project behavior. Green Flag starts scripts; Stop stops; G-Warp also has Pause.
+- Stage: preview project behavior. Green Flag starts scripts; Stop stops; ZapWarp also has Pause.
 - Sprite list: select the sprite whose code, costumes, and sounds you want to edit.
 - Main tabs: Code, Costumes, Sounds.
 - More menu: project/file, edit/history, tools, and settings actions.
-- Extra tools documented in the source include Extensions, GWrap AI/search/debugging, music/instrument creation, tilemap, behavior design, LAN collaboration, diagnostics, restore points, and advanced settings. Some may be experimental or dependent on browser/build. See [the AI guide](./ai.html) for the difference between the existing GWrap AI helper and the planned local-model feature; do not assume Ollama/Llama is already connected.
+- Extra tools documented in the source include Extensions, G-Spark AI/search/debugging, music/instrument creation, tilemap, behavior design, LAN collaboration, diagnostics, restore points, and advanced settings. Some may be experimental or dependent on browser/build. See [the AI guide](./ai.html) for the difference between the existing G-Spark AI helper and the planned local-model feature; do not assume Ollama/Llama is already connected.
 
 2. MAKE YOUR FIRST PROJECT
-1. Open G-Warp and select a sprite.
+1. Open ZapWarp and select a sprite.
 2. Choose Code.
 3. Find an Events Green Flag hat block.
 4. Drag it onto an empty part of the workspace.
@@ -65,7 +65,7 @@ Scripts run from the hat downward. Statement blocks connect vertically. C-shaped
 3. STAGE CONTROLS
 - Green Flag starts scripts listening for the Green Flag event.
 - Stop ends running scripts and related activity. Verify cleanup for effects, clones, sounds, and timers in the actual build.
-- Pause is a G-Warp extra. The inspected handler pauses engine stepping but may not pause active audio.
+- Pause is a ZapWarp extra. The inspected handler pauses engine stepping but may not pause active audio.
 - The Stage previews sprites. Stage click routing to sprite-specific scripts remains NOT TESTED live; see the verification report.
 - Use stage size/fullscreen controls where available. On a small screen, try landscape orientation.
 - HQ/high-quality rendering can improve sharpness but may reduce performance.
@@ -198,7 +198,7 @@ This method plays the costume list, not the rig animation directly. Keep the fra
 - If SB3 export is available, reopen the export or test it in Scratch/TurboWarp to verify compatibility.
 - Restore points keep recent copies after changes. Choose a timestamp to restore; save a separate copy first if you may need both versions.
 - The source audit found two global Ctrl/Cmd+S handlers. Until verified/fixed, prefer the explicit Save menu action if the shortcut behaves strangely. Check the downloaded file and test reopening it.
-- G-Warp-only extension blocks may not have exact Scratch equivalents; consult project health/compatibility information where available.
+- ZapWarp-only extension blocks may not have exact Scratch equivalents; consult project health/compatibility information where available.
 
 10. LOAD A PROJECT FROM THE WEB
 The loader describes support for shared Scratch project links/IDs, TurboWarp links, PenguinMod links, and direct .sb3 URLs where supported.
@@ -209,9 +209,9 @@ The loader describes support for shared Scratch project links/IDs, TurboWarp lin
 5. Save a local copy before editing.
 
 ### Open a Scratch project from a `#scratch=` link
-A compatible G-Warp app link can include a numeric Scratch project ID, in this form: `app.html#scratch=123456789`. When the app recognizes the ID, it asks whether to load that shared Scratch 3 project. Choose **Load project** to continue, or **Cancel** to stop. The link handler clears the hash before asking, so refreshing or cancelling should not repeat the same prompt automatically. A load failure should show an error toast rather than silently confirming success.
+A compatible ZapWarp app link can include a numeric Scratch project ID, in this form: `app.html#scratch=123456789`. When the app recognizes the ID, it asks whether to load that shared Scratch 3 project. Choose **Load project** to continue, or **Cancel** to stop. The link handler clears the hash before asking, so refreshing or cancelling should not repeat the same prompt automatically. A load failure should show an error toast rather than silently confirming success.
 
-Only the numeric project ID is read from the hash; G-Warp then uses its existing web loader to retrieve the project. Network access and public project availability are required. Inspect the project after loading and save a local copy before editing. Do not share an old published URL until the owner confirms it is still the canonical address.
+Only the numeric project ID is read from the hash; ZapWarp then uses its existing web loader to retrieve the project. Network access and public project availability are required. Inspect the project after loading and save a local copy before editing. Do not share an old published URL until the owner confirms it is still the canonical address.
 
 Only use links you trust. Public access may be required for the loader to retrieve a project.
 
@@ -223,9 +223,9 @@ Only use links you trust. Public access may be required for the loader to retrie
 5. Test the extension in a small project before adding it to complex scripts.
 6. Save and check export compatibility.
 
-Other source-present tools include GWrap AI/search/debugging, tilemap editor, Behavior Designer, LAN collaboration, project health/restore, and advanced settings. Availability may depend on the build, developer mode, or browser capabilities. LAN collaboration was not security-tested for this guide; share session codes only with intended collaborators.
+Other source-present tools include G-Spark AI/search/debugging, tilemap editor, Behavior Designer, LAN collaboration, project health/restore, and advanced settings. Availability may depend on the build, developer mode, or browser capabilities. LAN collaboration was not security-tested for this guide; share session codes only with intended collaborators.
 
-Advanced settings can include frame rate, clone limits, HQ rendering, stage fencing, and miscellaneous runtime limits. G-Warp normally allows up to **300 clones**. The optional **Infinite Clones** mode does not remove the separate safety ceiling: the inspected v15.48.0 source caps clone creation at **5,000 clones**. A clone request above the active cap is ignored. These are safety limits, not performance targets; many clones can make a project slow well before the cap.
+Advanced settings can include frame rate, clone limits, HQ rendering, stage fencing, and miscellaneous runtime limits. ZapWarp normally allows up to **300 clones**. The optional **Infinite Clones** mode does not remove the separate safety ceiling: the inspected v15.48.0 source caps clone creation at **5,000 clones**. A clone request above the active cap is ignored. These are safety limits, not performance targets; many clones can make a project slow well before the cap.
 
 12. PERFORMANCE AND ACCESSIBILITY
 - Maximize the window or use landscape on mobile if the workspace does not fit.
@@ -237,13 +237,13 @@ Advanced settings can include frame rate, clone limits, HQ rendering, stage fenc
 
 13. TROUBLESHOOTING
 ### “Your project is stuck” prompt
-G-Warp watches for repeated very slow frames. If a running project appears to stall badly, it can pause the project and show **Your project is stuck**, including counts of clones and running scripts. Choose **Stop it** to trigger the normal Stop control; that is the safer choice if you are unsure what caused the stall. Choose **Keep going** only if you understand the cost and want to resume. The current source gives Keep going a 30-second quiet period before it checks for another stall. This watchdog does not prove that a project is safe or prevent every freeze. After stopping, save a copy and test a smaller version of the script.
+ZapWarp watches for repeated very slow frames. If a running project appears to stall badly, it can pause the project and show **Your project is stuck**, including counts of clones and running scripts. Choose **Stop it** to trigger the normal Stop control; that is the safer choice if you are unsure what caused the stall. Choose **Keep going** only if you understand the cost and want to resume. The current source gives Keep going a 30-second quiet period before it checks for another stall. This watchdog does not prove that a project is safe or prevent every freeze. After stopping, save a copy and test a smaller version of the script.
 
 ### Report a bug (More → File)
 1. Open **More → File → Report a bug…**.
 2. Describe what happened in the box. Include the steps, what you expected, what actually happened, and the app/browser version.
-3. Optional: tick the checkbox to include the most recent errors G-Warp noticed. You can expand **See exactly what will be shared** to inspect the report before leaving the app.
-4. Choose **Open GitHub to send**. This opens a prefilled GitHub issue; review it and press GitHub's **Submit** button yourself. Nothing is submitted automatically by G-Warp.
+3. Optional: tick the checkbox to include the most recent errors ZapWarp noticed. You can expand **See exactly what will be shared** to inspect the report before leaving the app.
+4. Choose **Open GitHub to send**. This opens a prefilled GitHub issue; review it and press GitHub's **Submit** button yourself. Nothing is submitted automatically by ZapWarp.
 5. Review the title, description and recent-error log for private information before submitting. The project file is not attached.
 
 The current source keeps up to 20 recent error records in this browser's local storage; the records are not sent by themselves. The report may include the notes you type and, only if you choose it, the selected recent error entries. A GitHub account is needed to submit the issue. If you are under 13, ask a parent or guardian first. Do not put passwords, access tokens, private links or personal information in a report.

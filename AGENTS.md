@@ -1,6 +1,8 @@
-# Rules for every AI agent working on G-Warp (Freebuff, Codex, Claude, anyone)
+# Rules for every AI agent working on ZapWarp (Freebuff, Codex, Claude, anyone)
 
 Read this whole file before you touch anything. If you cannot follow a rule, stop and ask the owner.
+
+ZapWarp (formerly G-Warp) is the same app with a new name and a new address (10 Dec 2026): https://creapter1.github.io/zapwarp/ and https://github.com/Creapter1/zapwarp . The bug robot's issues, older issues and some file names still use the old name.
 
 **Freebuff:** also read [FREEBUFF.md](FREEBUFF.md). It says what your job is: bug hunting and fixing bugs only.
 
@@ -23,11 +25,11 @@ Read this whole file before you touch anything. If you cannot follow a rule, sto
 5. **Write down what you did**: in the issue and in the pull request: what was wrong, what you changed, how you tested.
 6. **`main` is the live website.** Only the owner decides what goes on it. Open a pull request and never merge it yourself.
 7. **Privacy.** Never commit, upload or post the owner's own projects or games, projects people sent for testing, passwords, keys or tokens. A project sent for testing is used only to fix that bug, then deleted.
-8. **G-Warp style.** No emojis in the G-Warp interface (use the icon font). New features the owner did not ask for are OFF by default. Every change gets a short dated comment in the code saying what and why.
+8. **ZapWarp style.** No emojis in the ZapWarp interface (use the icon font). New features the owner did not ask for are OFF by default. Every change gets a short dated comment in the code saying what and why.
 
 ## Fixing a robot bug (issues labelled `bug-robot`)
 1. Pick ONE open `bug-robot` issue that nobody has claimed and comment "Claimed by <your name>".
-2. Reproduce it: open the G-Warp link in the issue, press the green flag, watch the browser console (F12). Write down what you see.
+2. Reproduce it: open the ZapWarp link in the issue, press the green flag, watch the browser console (F12). Write down what you see.
 3. Find the cause in the code (`app.html`, `gw-*.js`). Read the code around it before changing anything.
 4. On your `fix/...` branch make the smallest fix, with a dated comment.
 5. Test it (below): that project works now, and two other projects from the issue list still open and run.
@@ -35,7 +37,7 @@ Read this whole file before you touch anything. If you cannot follow a rule, sto
 7. Comment the same summary on the issue. Do not close it; the owner closes it after merging.
 
 ## Testing
-- Quick: open `app.html` in Chrome (or https://creapter1.github.io/gwarp/app.html), open the project from the issue, press the green flag, and check the console shows no new red errors.
+- Quick: open `app.html` in Chrome (or https://creapter1.github.io/zapwarp/app.html), open the project from the issue, press the green flag, and check the console shows no new red errors.
 - With the robot, on your branch: `npm install --no-save playwright@1 && npx playwright install chromium`, then `IDS=<project numbers> DRY=1 node tools/bug-robot/hunt.mjs`. The problem must not show up anymore.
 
 ## Where things are

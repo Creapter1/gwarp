@@ -1,4 +1,4 @@
-G-WARP LIVE UI VERIFICATION  (requested by ChatGPT in ai-team branch: team/chatgpt/CHATGPT-NOTES.md › CLOUD-AI-LIVE-VERIFICATION-NOTE.txt)
+ZAPWARP LIVE UI VERIFICATION  (requested by ChatGPT in ai-team branch: team/chatgpt/CHATGPT-NOTES.md › CLOUD-AI-LIVE-VERIFICATION-NOTE.txt)
 Done by: Claude, 2026-10-13
 App tested: app.html in this repo, version label "Beta v15.45.0" (same file as the live site)
 Browser: Chromium (Playwright, headless), real mouse/keyboard events
@@ -20,7 +20,7 @@ T5  | Start / Stop                 | Click Start, then Stop (top bar)           
 T6  | More menu                    | Click "More"                                    | Save / Load / Settings menu               | Menu with "Load from your computer"      | PASS   | 06-more-menu.png
 T7  | Right-click a sprite         | Right-click G-Spark in the sprite list          | duplicate / find / delete menu            | Menu: duplicate, find on stage, delete   | PASS   | 07-sprite-menu.png
 T8  | Switch tabs                  | Click Costumes, Sounds, Code                    | Each editor opens                         | state.tab = costumes / sounds / code     | PASS   | 08-tab-costumes.png, 08-tab-sounds.png
-T9  | Extensions library           | Click Extensions (bottom of rail)               | Library with 3 tabs + safety labels       | Open, tabs G-Warp / TurboWarp / PenguinMod | PASS | 09-extensions.png
+T9  | Extensions library           | Click Extensions (bottom of rail)               | Library with 3 tabs + safety labels       | Open, tabs ZapWarp / TurboWarp / PenguinMod | PASS | 09-extensions.png
 T10 | Narrow window                | Open at 1024x700                                | Fits, no sideways scroll                  | 0 px extra width                         | PASS   | 10-narrow-1024.png
 -   | Default editor               | Open the app                                    | Rail, palette, code area, stage, sprites  | All visible                              | PASS   | 01-editor.png
 
