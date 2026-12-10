@@ -10,9 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const ROOT = process.cwd(), COUNT = +process.env.COUNT || 8, REPO = process.env.REPO || 'Creapter1/gwarp', TOKEN = process.env.GITHUB_TOKEN || '';
+const ROOT = process.cwd(), COUNT = +process.env.COUNT || 8, REPO = process.env.REPO || 'Creapter1/zapwarp', TOKEN = process.env.GITHUB_TOKEN || '';
 const DRY = process.env.DRY === '1' || !TOKEN, IDS = (process.env.IDS || '').split(',').map(Number).filter(Boolean);
-const MAX_NEW = 5, LOAD_MS = 90000, RUN_MS = 12000, LO = 1000000000, HI = 1200000000, LIVE = 'https://creapter1.github.io/gwarp/app.html';
+const MAX_NEW = 5, LOAD_MS = 90000, RUN_MS = 12000, LO = 1000000000, HI = 1200000000, LIVE = 'https://creapter1.github.io/zapwarp/app.html';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- the checkout as a small web server (G-Warp needs http, not file://)

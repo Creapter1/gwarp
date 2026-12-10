@@ -1,21 +1,21 @@
-# Learn G-Warp: A Friendly Guide to How Scratch-Style Coding Works
+# Learn ZapWarp: A Friendly Guide to How Scratch-Style Coding Works
 
-**Audience:** someone opening G-Warp for the first time  
-**Goal:** learn the ideas behind G-Warp and Scratch by doing, not by reading a wall of technical words  
+**Audience:** someone opening ZapWarp for the first time  
+**Goal:** learn the ideas behind ZapWarp and Scratch by doing, not by reading a wall of technical words  
 **Original interface baseline:** Beta v15.45.0. This is a legacy learning guide, not a statement of the latest app version; check the current build for changed labels and tools.
 
 Start with this guide.
 
 ## Visual map of the editor
 
-![G-Warp editor map](./images/gwarp-editor-map.svg)
+![ZapWarp editor map](./images/gwarp-editor-map.svg)
 
 This labeled map shows the main work areas and how a beginner moves from choosing blocks to running a project.
  For a complete control-by-control reference, continue to [the UI guide](../docs/SCREENSHOT-UI-DOCUMENTATION.md). For deep technical research, use [the engineering reference](./ENGINEERING-REFERENCE.md).
 
 ## The big idea
 
-G-Warp and Scratch use the same friendly idea: instead of typing every line of code, you connect puzzle-shaped blocks. The connected blocks describe instructions. When you press Start/Green Flag, the engine follows those instructions and changes what happens on the Stage.
+ZapWarp and Scratch use the same friendly idea: instead of typing every line of code, you connect puzzle-shaped blocks. The connected blocks describe instructions. When you press Start/Green Flag, the engine follows those instructions and changes what happens on the Stage.
 
 A project is not just the picture you see. It contains:
 - **Sprites:** characters or objects that can move and run code.
@@ -29,7 +29,7 @@ A project is not just the picture you see. It contains:
 
 ## 1. Learn the screen in one minute
 
-![G-Warp editor map schematic](./images/gwarp-editor-map.svg)
+![ZapWarp editor map schematic](./images/gwarp-editor-map.svg)
 
 [Open the editor map SVG](./images/gwarp-editor-map.svg)
 
@@ -41,7 +41,7 @@ A project is not just the picture you see. It contains:
 - **Code / Costumes / Sounds:** switch between a sprite's behavior and its media.
 - **Top controls:** start, pause, stop, and access project/file/tool actions.
 
-G-Warp keeps its own dark visual style, electric C-blocks, G-Spark mascot, and extra tools. Scratch is the behavior reference, not a requirement to copy Scratch's appearance.
+ZapWarp keeps its own dark visual style, electric C-blocks, G-Spark mascot, and extra tools. Scratch is the behavior reference, not a requirement to copy Scratch's appearance.
 
 ## 2. Your first working program
 
@@ -116,7 +116,7 @@ The **rotation center** affects how a costume rotates. Costume mode and drawing 
 
 A sound is an asset that a sprite or the Stage can play. You can use the Sounds tab to select, upload, or record assets where available. Browser microphone permission may be needed for recording.
 
-G-Warp also includes music/instrument tools beyond the basic Scratch workflow. The current live UI check confirmed the Sounds tab opens, but it did not validate every instrument, effect, recording, or music-export path. Treat advanced music tools as a separate feature set and test the save result.
+ZapWarp also includes music/instrument tools beyond the basic Scratch workflow. The current live UI check confirmed the Sounds tab opens, but it did not validate every instrument, effect, recording, or music-export path. Treat advanced music tools as a separate feature set and test the save result.
 
 ## 8. Test your project like a maker
 
@@ -134,15 +134,15 @@ A good bug report says: what you clicked, what you expected, what actually happe
 
 Use the explicit project/file menu actions to save, load, or export. A project file may contain code and media, not just the visible Stage. After importing a project, check its sprites, scripts, variables, costumes, sounds, and any extensions.
 
-G-Warp supports several import paths according to its current source/UI, but the latest live verification did **not** test an SB3 export-and-reimport round trip. For important work, keep a backup and verify the exported file in a fresh load.
+ZapWarp supports several import paths according to its current source/UI, but the latest live verification did **not** test an SB3 export-and-reimport round trip. For important work, keep a backup and verify the exported file in a fresh load.
 
-## 10. How Scratch and G-Warp relate
+## 10. How Scratch and ZapWarp relate
 
 The everyday mental model is deliberately similar: select a sprite, choose blocks, connect a script, run it, inspect the Stage, edit assets, and save the project.
 
-They are **not the same codebase**. Scratch 3 is built from cooperating parts including its editor UI, block system, virtual machine/runtime, renderer, audio, paint, and storage components. G-Warp is a single-file HTML app with its own JavaScript engine, custom block UI, canvas renderer, costume editor, audio tools, and project handling. This means a Scratch concept is a useful guide, but a Scratch internal function name cannot be assumed to exist in G-Warp.
+They are **not the same codebase**. Scratch 3 is built from cooperating parts including its editor UI, block system, virtual machine/runtime, renderer, audio, paint, and storage components. ZapWarp is a single-file HTML app with its own JavaScript engine, custom block UI, canvas renderer, costume editor, audio tools, and project handling. This means a Scratch concept is a useful guide, but a Scratch internal function name cannot be assumed to exist in ZapWarp.
 
-For example, G-Warp's engine map says the main runtime object is `window.Engine`; it explicitly warns that `window.vm`, `runtime.sequencer`, and `scratch-render` are not G-Warp APIs. The deeper explanation is in [ai-team branch: team/ENGINE-MAP.txt](https://github.com/Creapter1/gwarp/blob/ai-team/team/ENGINE-MAP.txt) and [ENGINEERING-REFERENCE.md](./ENGINEERING-REFERENCE.md).
+For example, ZapWarp's engine map says the main runtime object is `window.Engine`; it explicitly warns that `window.vm`, `runtime.sequencer`, and `scratch-render` are not ZapWarp APIs. The deeper explanation is in [ai-team branch: team/ENGINE-MAP.txt](https://github.com/Creapter1/zapwarp/blob/ai-team/team/ENGINE-MAP.txt) and [ENGINEERING-REFERENCE.md](./ENGINEERING-REFERENCE.md).
 
 ## 11. What has actually been tested?
 
@@ -154,6 +154,6 @@ That is not proof that every editor operation is perfect. Nested C-block draggin
 
 - [Complete UI reference](../docs/SCREENSHOT-UI-DOCUMENTATION.md)
 - [Full user guide and troubleshooting](../docs/USER-GUIDE.txt)
-- [UI behavior audit](https://github.com/Creapter1/gwarp/blob/ai-team/team/chatgpt/CHATGPT-NOTES.md)
-- [G-Warp engine map](https://github.com/Creapter1/gwarp/blob/ai-team/team/ENGINE-MAP.txt)
+- [UI behavior audit](https://github.com/Creapter1/zapwarp/blob/ai-team/team/chatgpt/CHATGPT-NOTES.md)
+- [ZapWarp engine map](https://github.com/Creapter1/zapwarp/blob/ai-team/team/ENGINE-MAP.txt)
 - [Deep engineering reference](./ENGINEERING-REFERENCE.md)

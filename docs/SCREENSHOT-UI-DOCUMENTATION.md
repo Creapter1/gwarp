@@ -1,16 +1,16 @@
-# G-Warp Screenshot and UI Behavior Documentation
+# ZapWarp Screenshot and UI Behavior Documentation
 
-**Version inspected:** G-Warp Desktop Beta v15.45.0  
-**Source:** [app.html](https://github.com/Creapter1/gwarp/blob/main/app.html)  
-**Live app:** https://creapter1.github.io/gwarp/  
-**Audit companion:** [UI-AUDIT.txt](https://github.com/Creapter1/gwarp/blob/ai-team/team/chatgpt/CHATGPT-NOTES.md)  
+**Version inspected:** ZapWarp Desktop Beta v15.45.0  
+**Source:** [app.html](https://github.com/Creapter1/zapwarp/blob/main/app.html)  
+**Live app:** https://creapter1.github.io/zapwarp/  
+**Audit companion:** [UI-AUDIT.txt](https://github.com/Creapter1/zapwarp/blob/ai-team/team/chatgpt/CHATGPT-NOTES.md)  
 **Start learning:** [../docs/LEARNING-GUIDE.md](../docs/LEARNING-GUIDE.md)  
 **Deep technical reference:** [../docs/ENGINEERING-REFERENCE.md](../docs/ENGINEERING-REFERENCE.md)  
 **User guide:** [USER-GUIDE.txt](./USER-GUIDE.txt)
 
 ## Visual overview
 
-![G-Warp editor map](../docs/images/gwarp-editor-map.svg)
+![ZapWarp editor map](../docs/images/gwarp-editor-map.svg)
 
 This is an explanatory map. Real captured screenshots and the interactions they verify are documented below.
 
@@ -18,7 +18,7 @@ This is an explanatory map. Real captured screenshots and the interactions they 
 
 ## 1. Main UI map
 
-![Schematic map of G-Warp's major editor areas](https://github.com/Creapter1/gwarp/blob/ai-team/team/chatgpt/images/gwarp-ui-map.svg)
+![Schematic map of ZapWarp's major editor areas](https://github.com/Creapter1/zapwarp/blob/ai-team/team/chatgpt/images/gwarp-ui-map.svg)
 
 | Area | Purpose | Main interaction |
 |---|---|---|
@@ -26,14 +26,14 @@ This is an explanatory map. Real captured screenshots and the interactions they 
 | Category rail | Block families and Extensions | Choose a category; single-click navigation is a known audit item |
 | Block palette | Find blocks and drag them into scripts | Drag by block body to a valid connection |
 | Script workspace | Assemble, arrange, comment, and inspect scripts | Drag, snap, pan/zoom, right-click |
-| Stage | Preview project behavior | Green Flag, Stop, G-Warp Pause, stage-size controls |
+| Stage | Preview project behavior | Green Flag, Stop, ZapWarp Pause, stage-size controls |
 | Sprite list | Select and manage sprites | Click a tile; right-click for available actions |
 | Main tabs | Code, Costumes, Sounds | Click a tab; verify the active sprite first |
 | Asset tools | Draw, upload, edit and audition media | Select an asset, edit/test, then save/apply |
 
 ## 2. Common interaction flow
 
-![Schematic diagram of common G-Warp interactions](https://github.com/Creapter1/gwarp/blob/ai-team/team/chatgpt/images/gwarp-interactions-map.svg)
+![Schematic diagram of common ZapWarp interactions](https://github.com/Creapter1/zapwarp/blob/ai-team/team/chatgpt/images/gwarp-interactions-map.svg)
 
 ## 3. Main editor: how controls work
 
@@ -47,7 +47,7 @@ The rail represents block categories and Extensions. **Live browser test T1 pass
 Drag palette blocks into the workspace. Statement blocks connect vertically, C-blocks contain nested sequences, and reporter/Boolean blocks fit matching inputs. Right-click a block for block actions; right-click empty workspace for workspace actions. The audit flags long-stack detachment and nested snapping risks, so test small scripts before rearranging long stacks.
 
 ### Stage and run controls
-Green Flag starts Green Flag scripts. Stop ends execution. Pause is an extra G-Warp control, but the inspected handler may not pause active audio. The stage click handler also needs browser verification because the source audit found a possible issue with sprite-specific click scripts.
+Green Flag starts Green Flag scripts. Stop ends execution. Pause is an extra ZapWarp control, but the inspected handler may not pause active audio. The stage click handler also needs browser verification because the source audit found a possible issue with sprite-specific click scripts.
 
 ### Sprite list
 Click a tile to select the sprite that owns the Code/Costumes/Sounds context. Available tile actions include duplicate, find on Stage, and delete. An Export Sprite action was not found in the inspected menu. The inspected source did not reveal editor-mode drag-to-reposition on the Stage.
@@ -65,7 +65,7 @@ Sound rows support selection; Upload and Record controls are present. Recording 
 Use the Variables/data category for variables and lists. Empty-workspace right-click includes Add Comment, but the inspected comment system creates workspace comments rather than fully block-attached Scratch comments. Monitor dragging and monitor-specific context menus appear incomplete.
 
 ### Extensions and advanced tools
-Extensions are accessible from the category rail. Source-present tools include GWrap AI/search/debugging, tilemap, Behavior Designer, LAN collaboration, project health/restore, and advanced settings. Availability may depend on build, developer mode, or browser capabilities.
+Extensions are accessible from the category rail. Source-present tools include G-Spark AI/search/debugging, tilemap, Behavior Designer, LAN collaboration, project health/restore, and advanced settings. Availability may depend on build, developer mode, or browser capabilities.
 
 ## 4. Context-menu reference
 
@@ -101,7 +101,7 @@ The source calls a costume-loading routine on every main-tab change. This is a r
 Claude captured real screenshots from the running app on 2026-10-13. They are stored in `docs/screens/`, not in the schematic folder. See the [live verification report](../docs/LIVE-UI-VERIFICATION.txt) for environment, test results, and what remains untested. The two SVGs above remain clearly labelled schematics.
 
 ## 8. Verification note
-This document combines static source inspection with a limited live-browser test run against Beta v15.45.0 in Chromium at 1440×900 and 1024×700. Ten interaction/layout checks passed. Nested C-block snapping, save shortcuts, SB3 round-trip, Pause/audio, Stage click routing, paint tools, advanced dialogs, and Firefox/Safari remain NOT TESTED. For detailed source findings see [UI-AUDIT.txt](https://github.com/Creapter1/gwarp/blob/ai-team/team/chatgpt/CHATGPT-NOTES.md); for live evidence see [LIVE-UI-VERIFICATION.txt](../docs/LIVE-UI-VERIFICATION.txt).
+This document combines static source inspection with a limited live-browser test run against Beta v15.45.0 in Chromium at 1440×900 and 1024×700. Ten interaction/layout checks passed. Nested C-block snapping, save shortcuts, SB3 round-trip, Pause/audio, Stage click routing, paint tools, advanced dialogs, and Firefox/Safari remain NOT TESTED. For detailed source findings see [UI-AUDIT.txt](https://github.com/Creapter1/zapwarp/blob/ai-team/team/chatgpt/CHATGPT-NOTES.md); for live evidence see [LIVE-UI-VERIFICATION.txt](../docs/LIVE-UI-VERIFICATION.txt).
 
 ---
 

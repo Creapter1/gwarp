@@ -1,4 +1,4 @@
-# Freebuff: bug hunter for G-Warp
+# Freebuff: bug hunter for ZapWarp
 
 Last updated: December 9, 2026
 
@@ -6,7 +6,7 @@ Freebuff, this file is for you. The owner (Creapter1) only has to tell you: "rea
 
 ## Your job
 
-**Find bugs in G-Warp and fix them. Nothing else.**
+**Find bugs in ZapWarp and fix them. Nothing else.**
 
 A bug is something that is broken: an error in the console, a crash or freeze, a project that runs differently than in Scratch, a button or link that does nothing or the wrong thing, or a project that doesn't open. Ideas, wishes, style changes and "it could be nicer" are not bugs.
 
@@ -24,9 +24,9 @@ Every rule in [AGENTS.md](AGENTS.md) applies to you. It is the full rule book; t
 
 ## Where to look for bugs (in this order)
 
-1. **Open `bug-robot` issues.** The bug robot opens random shared Scratch projects in G-Warp every hour and files what breaks: https://github.com/Creapter1/gwarp/issues?q=is%3Aissue+is%3Aopen+label%3Abug-robot . Start with the one seen most often ("Seen N times"). Skip issues someone already claimed. Follow "Fixing a robot bug" in AGENTS.md.
-2. **Open `bug` issues** that people reported: https://github.com/Creapter1/gwarp/issues?q=is%3Aissue+is%3Aopen+label%3Abug . Same steps.
-3. **The browser console while projects run.** Serve the repository over http (G-Warp doesn't work from `file://`), for example `python3 -m http.server 8000`, then open `http://localhost:8000/app.html#scratch=<project number>` with numbers of shared Scratch projects (press Load project when it asks). Press the green flag, press a few keys, click the stage, and watch the console (F12) for red errors. In the console, `GW_HEALTH.data.events` lists errors G-Warp noticed and `GW_HEALTH.data.import.unsupported` lists blocks it can't run yet.
+1. **Open `bug-robot` issues.** The bug robot opens random shared Scratch projects in ZapWarp every hour and files what breaks: https://github.com/Creapter1/zapwarp/issues?q=is%3Aissue+is%3Aopen+label%3Abug-robot . Start with the one seen most often ("Seen N times"). Skip issues someone already claimed. Follow "Fixing a robot bug" in AGENTS.md.
+2. **Open `bug` issues** that people reported: https://github.com/Creapter1/zapwarp/issues?q=is%3Aissue+is%3Aopen+label%3Abug . Same steps.
+3. **The browser console while projects run.** Serve the repository over http (ZapWarp doesn't work from `file://`), for example `python3 -m http.server 8000`, then open `http://localhost:8000/app.html#scratch=<project number>` with numbers of shared Scratch projects (press Load project when it asks). Press the green flag, press a few keys, click the stage, and watch the console (F12) for red errors. In the console, `GW_HEALTH.data.events` lists errors ZapWarp noticed and `GW_HEALTH.data.import.unsupported` lists blocks it can't run yet.
 4. **The tests.** From the repository folder, run the bug robot on your computer in dry mode. It never files issues that way:
    `npm install --no-save playwright@1 && npx playwright install chromium`, then `COUNT=5 DRY=1 node tools/bug-robot/hunt.mjs` (random projects) or `IDS=<project numbers> DRY=1 node tools/bug-robot/hunt.mjs` (chosen projects). Also do the checks in "Testing" in AGENTS.md.
 
