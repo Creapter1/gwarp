@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="238" height="196" viewBox="120 10 119 98" ><defs>
+    <linearGradient id="gm5aG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"></stop>
+      <stop offset="1" stop-color="#4f46e5"></stop>
+    </linearGradient>
+  </defs><g id="pose-running" transform="translate(120,5)">
+    <path d="M46 78 L30 94 M74 78 L92 88 M32 50 L14 44 M88 50 L106 58" stroke="#2e1065" stroke-width="5" stroke-linecap="round" fill="none"></path>
+    <ellipse cx="26" cy="96" rx="8.5" ry="4.5" transform="rotate(-20 26 96)" fill="#2e1065"></ellipse>
+    <ellipse cx="96" cy="90" rx="8.5" ry="4.5" transform="rotate(20 96 90)" fill="#2e1065"></ellipse>
+    <rect x="30" y="18" width="60" height="62" rx="17" transform="rotate(8 60 49)" fill="url(#gm5aG)" stroke="#2e1065" stroke-width="2.5"></rect>
+    <path d="M74 37 A17 17 0 1 0 73 61 L74 51 L62 50" fill="none" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+    <circle cx="12" cy="43" r="6.5" fill="#ffffff" stroke="#2e1065" stroke-width="2"></circle>
+    <circle cx="108" cy="59" r="6.5" fill="#ffffff" stroke="#2e1065" stroke-width="2"></circle>
+    <path d="M8 68 H22 M4 78 H18" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"></path>
+  </g></svg>
