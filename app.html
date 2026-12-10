@@ -42,7 +42,7 @@ L.ready=function(){build();return!!L.el;};
 window.gwPlayer.info().then(function(i){L.info=i||{};build();},function(){L.info={};build();});
 var mo=new MutationObserver(function(){if(document.body){build();if(L.el)mo.disconnect();}});mo.observe(document.documentElement,{childList:true});
 document.addEventListener('DOMContentLoaded',build);})();}</script>
-<script src="gw-run-throttle.js?v=15721"></script>
+<script src="gw-run-throttle.js?v=15722"></script>
 <script id="gw-claude-icons">/* Claude (22 Nov, owner rule "no emojis in G-Warp's UI - use real icons"): GW_I makes a Font Awesome icon,
    GW_EMOJI_FA turns the emoji kept in recipe / tip data into the matching icon when it is shown. */
 window.GW_I=c=>{const i=document.createElement('i');i.className='fa-solid '+c;i.setAttribute('aria-hidden','true');return i;};
@@ -5060,7 +5060,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.72.1',label:'Beta v15.72.1',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.72.2',label:'Beta v15.72.2',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -17752,7 +17752,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 </script>
-<script src="gw-a3-skins.js?v=15721" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15721" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
+<script src="gw-a3-skins.js?v=15722" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15722" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
 <script id="gw-v1510-pmcore">
 (() => {
   'use strict';
@@ -27884,7 +27884,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
 <script id="gw-v1558-visits" src="gw-stats.js" defer></script><!-- v15.58.0 (Claude): visit + online-now counter, only on the real site, numbers only (owner 2026-10-26) -->
 <!-- website build: the private local-AI helper (gwarp-ollama.js) is not included -->
 <script src="gspark-draw.js"></script>
-<script src="gw-perf.js?v=15721" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
+<script src="gw-perf.js?v=15722" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
 <script src="lan-live.js"></script><!-- 9 Nov (Claude, owner): LAN Live - everyone edits the same project at the same time, plus a temporary chat --><script src="lan-share.js"></script>
 <script id="gw-app1-webshare">
 (() => {
@@ -28673,6 +28673,7 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
 .gwc-lm .r .i{width:18px;text-align:right;font-weight:700;flex:none;color:#575e75}
 .gwc-lm .r .v{flex:1;min-width:0;height:19px;line-height:19px;padding:0 5px;border-radius:4px;background:#ff661a;color:#fff;border:1px solid #e64d00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text}
 .gwc-lm .r input{flex:1;min-width:0;height:19px;padding:0 5px;border-radius:4px;border:2px solid #ff661a;background:#fff;color:#222;font:12px Arial,sans-serif;outline:none}
+.gwc-lm .r .x{flex:none;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;color:#575e75;font-size:12px;line-height:18px;cursor:pointer;visibility:hidden}.gwc-lm .r:hover .x,.gwc-lm .r.ed .x,.gwc-lm .r .x:focus-visible{visibility:visible}.gwc-lm .r .x:hover{background:#ff661a2e;color:#e64d00}@media (hover:none){.gwc-lm .r .x{visibility:visible}}
 .gwc-lm .f{display:flex;align-items:center;justify-content:space-between;padding:2px 6px;background:#fff;border-top:1px solid #c4cfe0;font-weight:700}
 .gwc-lm .f button{border:0;background:none;color:#575e75;font:900 14px Arial;cursor:pointer;padding:0 4px;line-height:1}
 .gwc-lm .f .rz{cursor:nwse-resize;font:900 12px Arial;color:#8a8fa6;padding:0 2px}
@@ -28711,7 +28712,8 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
   const rows=h('div',{class:'rows'}),foot=h('div',{class:'f'},h('button',{type:'button',title:'Add an item',text:'+',onclick:e=>{e.stopPropagation();const a=arrOf(n);if(!a)return;a.push('');paint(m,true);edit(m,a.length-1);}}),h('span',{class:'len'}),h('span',{class:'rz',text:'=',title:'Drag to resize'}));
   m.append(t,rows,foot);box.appendChild(m);MADE.add(m);place(m);
   rows.addEventListener('scroll',()=>paint(m,true));
-  rows.addEventListener('click',e=>{const v=e.target.closest('.v');if(v)edit(m,+v.parentElement.dataset.i);});
+  rows.addEventListener('mousedown',e=>{if(e.target.closest('.x'))e.preventDefault();});   // the item being typed in keeps its text until the x decides
+  rows.addEventListener('click',e=>{const x=e.target.closest('.x');if(x){del(m,+x.parentElement.dataset.i);return;}const v=e.target.closest('.v');if(v)edit(m,+v.parentElement.dataset.i);});
   drag(t,m,'move');drag(foot.querySelector('.rz'),m,'size');
   m.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();menu(e.clientX,e.clientY,n);});
   m.addEventListener('pointerdown',e=>e.stopPropagation());   // clicks on the list never reach the stage / sprites
@@ -28721,6 +28723,10 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
   const mv=ev=>{const dx=(ev.clientX-sx)/k,dy=(ev.clientY-sy)/k;if(kind==='move'){p.x=Math.max(0,Math.min(480-30,o.x+dx));p.y=Math.max(0,Math.min(360-20,o.y+dy));}else{p.w=Math.max(70,Math.min(480,o.w+dx));p.h=Math.max(70,Math.min(360,o.h+dy));}place(m);paint(m,true);};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};addEventListener('pointermove',mv);addEventListener('pointerup',up);});}
  let editing=null;
+ /* 9 Dec 2026 (Claude, owner): the x at the end of an item deletes just that item, like Scratch's x */
+ const xb=i=>{const b=h('button',{type:'button',class:'x',title:'Delete this item','aria-label':'Delete item '+(i+1)});b.innerHTML='<i class="fa-solid fa-xmark" aria-hidden="true"></i>';return b;};
+ function del(m,i){const inp=editing&&editing.m===m?m.querySelector('.r input'):null;if(inp){if(editing.i===i)inp.__gwDel=true;inp.blur();}
+  const a=arrOf(m.dataset.list);if(!a||i<0||i>=a.length)return;a.splice(i,1);paint(m,true);}
  const LMT=x=>{const t=String(x);return t.length>2000?t.slice(0,2000)+'…':t;};/* 9 Dec (agent L): a row shows at most 2,000 letters of an item */
  function paint(m,force){const n=m.dataset.list,a=arrOf(n);if(!a)return;const rows=m.querySelector('.rows'),len=a.length;
   m.querySelector('.len').textContent='length '+len;
@@ -28731,12 +28737,12 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
   const keep=editing&&editing.m===m?rows.querySelector(`.r[data-i="${editing.i}"]`):null;
   [...rows.children].forEach(c=>{if(c!==keep)c.remove();});if(!len){rows.appendChild(h('div',{class:'empty',text:'(empty)'}));return;}
   const spacer=h('div',{style:`height:${len*RH+4}px`});rows.insertBefore(spacer,rows.firstChild);
-  for(let i=first;i<last;i++){if(keep&&i===editing.i)continue;const r=h('div',{class:'r','data-i':String(i),style:`top:${i*RH+2}px`},h('span',{class:'i',text:String(i+1)}),h('span',{class:'v',text:LMT(a[i]),title:LMT(a[i])}));rows.appendChild(r);}}
+  for(let i=first;i<last;i++){if(keep&&i===editing.i)continue;const r=h('div',{class:'r','data-i':String(i),style:`top:${i*RH+2}px`},h('span',{class:'i',text:String(i+1)}),h('span',{class:'v',text:LMT(a[i]),title:LMT(a[i])}),xb(i));rows.appendChild(r);}}
  function edit(m,i){const n=m.dataset.list,a=arrOf(n);if(!a||i<0||i>=a.length)return;const rows=m.querySelector('.rows');
   if(i*RH<rows.scrollTop)rows.scrollTop=i*RH;else if((i+1)*RH>rows.scrollTop+rows.clientHeight)rows.scrollTop=(i+1)*RH-rows.clientHeight+4;
   editing=null;paint(m,true);const r=rows.querySelector(`.r[data-i="${i}"]`);if(!r)return;const v=r.querySelector('.v');
-  const inp=h('input',{type:'text',value:String(a[i]),'aria-label':'Item '+(i+1)});v.replaceWith(inp);editing={m,i};inp.focus();inp.select();
-  let done=false;const fin=(save,next)=>{if(done)return;done=true;editing=null;if(save)a[i]=inp.value;paint(m,true);
+  const inp=h('input',{type:'text',value:String(a[i]),'aria-label':'Item '+(i+1)});v.replaceWith(inp);r.classList.add('ed');editing={m,i};inp.focus();inp.select();
+  let done=false;const fin=(save,next)=>{if(done)return;done=true;editing=null;if(save&&!inp.__gwDel)a[i]=inp.value;paint(m,true);
    if(next==='new'){a.splice(i+1,0,'');paint(m,true);edit(m,i+1);}else if(next==='down'&&i+1<a.length)edit(m,i+1);else if(next==='up'&&i>0)edit(m,i-1);
    try{window.GW8?.scheduleHistory?.('list edit');}catch(e){}};
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true,'new');}else if(e.key==='Escape'){fin(false);}
@@ -28747,7 +28753,7 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
   const it=(t,fn)=>mm.appendChild(h('button',{type:'button',role:'menuitem',text:t,onclick:()=>{mm.remove();fn();}}));
   it('Import (.txt / .csv)',()=>{const f=h('input',{type:'file',accept:'.txt,.csv,text/plain'});f.onchange=()=>{const r=new FileReader();r.onload=()=>{const a=arrOf(n);if(!a)return;a.length=0;a.push(...String(r.result).replace(/\r/g,'').split('\n').filter((l,i,all)=>!(i===all.length-1&&l==='')));refresh(true);};f.files[0]&&r.readAsText(f.files[0]);};f.click();});
   it('Export (.txt)',()=>{const b=new Blob([(arrOf(n)||[]).join('\n')],{type:'text/plain'}),u=URL.createObjectURL(b),l=h('a',{href:u,download:n+'.txt'});document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);});
-  it('Clear all items',()=>{const a=arrOf(n);if(a){a.length=0;refresh(true);}});
+  
   it('Hide',()=>setVisible(n,false));
   document.body.appendChild(mm);mm.style.left=Math.min(x,innerWidth-150)+'px';mm.style.top=Math.min(y,innerHeight-170)+'px';
   setTimeout(()=>addEventListener('pointerdown',function c(e){if(!mm.contains(e.target)){mm.remove();removeEventListener('pointerdown',c,true);}},true),0);}
@@ -31569,10 +31575,10 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   GW.smoothFrame = (now, draw) => { if (!on() || !prev.size || !iv) return; drawAt(Math.min(1, (now - stepT) / iv), draw); };
 })();
 </script>
-<script src="gw-svg360.js?v=15721" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-bigmap.js?v=15721" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-spark-pro.js?v=15721" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
-<script src="gw-graffy-draw.js?v=15721" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
+<script src="gw-svg360.js?v=15722" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-bigmap.js?v=15722" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-spark-pro.js?v=15722" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
+<script src="gw-graffy-draw.js?v=15722" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
 <script src="gw-book.js" onerror="this.remove()"></script>
 <script id="gw-project-settings">/* 7 Dec 2026 (Claude, owner: "we should have the option to save [the settings] into the current project ... when you hit
    save ... automatically saved inside the project, just like how TurboWarp does it"). The settings a project runs with (frame rate,
@@ -31694,7 +31700,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     tick.gwRunCritical = true; setInterval(tick, 1000); // not slowed down by gw-run-throttle.js while a project runs
   }
 })();</script>
-<script src="gw-fast.js?v=15721" onerror="this.remove()"></script><script src="gw-warp.js?v=15721" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
+<script src="gw-fast.js?v=15722" onerror="this.remove()"></script><script src="gw-warp.js?v=15722" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
 <script id="gw-claude-typed-undo">/* Claude (22 Nov, fuzzer find): a value typed into a block lives only in the input's .value, but undo snapshots copy the
    code area's HTML - so the snapshot kept the OLD value, typing never made an undo step, and Undo+Redo lost what was typed.
    Now every snapshot first writes the typed values into the HTML, and finishing an edit (change / Enter / Tab / leaving the
