@@ -667,7 +667,7 @@ onmessage = e => { const m = e.data;
       catch (e) {
         u.made.OUT();
         if (e === STUCK || e instanceof RangeError) { u.bad = true; stats.stuck++; th.finished = true;
-          const msg = (e === STUCK ? 'A "run without screen refresh" block ran 15 s without a pause' : 'A "run without screen refresh" block went too deep') + ` ("${d.code}"); G-Warp stopped that script. It will run the slower way from now on.`;
+          const msg = (e === STUCK ? 'A "run without screen refresh" block ran 15 s without a pause' : 'A "run without screen refresh" block went too deep') + ` ("${d.code}"); ZapWarp stopped that script. It will run the slower way from now on.`;
           console.warn('[G-Warp warp] ' + msg); try { window.GW_HEALTH?.event?.('warp', msg); } catch (x) {} return; }
         throw e;
       }

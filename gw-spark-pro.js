@@ -100,7 +100,7 @@
     ['#sp3ZoomOut', 'Zoom out', 'See more bars at once.'],
     ['#sp3ZoomIn', 'Zoom in', 'Bigger squares: easier to click.'],
     ['#sp3From', 'From Song maker', 'Loads the Song maker\'s parts into the tracks so you can change them.'],
-    ['#sp3Last', 'Last session', 'Brings back the music you made the last time G-Warp was open.'],
+    ['#sp3Last', 'Last session', 'Brings back the music you made the last time ZapWarp was open.'],
     ['#sp3Bounce', 'Save as a sound', 'Plays the whole mix once and saves it as a sound of this sprite.'],
     ['#sp3UseAll', 'Use all in Song maker', 'Every track with notes goes into the Song maker. Empty tracks stay the Song maker\'s own.'],
     ['#sp3MixBtn', 'Mixer (F9)', 'Big faders with level meters, pan and echo for every track - like a real mixing desk.'],

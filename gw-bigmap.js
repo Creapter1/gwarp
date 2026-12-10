@@ -291,7 +291,7 @@
   }
   /* people: [{ index, role: 'player' | 'object', follow (0..1), keys }] - code added to the project's own sprites */
   function add(layers, W, withCamera, people) {
-    var api = window.GW_V1580_SB3; if (!api || !api.addSprites) return Promise.reject(new Error('This G-Warp version cannot add sprites yet.'));
+    var api = window.GW_V1580_SB3; if (!api || !api.addSprites) return Promise.reject(new Error('This ZapWarp version cannot add sprites yet.'));
     layers = layers || []; people = people || [];
     var E = window.Engine, stageVars = {}, gv = {}; [['cam x', 0], ['cam y', 0], ['world width', W]].forEach(function (p) { var i = nid(); stageVars[i] = p; gv[p[0]] = [p[0], i]; });
     var proxy = -1; try { proxy = window.GW_STAGE_SELECT && GW_STAGE_SELECT.proxyIdx ? GW_STAGE_SELECT.proxyIdx() : -1; } catch (e) {}

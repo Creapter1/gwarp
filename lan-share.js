@@ -136,7 +136,7 @@
     let project;
     try { project = await currentProjectJson(); if (window.GW_LIVE) GW_LIVE.stamp(project); } catch (e) { toast('Could not read the project to share.'); return; }
     let info;
-    try { info = await api.host(project, myName); } catch (e) { toast('Could not start hosting. Close other G-Warp hosts and try again.'); return; }
+    try { info = await api.host(project, myName); } catch (e) { toast('Could not start hosting. Close other ZapWarp hosts and try again.'); return; }
     stopHostTimer();
     hostTimer = setInterval(refreshHostedProject, 3000);
     window.GW_LIVE?.start('host', 'self', 0); // 9 Nov: everyone who joins edits this project with you, live
@@ -145,7 +145,7 @@
       <h3 style="margin:0 0 10px;font-size:17px">Hosting</h3>
       <p style="margin:0 0 6px">Project: <b>${esc(project.title || 'Untitled project')}</b></p>
       <p style="margin:0 0 12px">Host: <b>${esc(shownName())}</b></p>
-      <p style="margin:0 0 12px;opacity:.8">Others on this Wi-Fi see this project in their Join list. Everyone who joins edits it together with you, live, and you can chat in the box at the bottom left. G-Warp ${esc(info.version)}. Joiners on an older version are asked to update first.</p>
+      <p style="margin:0 0 12px;opacity:.8">Others on this Wi-Fi see this project in their Join list. Everyone who joins edits it together with you, live, and you can chat in the box at the bottom left. ZapWarp ${esc(info.version)}. Joiners on an older version are asked to update first.</p>
       <button id="lanStopBtn" ${btn}>Stop hosting</button>
       <button id="lanCloseBtn" ${btn}>Close</button>`, box => {
       box.querySelector('#lanCloseBtn').onclick = close;
@@ -156,7 +156,7 @@
   async  function askJoin() {
     showPanel(`
       <h3 style="margin:0 0 6px;font-size:17px">Join a project</h3>
-      <p style="margin:0 0 10px;opacity:.75">Projects shared by other G-Warp players on this Wi-Fi. Pick one, then press Join.</p>
+      <p style="margin:0 0 10px;opacity:.75">Projects shared by other ZapWarp players on this Wi-Fi. Pick one, then press Join.</p>
       <div id="lanJoinList" style="min-height:40px"><p style="margin:0;opacity:.8">Looking for projects on this Wi-Fi…</p></div>
       <div id="lanJoinMsg" style="margin:10px 0 0;min-height:18px;opacity:.85"></div>
       <button id="lanRefreshBtn" ${btn}>Refresh</button>
@@ -169,7 +169,7 @@
         msg.textContent = 'Joining…';
         try {
           const mine = await api.version();
-          if (newer(h.version, mine)) { msg.innerHTML = `This project is on G-Warp ${esc(h.version)} and you have ${esc(mine)}. <br>Update G-Warp before you join.`; return; }
+          if (newer(h.version, mine)) { msg.innerHTML = `This project is on ZapWarp ${esc(h.version)} and you have ${esc(mine)}. <br>Update ZapWarp before you join.`; return; }
           const got = await api.fetchProject(h.host);
           if (!got.project) { msg.textContent = 'This project is not ready to share yet.'; return; }
           close();

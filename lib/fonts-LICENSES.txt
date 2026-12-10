@@ -1,4 +1,4 @@
-G-Warp uses these 7 fonts only to draw costume text the same way Scratch does. They are other people's work:
+ZapWarp uses these 7 fonts only to draw costume text the same way Scratch does. They are other people's work:
 
 - "Sans Serif" = Noto Sans Medium. Copyright 2015 Google Inc. SIL Open Font License 1.1.
 - "Serif" = Source Serif Pro. Copyright 2014-2016 Adobe Systems Incorporated, Reserved Font Name "Source". SIL Open Font License 1.1.
@@ -10,7 +10,7 @@ G-Warp uses these 7 fonts only to draw costume text the same way Scratch does. T
 - "Scratch" = the Scratch font by Jakob Fischer (PizzaDude). The font says: "Distribute freely".
 
 The fonts are the same files the Scratch Team ships in scratch-render-fonts (https://github.com/scratchfoundation/scratch-render-fonts).
-G-Warp did not change them. They keep their own licences, not G-Warp's MIT licence.
+ZapWarp did not change them. They keep their own licences, not ZapWarp's MIT licence.
 
 ---------------------------------------------------------------------------
 -----------------------------------------------------------
