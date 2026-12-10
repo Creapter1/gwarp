@@ -625,7 +625,7 @@ button.at-btn:hover{border-color:#8b5cf6}
         <p>ZapWarp's own extensions plus the TurboWarp and PenguinMod galleries, all credited to the people who made them. Before you add one, you can see what it can do:</p>
         <!-- 9 Dec 2026 (Claude): the labels look like the editor's own badges; "Unverified" is coming in the next update (owner's plan). -->
         <div class="labels" role="group" aria-label="Safety labels">
-          <button type="button" class="lab s lv" data-lv="s" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Safe</button><button type="button" class="lab m lv" data-lv="m" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.2"/></svg>Moderate</button><button type="button" class="lab d lv" data-lv="d" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z"/><path d="M8 6v4M8 11.6v.3" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/></svg>Dangerous</button><button type="button" class="lab u lv" data-lv="u" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8M8 12.4v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Unverified<small>next update</small></button>
+          <button type="button" class="lab s lv" data-lv="s" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Safe</button><button type="button" class="lab m lv" data-lv="m" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.2"/></svg>Moderate</button><button type="button" class="lab d lv" data-lv="d" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z"/><path d="M8 6v4M8 11.6v.3" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/></svg>Dangerous</button><button type="button" class="lab u lv" data-lv="u" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8M8 12.4v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Unverified</button>
         </div>
         <p class="why" aria-live="polite">Point at a label, or tap it, to see what it means.</p>
         <p class="small"><a href="docs/extensions.html">More about extensions and the labels</a></p>
@@ -662,9 +662,9 @@ button.at-btn:hover{border-color:#8b5cf6}
   <div class="wrap">
     <h2>Fast, and still like Scratch</h2>
     <p class="sub">ZapWarp turns your scripts into fast code, and checks that the results stay the same as in Scratch.</p>
-    <div class="race" role="img" aria-label="In our test, the Cycles Raytracer project took about 50 seconds in the next ZapWarp update and about 112 seconds in TurboWarp, on the same 2-core computer. Shorter is faster.">
-      <div class="bar g"><span>ZapWarp (next update)</span><i style="--w:44.6%"></i><b>about 50 s</b></div>
-      <div class="bar"><span>TurboWarp</span><i style="--w:100%"></i><b>about 112 s</b></div>
+    <div class="race" role="img" aria-label="In our test, the Cycles Raytracer project took about 50 seconds in ZapWarp and about 117 seconds in TurboWarp, on the same 2-core computer. Shorter is faster.">
+      <div class="bar g"><span>ZapWarp</span><i style="--w:43.3%"></i><b>about 50 s</b></div>
+      <div class="bar"><span>TurboWarp</span><i style="--w:100%"></i><b>about 117 s</b></div>
     </div>
     <p class="small">In our test: the Cycles Raytracer project, which draws a 3D picture with millions of calculations, on the same 2-core computer. Shorter is faster. That's one test, and other projects can give other results. <a href="docs/speed.html">How ZapWarp runs fast</a></p>
   </div>
@@ -793,7 +793,7 @@ button.at-btn:hover{border-color:#8b5cf6}
     m: ['#facc15', 'Moderate', 'uses the internet: it sends or gets data through other websites or servers. Don\'t send personal information through it. Example: Fetch, which downloads from web links.'],
     d: ['#ef4444', 'Dangerous', 'can read personal information, like your IP address or where you are. ZapWarp warns you before it loads, and you use it at your own risk. Example: Geolocation.'],
     // 9 Dec 2026 (Claude, owner's plan): the new level, coming in the next update
-    u: ['#cbd5e1', 'Unverified (next update)', 'a gallery extension ZapWarp hasn\'t checked yet. It loads with a warning. If you add it, you use it at your own risk.'] };
+    u: ['#cbd5e1', 'Unverified', 'a gallery extension ZapWarp hasn\'t checked yet. It loads with a warning. If you add it, you use it at your own risk.'] };
   const why = $('.why');
   if (why) $$('.lv').forEach(b => { const show = () => { const [c, n, t] = WHY[b.dataset.lv]; why.style.setProperty('--lc', c); why.replaceChildren(Object.assign(document.createElement('b'), { textContent: n + ': ' }), t); $$('.lv').forEach(x => x.setAttribute('aria-pressed', x === b)); };
     b.addEventListener('mouseenter', show); b.addEventListener('focus', show); b.addEventListener('click', show); });
