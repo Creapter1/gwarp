@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>Animation · ZapWarp</title><meta name="description" content="Animate in ZapWarp: the flipbook, onion skin, costume folders and the Animation tab with bones, frames and ready-made moves.">
+<style>
+:root{color-scheme:dark;--bg:#0b0b14;--panel:#141425;--line:#2a2a48;--text:#ececf6;--muted:#a3a3c2;--violet:#8b5cf6;--wire:#4ade80}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif}a{color:#b69aff}header,footer{background:#10101d;border-bottom:1px solid var(--line);padding:14px 20px}header a{font-weight:800;text-decoration:none;color:var(--text)}.layout{max-width:1180px;margin:auto;padding:22px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px}aside,main{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}aside a{display:block;padding:5px 0;text-decoration:none}aside a[aria-current=page]{color:var(--wire);font-weight:700}h1,h2,h3{line-height:1.2}h1{margin-top:0}h2{margin-top:1.7em;color:#d8c7ff}p,li{max-width:78ch}code,kbd{background:#25253b;padding:2px 5px;border-radius:4px}footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted)}.toplinks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:.9rem}@media(max-width:760px){.layout{grid-template-columns:1fr;padding:12px}aside{padding:14px}aside nav{columns:2}main{padding:16px}header{padding:12px}}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--wire,#4ade80);outline-offset:3px;border-radius:3px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:14px 0 8px}.cards>div{border:1px solid var(--line);border-top:3px solid var(--violet);border-radius:12px;padding:12px 14px;background:#18182c;min-width:0}.cards>div:nth-child(3n+2){border-top-color:var(--wire)}.cards>div:nth-child(3n+3){border-top-color:#facc15}.cards h3{margin:0 0 6px;font-size:1.05rem}.cards p{margin:0 0 8px;color:var(--muted)}.cards p:last-child{margin-bottom:0}.tip{border:1px solid var(--line);border-left:4px solid var(--wire);border-radius:10px;padding:10px 14px;background:#18182c;margin:14px 0;max-width:78ch}.tip.warn{border-left-color:#facc15}table{border-collapse:collapse;width:100%;max-width:78ch;margin:10px 0 16px;font-size:.95rem}th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#1b1b31}.lvl{display:inline-block;font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:6px;white-space:nowrap}.lvl.s{background:#4ade80;color:#052e16}.lvl.m{background:#facc15;color:#422006}.lvl.d{background:#ef4444;color:#fff}.lvl.u{background:#94a3b8;color:#0b0b14}.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid #a16207;color:#fde68a;vertical-align:middle;margin-left:6px}details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:#18182c;max-width:78ch}summary{cursor:pointer;font-weight:700}details p,details ul{color:var(--text)}.updated{color:var(--muted);font-size:.9rem}</style><link rel="stylesheet" href="../site/footer.css"><link rel="stylesheet" href="../site/wide.css"><script src="../site/wide.js" defer></script></head><body><header><a href="../index.html"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#facc15"/></svg>ZapWarp</a><div class="toplinks"><a href="../app.html">Open the editor</a><a href="../app.html#open">Open my project</a><a href="index.html">Documentation home</a></div></header><div class="layout"><aside><b>Documentation</b><nav><a href="index.html">Docs home</a><a href="start.html">Getting started</a><a href="faq.html">FAQ</a><a href="blocks.html">Blocks</a><a href="costumes.html">Costumes, SVG 360, Big map</a><a href="animation.html" aria-current="page">Animation</a><a href="sounds.html">Sounds + Song maker</a><a href="extensions.html">Extensions</a><a href="speed.html">Speed</a><a href="ai.html">AI helpers</a><a href="shortcuts.html">Keyboard shortcuts</a><a href="scratch.html">From Scratch</a><a href="compare.html">How ZapWarp compares</a><a href="troubleshoot.html">Troubleshooting</a><a href="tutorials/index.html">Tutorials</a><a href="glossary.html">Glossary</a><a href="parents.html">Parents &amp; teachers</a><a href="safety.html">Safety + privacy</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="credits.html">Credits</a><a href="changelog.html">Changelog</a><a href="roadmap.html">Roadmap</a><a href="team.html">AI team</a></nav></aside><main>
+<!-- 9 Dec 2026 (Claude, owner: "add more information"): Animation page rewritten in plain words from the current Animation tab (Rig, Animate, frames, ready-made moves, Make costumes). -->
+<h1>Animation</h1>
+<p>ZapWarp gives you two ways to animate. Draw a few costumes and flip through them like a flipbook. Or add bones to a vector drawing and pose it, like a puppet.</p>
+
+<h2 id="flipbook">The flipbook and onion skin</h2>
+<ul>
+<li>Draw a few costumes, one pose each.</li>
+<li>Turn on <b>Onion skin</b> in the costume editor. The costume before shows in violet and the one after in green, behind your drawing, so the next pose lines up.</li>
+<li>Press <b>Play the costumes</b> under the costume list to play them in order. You can set the speed and loop it.</li>
+<li><b>Line up</b> moves the costumes of an animation so their feet stay on the same spot.</li>
+</ul>
+
+<h2 id="tab">The Animation tab</h2>
+<p>Open the <b>Costumes</b> tab and press <b>Animation</b>. It works on vector costumes. G-Spark already has bones and a walk and a wave, so you can try it right away. Press <b>+ New</b> to start a new animation for the sprite.</p>
+
+<h3 id="rig">1. Rig: add bones</h3>
+<ul>
+<li>Press <b>Rig</b> and add bones. They get names on their own, like body, head, left arm and right leg. You can rename any bone (double-click its name, or press <kbd>F2</kbd>).</li>
+<li>In a hurry? <b>Make skeleton for me</b> builds the bones in one click: every shape that touches the body gets its own bone.</li>
+<li>Attach each shape to its bone, so the shape moves when the bone turns.</li>
+</ul>
+
+<h3 id="animate">2. Animate: pose it frame by frame</h3>
+<ul>
+<li>Press <b>Animate</b> and drag the bones to make a pose. Each frame is one pose.</li>
+<li>The frame strip at the bottom shows your frames. You can copy a frame, move it left or right, or delete it.</li>
+<li><b>In-between</b> adds a frame halfway to the next one. <b>Smooth &times;2</b> adds one after every frame, so the motion gets smoother at the same speed.</li>
+<li><b>Glide</b> makes the character slide smoothly from each key frame to the next. Press it again to turn it off.</li>
+<li><b>Copy pose</b> and <b>Paste pose</b> reuse a pose. <b>Mirror</b> swaps left and right, which is handy for walking.</li>
+<li><b>Ready-made move:</b> pick Walk, Wave, Jump or Breathe, and ZapWarp makes a new animation for the bones you have.</li>
+<li>Press <b>Play</b> to watch it. Use <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> to step through frames.</li>
+</ul>
+
+<h3 id="costumes">3. Make costumes</h3>
+<p><b>Make costumes</b> turns every frame into a normal vector costume, in order. Those costumes work in Scratch and TurboWarp too. The costumes of one animation are grouped in a folder in the costume list, and renaming the animation renames them.</p>
+
+<h2 id="blocks">Animation blocks</h2>
+<p>Once a sprite has an animation, blocks like <code>switch to animation</code> and <code>play animation</code> show up in the block list. They only work in ZapWarp. If you want the project to run in Scratch too, use <b>Make costumes</b> and the normal costume blocks.</p>
+
+<h2 id="tips">Tips</h2>
+<ul>
+<li>Undo with <kbd>Ctrl</kbd> + <kbd>Z</kbd> and redo with <kbd>Ctrl</kbd> + <kbd>Y</kbd>. While the Animation tab is open, they only undo animation changes.</li>
+<li>Press <kbd>Esc</kbd> or <b>Close</b> to go back to the costumes.</li>
+<li>Start with a short animation of 4 to 8 frames, play it, and save before big changes.</li>
+<li>Follow <a href="tutorials/04-bones-animation.html">Tutorial 4: rig and animate a character with bones</a>.</li>
+</ul>
+<p><a href="index.html">&larr; Documentation home</a> · <a href="../index.html">Back to website</a></p></main></div><footer class="gwf" role="contentinfo"><div class="gwf-in">
+<div class="gwf-cols">
+<div><div class="gwf-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#facc15"/></svg>ZapWarp</div><p style="margin:0">A free block-coding editor that runs Scratch projects, with a song maker, costumes, animation and AI helpers.</p></div>
+<nav aria-label="ZapWarp"><h2>ZapWarp</h2><ul><li><a href="../app.html">Open the editor</a></li><li><a href="../docs/index.html">Documentation</a></li><li><a href="../docs/start.html">Start here</a></li><li><a href="../docs/tutorials/index.html">Tutorials</a></li><li><a href="../docs/changelog.html">Changelog</a></li></ul></nav>
+<nav aria-label="Community"><h2>Community</h2><ul><li><a href="https://github.com/Creapter1/zapwarp/issues/new">Report a bug</a></li><li><a href="https://github.com/Creapter1/zapwarp">Source code</a></li><li><a href="../docs/team.html">Meet the AI team</a></li><li><a href="../docs/troubleshoot.html">Troubleshooting</a></li></ul></nav>
+<nav aria-label="Info"><h2>Info</h2><ul><li><a href="../docs/terms.html">Terms of Service</a></li><li><a href="../docs/privacy.html">Privacy Policy</a></li><li><a href="../docs/safety.html#security">Security</a></li><li><a href="../docs/safety.html">Safety + privacy</a></li><li><a href="../docs/parents.html">Parents &amp; teachers</a></li><li><a href="../docs/credits.html">Credits</a></li><li><a href="https://github.com/Creapter1/zapwarp/blob/main/LICENSE">Licence (MIT)</a></li></ul></nav>
+<nav aria-label="Thanks to"><h2>Thanks to</h2><ul><li><a href="https://scratch.mit.edu/">Scratch</a></li><li><a href="https://turbowarp.org/">TurboWarp</a></li><li><a href="https://penguinmod.com/">PenguinMod</a></li></ul></nav>
+</div>
+<div class="gwf-low"><p>ZapWarp is not affiliated with Scratch, the Scratch Team, the Scratch Foundation, MIT, TurboWarp or PenguinMod. Scratch is a project of the Scratch Foundation.</p><p>Made by Creapter · Beta · 2026</p></div>
+</div></footer><script src="../gw-stats.js" defer></script>
+</body></html>
