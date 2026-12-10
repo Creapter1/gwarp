@@ -396,7 +396,7 @@
           })),
           stacks: (d.stacks || []).map((s) => s && s.html)
         };
-        return hash(JSON.stringify(light));
+        return hash((W.GW_SIG_JSON || JSON.stringify)(light)); /* 9 Dec (agent L): long texts by length past 8M letters (this crashed the tab) */
       } catch (e) { return ''; }
     };
     let last = null, busy = false;

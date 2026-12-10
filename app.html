@@ -42,7 +42,7 @@ L.ready=function(){build();return!!L.el;};
 window.gwPlayer.info().then(function(i){L.info=i||{};build();},function(){L.info={};build();});
 var mo=new MutationObserver(function(){if(document.body){build();if(L.el)mo.disconnect();}});mo.observe(document.documentElement,{childList:true});
 document.addEventListener('DOMContentLoaded',build);})();}</script>
-<script src="gw-run-throttle.js?v=15720"></script>
+<script src="gw-run-throttle.js?v=15721"></script>
 <script id="gw-claude-icons">/* Claude (22 Nov, owner rule "no emojis in G-Warp's UI - use real icons"): GW_I makes a Font Awesome icon,
    GW_EMOJI_FA turns the emoji kept in recipe / tip data into the matching icon when it is shown. */
 window.GW_I=c=>{const i=document.createElement('i');i.className='fa-solid '+c;i.setAttribute('aria-hidden','true');return i;};
@@ -1485,6 +1485,7 @@ details.gw7-classic[open] > summary{margin-bottom:10px}
 
 /* in-app naming dialog */
 .gw7-ask-overlay{position:fixed;inset:0;z-index:2400;background:rgba(5,6,12,.62);display:grid;place-items:center;padding:16px}
+.gw7-ask-overlay.gw7-ask-run{pointer-events:none}.gw7-ask-overlay.gw7-ask-run>.gw7-ask{pointer-events:auto}
 .gw7-ask{width:min(360px,100%);display:flex;flex-direction:column;gap:12px;background:var(--gw7-ink1);border:1px solid var(--gw7-line);border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
 .gw7-ask .gw7-field{font-size:14px;padding:9px 11px}
 .gw7-ask-actions{display:flex;justify-content:flex-end;gap:8px}
@@ -4173,14 +4174,14 @@ IMPORTANT:
                 if (fpsCounter && now - (GW.__fpsT || 0) > 500 && !document.getElementById('extra-apps-dropdown')?.classList.contains('hidden')) { GW.__fpsT = now; if (fpsCounter.textContent !== String(Engine.actualFps)) fpsCounter.textContent = Engine.actualFps; }
 
                 if (Engine.isRunning && !Engine.isPaused) {
-                    const gwT0 = performance.now(); GW.__frameAt = gwT0; Engine.__clk = window.GW_TIMER_FRAME !== false ? gwT0 : 0; let gwN0 = Engine.threads.length, gwPass = 0; const gwSeq = window.GW_SEQ_LIKE_SCRATCH !== false, gwWork = Math.min(25, Math.max(4, ((window.GW_SETTINGS && window.GW_SETTINGS.stepMs && window.GW_SETTINGS.stepMs()) || 16.7) * 0.75)) /* v15.70.5: 75% of the frame, the same share Scratch gives its scripts (was 60%) */; GW.__redraw = false; GW.__work = gwWork; do { gwPass++; GW.__actPrev = GW.__act; GW.__act = 0; if (gwPass > 1) gwN0 = Engine.threads.length; { const gwN = Engine.threads.length, gwS = (Engine.__gwRR || 0) % Math.max(1, gwN); let gwDone = true; for (let gwK = 0; gwK < (gwS ? gwN : Engine.threads.length) && gwK < 20000; gwK++) { const gwI2 = gwS ? (gwS + gwK) % gwN : gwK, gwT = Engine.threads[gwI2]; if (gwT && !gwT.finished) { if (gwI2 >= gwN0) gwT.__gwSF = 1; gwT.step(); } /* v15.70.4 (measured against real Scratch): a script started during this pass (a new clone, a broadcast) takes its first turn in this same pass, before the script that started it goes round again */ if ((gwK & 31) === 31 && performance.now() - gwT0 > 250) { Engine.__gwRR = (gwI2 + 1) % Math.max(1, Engine.threads.length); gwDone = false; break; } } if (gwDone) Engine.__gwRR = 0; if (!gwDone) break; } /* v15.46.0: frame time budget (Chaos Tester) */ } while (Engine.isRunning && !Engine.isPaused && ((Engine.isTurbo && gwPass < 500 && performance.now() - gwT0 < 12 && Engine.threads.some(t => t && !t.finished)) || (gwSeq && !GW.__redraw && GW.__act > 0 && gwPass < 200000 && performance.now() - gwT0 < gwWork))); GW.__penFlush && GW.__penFlush(); /* 26 Nov: lines waiting to be drawn go on the pen picture before the frame is shown */ GW.__stepMs = performance.now() - gwT0; /* v15.17.4: Turbo mode runs scripts for up to ~12 ms per frame. v15.70.3: like Scratch, more passes in the same frame while no block has changed the screen (switch off: window.GW_SEQ_LIKE_SCRATCH = false) */
+                    const gwT0 = performance.now(); GW.__frameAt = gwT0; Engine.__clk = window.GW_TIMER_FRAME !== false ? gwT0 : 0; let gwN0 = Engine.threads.length, gwPass = 0; const gwSeq = window.GW_SEQ_LIKE_SCRATCH !== false, gwWork = Math.min(25, Math.max(4, ((window.GW_SETTINGS && window.GW_SETTINGS.stepMs && window.GW_SETTINGS.stepMs()) || 16.7) * 0.75)) /* v15.70.5: 75% of the frame, the same share Scratch gives its scripts (was 60%) */; GW.__redraw = false; GW.__work = gwWork; do { gwPass++; GW.__actPrev = GW.__act; GW.__act = 0; if (gwPass > 1) gwN0 = Engine.threads.length; { const gwN = Engine.threads.length, gwS = (Engine.__gwRR || 0) % Math.max(1, gwN); let gwDone = true; for (let gwK = 0; gwK < (gwS ? gwN : Engine.threads.length) && gwK < 20000; gwK++) { const gwI2 = gwS ? (gwS + gwK) % gwN : gwK, gwT = Engine.threads[gwI2]; if (gwT && !gwT.finished) { if (gwI2 >= gwN0) gwT.__gwSF = 1; gwT.step(); } /* v15.70.4 (measured against real Scratch): a script started during this pass (a new clone, a broadcast) takes its first turn in this same pass, before the script that started it goes round again */ if ((gwK & 7) === 7 && performance.now() - gwT0 > 250) { Engine.__gwRR = (gwI2 + 1) % Math.max(1, Engine.threads.length); gwDone = false; break; } } if (gwDone) Engine.__gwRR = 0; if (!gwDone) break; } /* v15.46.0: frame time budget (Chaos Tester) */ } while (Engine.isRunning && !Engine.isPaused && ((Engine.isTurbo && gwPass < 500 && performance.now() - gwT0 < 12 && Engine.threads.some(t => t && !t.finished)) || (gwSeq && !GW.__redraw && GW.__act > 0 && gwPass < 200000 && performance.now() - gwT0 < gwWork))); GW.__penFlush && GW.__penFlush(); /* 26 Nov: lines waiting to be drawn go on the pen picture before the frame is shown */ GW.__stepMs = performance.now() - gwT0; /* v15.17.4: Turbo mode runs scripts for up to ~12 ms per frame. v15.70.3: like Scratch, more passes in the same frame while no block has changed the screen (switch off: window.GW_SEQ_LIKE_SCRATCH = false) */
                     /* v15.57.0 (Claude, Scratch parity + speed): like Scratch, scripts started DURING this frame (broadcast, clone) run in this
                        same frame, and a "broadcast and wait" whose receivers have all finished goes on in this frame too. Before, each
                        broadcast-and-wait "tick" loop cost ~3 frames: Clone Multiplayer ran 5-11 ticks/s in G-Warp vs 40-55 in Scratch. */
                     if (window.GW_SAME_FRAME !== false && Engine.isRunning && !Engine.isPaused) {
                       for (let gwR = 0; gwR < 4; gwR++) {
                         let gwAny = false;
-                        for (let gwI = gwN0; gwI < Engine.threads.length && gwI < gwN0 + 5000; gwI++) { const t = Engine.threads[gwI]; if (t && !t.finished && !t.__gwSF) { t.__gwSF = 1; t.step(); gwAny = true; } }
+                        for (let gwI = gwN0; gwI < Engine.threads.length && gwI < gwN0 + 5000; gwI++) { const t = Engine.threads[gwI]; if (t && !t.finished && !t.__gwSF) { t.__gwSF = 1; t.step(); gwAny = true; if (performance.now() - gwT0 > 250) break; } }
                         for (let gwI = 0; gwI < Engine.threads.length; gwI++) { const t = Engine.threads[gwI]; let ok = false; if (t && !t.finished && t.waitBroadcast && !t.__gwWB) { try { ok = t.waitBroadcast(); } catch (e) {} } if (ok) { t.__gwWB = 1; t.step(); gwAny = true; } }
                         if (!gwAny || performance.now() - gwT0 > 14) break;
                       }
@@ -5059,7 +5060,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.72.0',label:'Beta v15.72.0',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.72.1',label:'Beta v15.72.1',title:'G-Warp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -5524,8 +5525,13 @@ IMPORTANT:
   const GW_BIG_LIST = 50000;
   function GwBigList(a){Object.defineProperty(this,'a',{value:a,enumerable:false});this.n=a.length;}
   const gwListSample=a=>{const step=Math.ceil(a.length/4000),s=[];for(let i=0;i<a.length;i+=step)s.push(a[i]);s.push(a[a.length-1]);return s;};
+  /* 9 Dec 2026 (agent L, lag challenge: 200,000 list items of 1.3 million letters CRASHED the tab after Stop): see patch_lag.py L1 */
+  window.GW_SIG_JSON=v=>{let left=8e6;return JSON.stringify(v,(k,x)=>typeof x==='string'&&x.length>256&&(left-=x.length)<0?'\u0001#'+x.length:x);};
+  window.GW_TEXT_SIZE=max=>{const E=window.Engine||{};let n=0;const add=v=>{if(typeof v==='string')n+=v.length;else if(Array.isArray(v))for(let i=0;i<v.length&&n<=max;i++){const x=v[i];n+=typeof x==='string'?x.length:8;}};
+    const all=[E.variables,E.lists];for(const s of E.sprites||[])if(s&&!s.isClone)all.push(s.localVars,s.localLists);for(const o of all){if(!o)continue;for(const k in o){add(o[k]);if(n>max)return n;}}return n;};
+  GW8.bigText=a=>{let n=0;for(let i=0;i<a.length;i++){const x=a[i];if(typeof x==='string'&&(n+=x.length)>8e6)return true;}return false;};
   window.GW_LIST_SIG=L=>{const o={};for(const k in (L||{})){const a=L[k];o[k]=Array.isArray(a)&&a.length>GW_BIG_LIST?['#gwbig',a.length,gwListSample(a)]:a;}return o;};
-  GW8.undoLists=L=>{if(window.GW_UNDO_BIG_LISTS===true)return JSON.parse(JSON.stringify(L||{}));const o={};for(const k in (L||{})){const a=L[k];o[k]=Array.isArray(a)&&a.length>GW_BIG_LIST?new GwBigList(a):JSON.parse(JSON.stringify(a===undefined?null:a));}return o;};
+  GW8.undoLists=L=>{if(window.GW_UNDO_BIG_LISTS===true)return JSON.parse(JSON.stringify(L||{}));const o={};for(const k in (L||{})){const a=L[k];o[k]=Array.isArray(a)&&(a.length>GW_BIG_LIST||GW8.bigText(a))?new GwBigList(a):JSON.parse(JSON.stringify(a===undefined?null:a));}return o;};
   /* 2 Dec (Claude, Episode 6, owner's games: every undo step copied all 16 backdrop pictures as new text - 10.6 MB and 150 ms per step, and
      a Stop click after playing made a step, so restarting the game 100 times kept 1 GB). The pictures' text is shared now (text never
      changes in place); the small parts (centre points) are still copied, with the same rules as before (numbers that are not finite
@@ -8616,7 +8622,7 @@ nodes.push(el);cur=b.next;}return nodes;};
   }
 
   /* ---------------- in-app naming dialog (replaces the browser's prompt(), which some hosts disable) ---------------- */
-  window.GW_ASK = (label, value = '') => new Promise(resolve => {
+  window.GW_ASK = (label, value = '', opts) => new Promise(resolve => {
     const prev = document.activeElement;
     const input = h('input', { id: 'gw7AskInput', class: 'gw7-field', type: 'text', maxlength: '60', autocomplete: 'off' }); input.value = value;
     const done = v => { overlay.remove(); document.removeEventListener('keydown', onKey, true); try { prev?.focus?.(); } catch {} resolve(v); };
@@ -8625,6 +8631,7 @@ nodes.push(el);cur=b.next;}return nodes;};
       h('label', { id: 'gw7AskLabel', for: 'gw7AskInput', class: 'gw7-title', text: label }), input,
       h('div', { class: 'gw7-ask-actions' }, h('button', { type: 'button', class: 'gw7-btn ghost', text: 'Cancel', onclick: () => done(null) }), h('button', { type: 'submit', class: 'gw7-btn sound', text: 'OK' })));
     const overlay = h('div', { class: 'gw7-ask-overlay', onmousedown: e => { if (e.target === overlay) done(null); } }, form);
+    if (opts && opts.project) { overlay.classList.add('gw7-ask-run'); opts.close = () => { if (overlay.isConnected) done(null); }; } // 9 Dec (agent L): a project's question never blocks Stop
     document.body.appendChild(overlay); document.addEventListener('keydown', onKey, true);
     setTimeout(() => { input.focus(); input.select(); }, 0);
   });
@@ -12325,7 +12332,7 @@ h('p', { class: 'gw7-sub', text: 'Pick a genre, mood and theme (the sounds chang
     switch (t) {
       case 'forever': th.callStack.push({ type: 'loop', mode: 'forever', c: thenBody(b), cur: null, i: 0, owner: b }); return;
       case 'repeat': {
-        const n = Math.round(GW8.coerceNumber(GW8.resolveInput(th, b, 0, '0')));
+        const n0 = Number(GW8.resolveInput(th, b, 0, '0')), n = Math.round(n0 === n0 ? n0 : 0); // 9 Dec (agent L): like Scratch, Infinity loops forever
         if (n > 0) th.callStack.push({ type: 'loop', mode: 'repeat', left: n, c: thenBody(b), cur: null, i: 0, owner: b });
         return;
       }
@@ -14967,6 +14974,24 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return true;
   }
   const stopWhere = f => playing.forEach(p => { if (f(p)) { try { p.src?.stop(); } catch {} playing.delete(p); } });
+  /* 9 Dec 2026 (agent L, lag challenge): "ask and wait" questions wait in a queue and are asked one at a time, like Scratch (see patch_lag.py L3) */
+  let askQ = [];
+  const askAlive = it => !it.th.finished && (E.threads || []).includes(it.th);
+  function askNext() {
+    while (askQ.length && !askAlive(askQ[0])) { askQ[0].done = true; askQ.shift(); }
+    const it = askQ[0]; if (!it) return;
+    const q = it.q, s = it.s; if (s) { s.sayText = q; s.sayUntil = 0; }
+    const lab = String(q || 'What is your answer?'), o = { project: true }; it.o = o;
+    window.GW_ASK(lab.length > 330 ? lab.slice(0, 330) + '…' : lab, '', o).then(a => {
+      if (it.dropped) return;
+      E.answer = a ?? ''; try { E.variables.answer = E.answer; GW.ensureMonitor?.('var', 'answer'); GW.refreshVariableMonitors?.(); } catch {}
+      it.done = true; if (s && s.sayText === q) s.sayText = '';
+      if (askQ[0] === it) askQ.shift(); askNext();
+    });
+  }
+  const askClear = () => { const q = askQ; askQ = []; for (const it of q) { it.dropped = true; it.done = true; try { it.o?.close?.(); } catch {} } };
+  ['stopBtn', 'greenFlagBtn'].forEach(id => document.getElementById(id)?.addEventListener('click', askClear, true));
+  window.GW_ASK_QUEUE = { size: () => askQ.length, clear: askClear };
   const baseExec = ScriptThread.prototype.executeBlock;
   ScriptThread.prototype.executeBlock = function (block) {
     const t = block?.dataset?.type;
@@ -14975,7 +15000,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // “delete all of list” never worked (it wrote to a missing object); clear the sprite's or shared list
     if (t === 'list_clear') { const name = block.querySelector('.block-select')?.value || ''; const a = E.lists[name]; if (Array.isArray(a)) a.length = 0; else E.lists[name] = []; try { GW.refreshListMonitors?.(); } catch {} return; }
     // “ask and wait” uses G-Warp's own question box (browser pop-ups are blocked in some places) and waits for the answer
-    if (t === 'ask' && window.GW_ASK) { const q = val(block, 0); let done = false; const s = this.sprite; if (s) { s.sayText = q; s.sayUntil = 0; } window.GW_ASK(q || 'What is your answer?', '').then(a => { E.answer = a ?? ''; try { E.variables.answer = E.answer; GW.ensureMonitor?.('var', 'answer'); GW.refreshVariableMonitors?.(); } catch {} done = true; if (s && s.sayText === q) s.sayText = ''; }); this.waitCondition = () => done; return; }
+    if (t === 'ask' && window.GW_ASK) { const it = { q: val(block, 0), s: this.sprite, th: this, done: false }; askQ.push(it); if (askQ.length === 1) askNext(); this.waitCondition = () => it.done; return; } // 9 Dec (agent L): queued, like Scratch
     // 8 Dec (owner): "set volume" in a clone changes only that clone's sounds, and the sounds already playing follow at once
     if (t === 'set_volume' || t === 'change_volume') { const r = baseExec.call(this, block), s = this.sprite, v = Math.max(0, Math.min(1, (Number(s?.volume ?? 100) || 0) / 100)); playing.forEach(p => { if (p.sprite === s && p.gain) p.gain.gain.value = v; }); return r; }
     return baseExec.call(this, block);
@@ -17727,7 +17752,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 </script>
-<script src="gw-a3-skins.js?v=15720" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15720" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
+<script src="gw-a3-skins.js?v=15721" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15721" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
 <script id="gw-v1510-pmcore">
 (() => {
   'use strict';
@@ -18181,7 +18206,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const projection={epoch:GW.__wsEpoch||0,title:title(),activeSprite:E.activeSpriteIndex,variables:window.GW_VARS?.globals?.()||E.variables||{},variableVisible:E.variableVisible||{},lists:window.GW_LIST_SIG?window.GW_LIST_SIG(window.GW_VARS?.globalLists?.()||E.lists||{}):(window.GW_VARS?.globalLists?.()||E.lists||{}),listVisible:E.listVisible||{},sprites,backdrops:(E.backdrops||[]).map(b=>[b.name,b.color,b.res]),activeBackdrop:E.activeBackdrop,stacks,costumeEditEpoch:window.GW_ASSET_EDIT_EPOCH||0,soundLab:window.GW_SOUND_LAB?.state||null,tilemap,behavior:{definitions:behavior.definitions||{},sceneAttachments:behavior.sceneAttachments||[]},projectExt:GW.__projectExt||null,projectRuntime:[GW.__projectFence??null,!!GW.__sb3Project,GW.__projectMiscLimits??null,GW.__projectHQ??null,E.cloneLimit]};
       projection.tileMaps = Object.keys(E.tileMaps || {}).map(k => k + ':' + (E.tileMaps[k]?.v || 0)).join();
       projection.twConfig = GW.__projectTwConfig ? JSON.stringify(GW.__projectTwConfig) : ''; // Dec 7: settings stored in the project are a change too
-      return hash(JSON.stringify(projection));
+      return hash(window.GW_SIG_JSON ? window.GW_SIG_JSON(projection) : JSON.stringify(projection)); // 9 Dec (agent L): long texts by length past 8M letters (this crashed the tab)
     } catch { return lastSig || ''; } };
     function markClean() { lastSig = signature(); }
     async function point(label, force) {
@@ -18200,6 +18225,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       } catch (e) { thumb = null; }
       try {
         await window.GW_WARM_PICTURES?.(); // 8 Dec: costume pictures become text one per task first (a big project froze G-Warp for over a second, a Bug Hunter "Ice Age" while idle)
+        if (window.GW_TEXT_SIZE && window.GW_TEXT_SIZE(100e6) > 100e6) { lastSig = sig; window.GW_HEALTH?.note?.('restore-big', 'Restore points: this project is too big to copy automatically.'); return; } // 9 Dec (agent L): checked BEFORE copying (copying 262 billion letters crashed the tab)
         const data = window.GW_PROJECT_DATA(); const assets = [], seen = new Map();
         // costumes are stored once and shared between points; a picture's code is worked out once (the same text comes back while it is unchanged)
         for (const s of data.sprites || []) for (const c of s.costumes || []) if (c.data && c.data.length > 200) { let k = HC.get(c.data); if (!k) { k = hash(c.data); await window.GW_YIELD(); } seen.set(c.data, k); assets.push({ h: k, data: c.data }); c.data = '#asset:' + k; }
@@ -25825,13 +25851,13 @@ body.gw-calm .gw-pl-w .core{animation:none}
       st.querySelectorAll('.scratch-block[data-type="call_custom"]').forEach(b => calls.push(b));
     }
     const plan = [];
-    for (const b of senders) {
+    for (const b of senders) { if (plan.length >= 400) break; // 9 Dec (agent L): at most 400 wires (500 x 500 broadcast wires froze / crashed the tab)
       const m = msgOf(b); if (m == null) continue; const bb = box(b); if (!bb.w) continue;
-      (recv.get(m) || []).forEach(h => plan.push({ kind: 'bc', from: b, to: h, a: bb, b: box(h) }));
+      for (const h of (recv.get(m) || [])) { if (plan.length >= 400) break; plan.push({ kind: 'bc', from: b, to: h, a: bb, b: box(h) }); }
       const others = otherReceivers(m, me);
       if (others.length) plan.push({ kind: 'bc', from: b, to: null, a: bb, tag: others.length === 1 ? others[0] : others.length + ' sprites', title: others.join(', ') });
     }
-    for (const b of calls) { const p = procOf(b), d = p && defs.get(p); if (!d) continue; const bb = box(b); if (bb.w) plan.push({ kind: 'mb', from: b, to: d, a: bb, b: box(d) }); }
+    for (const b of calls) { if (plan.length >= 400) break; const p = procOf(b), d = p && defs.get(p); if (!d) continue; const bb = box(b); if (bb.w) plan.push({ kind: 'mb', from: b, to: d, a: bb, b: box(d) }); }
     const hatBoxes = hats.map(h => ({ h, r: box(h) })).filter(x => x.r.w);
     const r = v => Math.round(v);
     const s2 = plan.map(p => p.kind + r(p.a.x) + ',' + r(p.a.y) + ',' + r(p.a.w) + (p.b ? ':' + r(p.b.x) + ',' + r(p.b.y) : '#' + p.tag)).join('|') + '/' + hatBoxes.map(x => r(x.r.x) + ',' + r(x.r.y) + ',' + r(x.r.w)).join('|');
@@ -27858,7 +27884,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
 <script id="gw-v1558-visits" src="gw-stats.js" defer></script><!-- v15.58.0 (Claude): visit + online-now counter, only on the real site, numbers only (owner 2026-10-26) -->
 <!-- website build: the private local-AI helper (gwarp-ollama.js) is not included -->
 <script src="gspark-draw.js"></script>
-<script src="gw-perf.js" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
+<script src="gw-perf.js?v=15721" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
 <script src="lan-live.js"></script><!-- 9 Nov (Claude, owner): LAN Live - everyone edits the same project at the same time, plus a temporary chat --><script src="lan-share.js"></script>
 <script id="gw-app1-webshare">
 (() => {
@@ -28293,7 +28319,7 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
       const recovery = window.GW_RESTORE?.signature?.();
       if (recovery) return recovery;
       const ws = by('workspaceCanvas'), eng = E();
-      return [by('projectTitle')?.value || '', ws ? ws.querySelectorAll('.scratch-block').length : 0, JSON.stringify(eng.variables || {}), JSON.stringify(eng.lists || {})].join('|');
+      return [by('projectTitle')?.value || '', ws ? ws.querySelectorAll('.scratch-block').length : 0, (window.GW_SIG_JSON || JSON.stringify)(eng.variables || {}), (window.GW_SIG_JSON || JSON.stringify)(eng.lists || {})].join('|'); // 9 Dec (agent L): see L1
     } catch { return ''; }
   }
   /* 22 Nov (Claude, speed): the fingerprint copies every script; it took up to 1 s every 1.5 s on big projects.
@@ -28695,16 +28721,17 @@ body:not(.gwc-pal-hidden) #gwCategoryRail .cat-btn.gwc-pal-on{background:rgba(13
   const mv=ev=>{const dx=(ev.clientX-sx)/k,dy=(ev.clientY-sy)/k;if(kind==='move'){p.x=Math.max(0,Math.min(480-30,o.x+dx));p.y=Math.max(0,Math.min(360-20,o.y+dy));}else{p.w=Math.max(70,Math.min(480,o.w+dx));p.h=Math.max(70,Math.min(360,o.h+dy));}place(m);paint(m,true);};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};addEventListener('pointermove',mv);addEventListener('pointerup',up);});}
  let editing=null;
+ const LMT=x=>{const t=String(x);return t.length>2000?t.slice(0,2000)+'…':t;};/* 9 Dec (agent L): a row shows at most 2,000 letters of an item */
  function paint(m,force){const n=m.dataset.list,a=arrOf(n);if(!a)return;const rows=m.querySelector('.rows'),len=a.length;
   m.querySelector('.len').textContent='length '+len;
   const top=rows.scrollTop,vh=rows.clientHeight||150,first=Math.max(0,Math.floor(top/RH)-2),last=Math.min(len,Math.ceil((top+vh)/RH)+2);
-  const sig=len+':'+first+':'+last+':'+a.slice(first,last).join('\u0001');if(!force&&m.__sig===sig)return;m.__sig=sig;
+  const sig=len+':'+first+':'+last+':'+a.slice(first,last).map(LMT).join('\u0001');if(!force&&m.__sig===sig)return;m.__sig=sig;
   // Claude 3 Nov (owner bug): while typing, scrolling used to leave the other items blank. Now the box keeps drawing the
   // items around you and only the row you are typing in is kept as it is (so the text box never loses focus).
   const keep=editing&&editing.m===m?rows.querySelector(`.r[data-i="${editing.i}"]`):null;
   [...rows.children].forEach(c=>{if(c!==keep)c.remove();});if(!len){rows.appendChild(h('div',{class:'empty',text:'(empty)'}));return;}
   const spacer=h('div',{style:`height:${len*RH+4}px`});rows.insertBefore(spacer,rows.firstChild);
-  for(let i=first;i<last;i++){if(keep&&i===editing.i)continue;const r=h('div',{class:'r','data-i':String(i),style:`top:${i*RH+2}px`},h('span',{class:'i',text:String(i+1)}),h('span',{class:'v',text:String(a[i]),title:String(a[i])}));rows.appendChild(r);}}
+  for(let i=first;i<last;i++){if(keep&&i===editing.i)continue;const r=h('div',{class:'r','data-i':String(i),style:`top:${i*RH+2}px`},h('span',{class:'i',text:String(i+1)}),h('span',{class:'v',text:LMT(a[i]),title:LMT(a[i])}));rows.appendChild(r);}}
  function edit(m,i){const n=m.dataset.list,a=arrOf(n);if(!a||i<0||i>=a.length)return;const rows=m.querySelector('.rows');
   if(i*RH<rows.scrollTop)rows.scrollTop=i*RH;else if((i+1)*RH>rows.scrollTop+rows.clientHeight)rows.scrollTop=(i+1)*RH-rows.clientHeight+4;
   editing=null;paint(m,true);const r=rows.querySelector(`.r[data-i="${i}"]`);if(!r)return;const v=r.querySelector('.v');
@@ -31542,10 +31569,10 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   GW.smoothFrame = (now, draw) => { if (!on() || !prev.size || !iv) return; drawAt(Math.min(1, (now - stepT) / iv), draw); };
 })();
 </script>
-<script src="gw-svg360.js?v=15720" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-bigmap.js?v=15720" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-spark-pro.js?v=15720" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
-<script src="gw-graffy-draw.js?v=15720" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
+<script src="gw-svg360.js?v=15721" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-bigmap.js?v=15721" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-spark-pro.js?v=15721" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
+<script src="gw-graffy-draw.js?v=15721" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
 <script src="gw-book.js" onerror="this.remove()"></script>
 <script id="gw-project-settings">/* 7 Dec 2026 (Claude, owner: "we should have the option to save [the settings] into the current project ... when you hit
    save ... automatically saved inside the project, just like how TurboWarp does it"). The settings a project runs with (frame rate,
@@ -31667,7 +31694,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     tick.gwRunCritical = true; setInterval(tick, 1000); // not slowed down by gw-run-throttle.js while a project runs
   }
 })();</script>
-<script src="gw-fast.js?v=15720" onerror="this.remove()"></script><script src="gw-warp.js?v=15720" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
+<script src="gw-fast.js?v=15721" onerror="this.remove()"></script><script src="gw-warp.js?v=15721" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
 <script id="gw-claude-typed-undo">/* Claude (22 Nov, fuzzer find): a value typed into a block lives only in the input's .value, but undo snapshots copy the
    code area's HTML - so the snapshot kept the OLD value, typing never made an undo step, and Undo+Redo lost what was typed.
    Now every snapshot first writes the typed values into the HTML, and finishing an edit (change / Enter / Tab / leaving the
@@ -31874,7 +31901,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   const owner = n => { const m = META[n]; if (!m || !m.sprite) return null; return (E().sprites || []).find(s => s && !s.isClone && s.name === m.sprite) || null; };
   const value = n => { const s = owner(n); if (s && s.localVars && s.localVars[n] !== undefined) return s.localVars[n]; return E().variables ? E().variables[n] : undefined; };
   const setValue = (n, v) => { const s = owner(n); if (s && s.localVars && s.localVars[n] !== undefined) s.localVars[n] = v; else if (E().variables) E().variables[n] = v; };
-  const show = v => (typeof v === 'number' ? String(Number(v.toFixed(6))) : v === true ? 'true' : v === false ? 'false' : String(v ?? ''));
+  const show = v => { const t = typeof v === 'number' ? String(Number(v.toFixed(6))) : v === true ? 'true' : v === false ? 'false' : String(v ?? ''); return t.length > 10000 ? t.slice(0, 10000) + '…' : t; }; // 9 Dec (agent L): only the box text is cut (32M letters froze the page)
   const VP = () => (window.GW_STAGE_DRAG && window.GW_STAGE_DRAG.varPos) || null;
   function place(el, n, k) { const P = VP(), p = P && P[n]; if (!p) return; const l = p.x * k + 'px', t = p.y * k + 'px', S = el.style;
     if (S.left !== l) S.setProperty('left', l, 'important'); if (S.top !== t) S.setProperty('top', t, 'important'); if (S.right !== 'auto') S.setProperty('right', 'auto', 'important'); }

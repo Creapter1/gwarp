@@ -115,7 +115,7 @@
   // a condition: 1 true, 0 false, 2 not ready yet
   rt.cond = (th, b) => { b.__thread = th; try { return R.cond(th, b) ? 1 : 0; } catch (e) { if (e && e === R.RETRY()) return 2; return 0; } };
   // how often a repeat block runs; null = not ready yet (28 Nov: was -1, the same as "repeat (-1)", which then never went on: bug 12)
-  rt.count = (th, b) => { b.__thread = th; try { return Math.round(window.GW8.coerceNumber(window.GW8.resolveInput(th, b, 0, '0'))); } catch (e) { if (e && e === R.RETRY()) return null; console.warn('[G-Warp fast] repeat', e); return 0; } };
+  rt.count = (th, b) => { b.__thread = th; try { const x = Number(window.GW8.resolveInput(th, b, 0, '0')); return Math.round(x === x ? x : 0); } /* 9 Dec (agent L): like Scratch, Infinity stays Infinity (repeat (1/0) loops forever) */ catch (e) { if (e && e === R.RETRY()) return null; console.warn('[G-Warp fast] repeat', e); return 0; } };
   // a My Block call: 0 = not ready yet, 1 = nothing to run, else the made function of its definition (its frame is on th.callStack)
   /* 30 Nov (Claude, speed): a My Block call that is not written in place. The first call of a call block goes the old way (R.callCustom:
      finds the definition and its inside through the page); what it found is kept on the call block until the code area changes, so the
@@ -334,7 +334,7 @@
        first time). Off: window.GW_FAST_REPK = false */
     const repK = b => { if (window.GW_FAST_REPK === false || !window.GW8 || !window.GW8.coerceNumber) return null;
       try { const h = b.querySelector(':scope > .block-c-header'); if (!h || h.querySelector('[data-expr], .scratch-block')) return null;   // a block dropped in the count: not typed
-        const ins = h.querySelectorAll(':scope > input.block-input'); if (ins.length !== 1) return null; const k = Math.round(window.GW8.coerceNumber(String(ins[0].value ?? '')));
+        const ins = h.querySelectorAll(':scope > input.block-input'); if (ins.length !== 1) return null; const k0 = Number(String(ins[0].value ?? '')), k = Math.round(k0 === k0 ? k0 : 0);
         return Number.isFinite(k) ? k : null; } catch (e) { return null; } };
     const slotEx = (b, slot, bx) => { if (!slot || window.GW_FAST_VALUES === false) return null; const raw = slot.getAttribute('data-expr'); if (!raw) return null; let x = null; const lb = LEAF.b; LEAF.b = b; try { x = ex(window.GW9.slotNode(slot), bx); } catch (e) { x = null; } finally { LEAF.b = lb; } if (x === null) return null; K.checks.push([slot, raw, b]); stats.madeValues++; return x; };
     const FLc = 'FL();';
