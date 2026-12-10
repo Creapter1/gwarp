@@ -19,3 +19,4 @@
 | v15.72.1 | 2026-12-09 | 15279b9 | Merge pull request #29 from Creapter1/claude/lag-fixes-1209 |
 | v15.72.2 | 2026-12-10 | 2028131 | Merge pull request #31 from Creapter1/claude/app-update-1210 |
 | v15.73.0 | 2026-12-10 | 18dca18 | Merge pull request #33 from Creapter1/claude/zapwarp-1210 |
+| v15.73.0-footer | 2026-12-10 | 53b7d9c | Merge pull request #36 from Creapter1/claude/partner-link |
