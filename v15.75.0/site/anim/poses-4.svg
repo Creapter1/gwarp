@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="218" viewBox="367 -1 108 109" ><defs>
+    <linearGradient id="gm5aG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"></stop>
+      <stop offset="1" stop-color="#4f46e5"></stop>
+    </linearGradient>
+  </defs><g id="pose-thinking" transform="translate(360,5)">
+    <path d="M48 78 L44 96 M72 78 L76 96 M31 54 L20 64 M89 52 L102 36" stroke="#2e1065" stroke-width="5" stroke-linecap="round" fill="none"></path>
+    <ellipse cx="40" cy="99" rx="8.5" ry="4.5" fill="#2e1065"></ellipse>
+    <ellipse cx="80" cy="99" rx="8.5" ry="4.5" fill="#2e1065"></ellipse>
+    <rect x="30" y="18" width="60" height="62" rx="17" fill="url(#gm5aG)" stroke="#2e1065" stroke-width="2.5"></rect>
+    <path d="M72 36 A17 17 0 1 0 73 60 L73 50 L61 50" fill="none" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+    <circle cx="18" cy="66" r="6.5" fill="#ffffff" stroke="#2e1065" stroke-width="2"></circle>
+    <circle cx="104" cy="33" r="6.5" fill="#ffffff" stroke="#2e1065" stroke-width="2"></circle>
+    <circle cx="96" cy="14" r="3" fill="#4ade80"></circle>
+    <circle cx="106" cy="8" r="5" fill="#facc15"></circle>
+  </g></svg>
