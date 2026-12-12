@@ -22,3 +22,4 @@
 | v15.73.0-footer | 2026-12-10 | 53b7d9c | Merge pull request #36 from Creapter1/claude/partner-link |
 | v15.74.0 | 2026-12-10 | b7e0a7c | Merge pull request #39 from Creapter1/claude/song-variety-1210 |
 | v15.75.0 | 2026-12-10 | d3ba704 | Merge pull request #41 from Creapter1/claude/v1575-1210 |
+| v15.76.0 | 2026-12-11 | 61c8bde | Merge pull request #43 from Creapter1/claude/v1576-1211 |

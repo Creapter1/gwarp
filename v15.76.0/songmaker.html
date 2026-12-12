@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZapWarp Song maker</title>
+<!-- The ZapWarp Song maker in its own window (11 Dec 2026): the same Song maker files as the app (gw-songmaker.js, gw-song-library.js),
+     the same instruments (gw-instrument-studio.js) and look (gw-songmaker.css). "Save song to sprite" sends the song to the open ZapWarp
+     app (desktop or this website), which adds it to the selected sprite. Keep this page in the same folder as app.html. -->
+<link rel="stylesheet" href="lib/gwarp-tw.css">
+<link rel="stylesheet" href="lib/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="gw-songmaker.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { overflow: auto; }
+  #gwSoundStudio { box-sizing: border-box; min-height: 100%; padding: 10px; display: flex; }
+  #gwSndMain { flex: 1 1 auto; display: flex; min-width: 0; }
+  #gwSndPane-song.active { flex: 1 1 auto; min-height: calc(100vh - 20px); }
+  /* the app shows Surprise me as its DJ (an app add-on); here it is the Song maker's own button */
+  #gwSndPane-song #gwArrSurprise { display: inline-flex !important; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans gw-songmaker-window">
+<div id="gwSoundStudio"><section id="gwSndMain"><div id="gwSndPane-song" class="gw7-pane active"><div id="gwSongArrangerMount"></div></div></section></div>
+<div id="panelSounds" hidden></div><!-- the Instrument Studio builds its (unused, hidden) playground here -->
+<script>
+/* GW_SONG_HOST for the window: no project here, so "Save song to sprite" goes to the open app (GW_SONG_ARRANGER.sendToApp). */
+window.GW_SONG_HOST = (() => {
+  let ctx = null, long = false;
+  return {
+    standalone: true,
+    audioCtx: () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)()),
+    studio: () => window.GW_INSTRUMENT_STUDIO,
+    notScratch: () => ({ get: () => long, set: on => { long = !!on; } }),
+    confirm: (title, text) => window.confirm(title + '\n\n' + text),
+    addSound: (name, buffer, meta) => window.GW_SONG_ARRANGER.sendToApp(name, buffer, meta),
+    wavUrl: buffer => { // 16-bit WAV, the same as the app's
+      const ch = Math.min(2, buffer.numberOfChannels), len = buffer.length, rate = buffer.sampleRate, block = ch * 2;
+      const v = new DataView(new ArrayBuffer(44 + len * block)), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + len * block, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+      v.setUint16(22, ch, true); v.setUint32(24, rate, true); v.setUint32(28, rate * block, true); v.setUint16(32, block, true); v.setUint16(34, 16, true);
+      w(36, 'data'); v.setUint32(40, len * block, true);
+      const d = [...Array(ch).keys()].map(c => buffer.getChannelData(c));
+      for (let i = 0, o = 44; i < len; i++) for (let c = 0; c < ch; c++, o += 2) { const x = Math.max(-1, Math.min(1, d[c][i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+      const u = new Uint8Array(v.buffer); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+      return 'data:audio/wav;base64,' + btoa(s);
+    }
+  };
+})();
+</script>
+<script src="gw-instrument-studio.js"></script>
+<script src="gw-song-library.js"></script>
+<script src="gw-songmaker.js"></script>
+<script src="gw-song-recipe.js"></script>
+<script src="gw-song-identity.js"></script>
+<script src="gw-song-sb3.js"></script>
+<script src="gw-song-sections.js"></script>
+<script src="gw-song-parts.js"></script>
+<script src="gw-song-undo.js"></script>
+</body>
+</html>
