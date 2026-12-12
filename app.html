@@ -42,7 +42,7 @@ L.ready=function(){build();return!!L.el;};
 window.gwPlayer.info().then(function(i){L.info=i||{};build();},function(){L.info={};build();});
 var mo=new MutationObserver(function(){if(document.body){build();if(L.el)mo.disconnect();}});mo.observe(document.documentElement,{childList:true});
 document.addEventListener('DOMContentLoaded',build);})();}</script>
-<script src="gw-run-throttle.js?v=15760"></script>
+<script src="gw-run-throttle.js?v=15770"></script>
 <script id="gw-claude-icons">/* Claude (22 Nov, owner rule "no emojis in G-Warp's UI - use real icons"): GW_I makes a Font Awesome icon,
    GW_EMOJI_FA turns the emoji kept in recipe / tip data into the matching icon when it is shown. */
 window.GW_I=c=>{const i=document.createElement('i');i.className='fa-solid '+c;i.setAttribute('aria-hidden','true');return i;};
@@ -2472,7 +2472,7 @@ body.gw44-scratch-look .gw38-comment textarea{color:#422006}
 .gw42-pic{display:block;width:150px;height:112px;border-radius:8px;overflow:hidden}
 .gw42-pic svg{width:150px;height:112px;display:block}
 </style>
-<style id="gw-claude-scroll-corner">/* Claude fix (28 Oct): the white square where two scrollbars meet */ ::-webkit-scrollbar-corner{background:transparent}</style>
+<style id="gw-claude-scroll-corner">/* Claude fix (28 Oct): the white square where two scrollbars meet */ ::-webkit-scrollbar-corner{background:transparent} /* 12 Dec 2026 (Claude, owner: "a tiny black box" in the bottom-right corner): the stage dock scrollbar drew its arrow button there; it uses the app's own thin scrollbar now */ #gwStageDock,#gwStageDock *{scrollbar-color:auto!important;scrollbar-width:auto!important}</style>
 <script id="gw-claude-select-keys">/* Claude (1 Nov, audit P1-4): game keys must work even when a block dropdown was the last thing clicked.
    1) a block dropdown lets go of the keyboard right after you pick something;
    2) while the project runs, a game key pressed on a still-focused dropdown goes to the game and does NOT change the dropdown. */
@@ -5064,7 +5064,7 @@ IMPORTANT:
             });
         });
     </script>
-<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.76.0',label:'Beta v15.76.0',title:'ZapWarp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
+<script id="gw-v1554-global-alias">window.GW_BUILD={version:'15.77.0',label:'Beta v15.77.0',title:'ZapWarp Beta'};window.GW_UNIQUE_NAME=function(list,name){const used=new Set((list||[]).map(x=>x&&x.name));if(!used.has(name))return name;const base=String(name).replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i;};/* v15.5.4: expose script-scope Engine/GW on window so existing window.Engine?./window.GW?. call sites work */try{if(typeof Engine!=="undefined")window.Engine=Engine;if(typeof GW!=="undefined")window.GW=GW;}catch(e){console.warn("alias",e)}</script>
 <script id="gw-v7-reconciliation">
 (() => {
   /* G-Warp v7 reconciliation layer
@@ -8209,7 +8209,7 @@ nodes.push(el);cur=b.next;}return nodes;};
 })();
 </script>
 
-<script id="gw-v1556-instrument-studio" src="gw-instrument-studio.js?v=15760"></script>
+<script id="gw-v1556-instrument-studio" src="gw-instrument-studio.js?v=15770"></script>
 
 
 <script id="gw-v1561-viewport-stage-fix-js">
@@ -9485,8 +9485,8 @@ window.GW_SONG_HOST = {
   onStop: fn => document.getElementById('stopBtn')?.addEventListener('click', fn)
 };
 </script>
-<script src="gw-song-library.js?v=15760"></script>
-<script id="gw-v1570-song-maker" src="gw-songmaker.js?v=15760"></script>
+<script src="gw-song-library.js?v=15770"></script>
+<script id="gw-v1570-song-maker" src="gw-songmaker.js?v=15770"></script>
 <script id="gw-v1571-blocks">
 (() => {
   'use strict';
@@ -13041,7 +13041,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let AC = null; const ac = () => { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume?.(); return AC; };
   const playing = new Set(); // { src, sprite, name, gain }
   const playingBy = new WeakMap(); // v15.46.0 (Claude): sprite -> Map(name -> rec), so restarting a sound doesn't scan every playing sound
-  const bufferOf = asset => asset.__gwBuf || (asset.__gwBuf = (asset.__gwBytes ? Promise.resolve(asset.__gwBytes.slice().buffer) : fetch(asset.dataUrl).then(r => r.arrayBuffer())).then(b => ac().decodeAudioData(b)).catch(() => null)); // v15.23.0: straight from the bytes
+  const bufferOf = asset => (asset.__gwBuf && typeof asset.__gwBuf.then === 'function' ? asset.__gwBuf : gwKeepBuf(asset, (asset.__gwBytes ? Promise.resolve(asset.__gwBytes.slice().buffer) : fetch(asset.dataUrl).then(r => r.arrayBuffer())).then(b => ac().decodeAudioData(b)).catch(() => null))); const gwKeepBuf = (a, p) => { try { Object.defineProperty(a, '__gwBuf', { value: p, writable: true, configurable: true, enumerable: false }); } catch {} return p; };   // 12 Dec 2026 (Claude): the decoded sound is never saved or copied // v15.23.0: straight from the bytes
   const soundOf = (s, name) => { const list = s?.sounds?.length ? s.sounds : (s?.cloneRoot?.sounds || []); let a = list.find(x => x.name === name); if (!a && name !== '' && Number.isFinite(Number(name))) a = list[(Math.round(Number(name)) - 1 + list.length * 1000) % Math.max(1, list.length)]; return a; };
   const rateOf = s => Math.pow(2, (Math.max(-360, Math.min(360, Number(s?.soundFx?.pitch) || 0))) / 120);
   function startSound(th, s, name, { wait = false, loop = false, from = 0 } = {}) {
@@ -13406,7 +13406,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   /* ================= 7. speed: big projects (hundreds of clones) ================= */
   // start-block lists are kept until the code area changes, instead of searching the page for every new clone
-  let hatCache = null; const hatDirty = () => { hatCache = null; };
+  let hatCache = null; const hatDirty = () => { hatCache = null; }; hatDirty.gwRunCritical = true;   // 12 Dec 2026 (Claude): follows every code edit at once, also while a project runs
   GW.hatStacks = type => {
     if (!hatCache) { hatCache = {}; const ws = by('workspaceCanvas'); if (ws) [...ws.children].forEach(st => { if (!st.classList?.contains('block-stack')) return; const t = st.firstElementChild?.dataset?.type; if (t) (hatCache[t] = hatCache[t] || []).push(st); }); }
     return hatCache[type] || [];
@@ -15864,7 +15864,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 </script>
-<script src="gw-a3-skins.js?v=15760" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15760" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
+<script src="gw-a3-skins.js?v=15770" onerror="this.remove()"></script><script src="gw-a3-settings.js?v=15770" onerror="this.remove()"></script><!-- 9 Dec 2026 (A3): skins for extensions (Animated Text, Lily's Skins, Lily's Video) -->
 <script id="gw-v1510-pmcore">
 (() => {
   'use strict';
@@ -16202,16 +16202,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if (known && dropped.length && FILE.kind === 'sb3' && !FILE.warned) { FILE.warned = true; const keep = await window.GW_CONFIRM?.('Save over the original file?', `These blocks can only be kept for ZapWarp, not for Scratch/TurboWarp: ${dropped.join(', ')}. Save over “${FILE.name}”?`, 'Save over it', 'Save as a new file'); if (!keep) { saving = false; return save(true); } }
         const r = await window.gwApp.saveProjectFile(new Uint8Array(await blob.arrayBuffer()), suggested, false, known);
         if (!r?.ok) { if (!r?.canceled) toast('Saving failed: ' + (r?.error || 'unknown error')); else toast('Save cancelled.'); return; }
-        FILE.desktopPath = r.path; FILE.handle = null; FILE.name = String(r.path).split(/[\\/]/).pop(); FILE.kind = gb3 ? 'gb3' : 'sb3'; toast(`Saved to ${r.path}`);
+        FILE.desktopPath = r.path; FILE.handle = null; FILE.name = String(r.path).split(/[\\/]/).pop(); FILE.kind = /\.gb3$/i.test(String(r.path)) ? 'gb3' : 'sb3'; toast(`Saved to ${r.path}`);
         FILE.lastSave = Date.now(); Restore.markClean(); updateNote(); window.dispatchEvent(new Event('gwarp-file-saved'));
         if (dropped.length) window.GW_HEALTH?.note?.('save-dropped', `Saved file: blocks only ZapWarp understands (kept for ZapWarp only): ${dropped.join(', ')}`);
         return;
       }
       if (!target && window.showSaveFilePicker) {
-        try { target = await window.showSaveFilePicker({ suggestedName: suggested, types: [gb3 ? { description: 'ZapWarp project (tile sprites)', accept: { 'application/x.gwarp.gb3': ['.gb3'] } } : { description: 'Scratch 3 project', accept: { 'application/x.scratch.sb3': ['.sb3'] } }] }); }
+        try { target = await window.showSaveFilePicker({ suggestedName: suggested, types: ((z, s3) => gb3 ? [z, s3] : [s3, z])({ description: 'ZapWarp project', accept: { 'application/x.gwarp.gb3': ['.gb3'] } }, { description: 'Scratch 3 project', accept: { 'application/x.scratch.sb3': ['.sb3'] } }) }); }   /* 12 Dec 2026 (Claude, owner: the ZapWarp format is always offered) */
         catch (e) { if (e?.name === 'AbortError') return; target = null; }
       }
-      if (target) { await writeTo(target, blob); FILE.handle = target; FILE.name = target.name || suggested; FILE.kind = gb3 ? 'gb3' : 'sb3'; toast(`Saved to ${FILE.name}`); }
+      if (target) { await writeTo(target, blob); FILE.handle = target; FILE.name = target.name || suggested; FILE.kind = /\.gb3$/i.test(FILE.name) ? 'gb3' : /\.sb3$/i.test(FILE.name) ? 'sb3' : (gb3 ? 'gb3' : 'sb3'); toast(`Saved to ${FILE.name}`); }
       else { window.GW_DOWNLOAD?.(blob, suggested); FILE.name = suggested; toast(`Saved as a download: ${suggested}`); }
       FILE.lastSave = Date.now(); Restore.markClean(); updateNote(); window.dispatchEvent(new Event('gwarp-file-saved'));
       if (dropped.length) window.GW_HEALTH?.note?.('save-dropped', `Saved file: blocks only ZapWarp understands (kept for ZapWarp only): ${dropped.join(', ')}`);
@@ -26013,8 +26013,8 @@ body.gw8-running #workspaceCanvas .scratch-block.block-c-shape[data-gw-ai] > .bl
 <script id="gw-v1558-visits" src="gw-stats.js" defer></script><!-- v15.58.0 (Claude): visit + online-now counter, only on the real site, numbers only (owner 2026-10-26) -->
 <!-- website build: the private local-AI helper (gwarp-ollama.js) is not included -->
 <script src="gspark-draw.js"></script>
-<script src="gw-perf.js?v=15760" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
-<script src="lan-live.js"></script><!-- 9 Nov (Claude, owner): LAN Live - everyone edits the same project at the same time, plus a temporary chat --><script src="lan-share.js?v=15760"></script>
+<script src="gw-perf.js?v=15770" onerror="this.remove()"></script><!-- Buffy owns this file: all speed / performance work (owner, 3 Nov) -->
+<script src="lan-live.js"></script><!-- 9 Nov (Claude, owner): LAN Live - everyone edits the same project at the same time, plus a temporary chat --><script src="lan-share.js?v=15770"></script>
 <script id="gw-app1-webshare">
 (() => {
   'use strict';
@@ -29737,10 +29737,10 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   GW.smoothFrame = (now, draw) => { if (!on() || !prev.size || !iv) return; drawAt(Math.min(1, (now - stepT) / iv), draw); };
 })();
 </script>
-<script src="gw-svg360.js?v=15760" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-bigmap.js?v=15760" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
-<script src="gw-spark-pro.js?v=15760" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
-<script src="gw-graffy-draw.js?v=15760" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
+<script src="gw-svg360.js?v=15770" onerror="this.remove()"></script><!-- Claude 23 Nov: SVG 360 (turn a vector costume in 3D). 9 Dec (owner): reworked (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-bigmap.js?v=15770" onerror="this.remove()"></script><!-- Claude 23 Nov: Big map (parallax layers / giant maps, plain Scratch code). 9 Dec (owner): a map maker with pieces + a tutorial (2.0.0), for everyone, marked "Preview" -->
+<script src="gw-spark-pro.js?v=15770" onerror="this.remove()"></script><!-- Claude 9 Dec (owner: "more professional, like FL Studio"): Spark Studio's hint bar, velocity, snap / quantize, ghost notes, mixer, pattern tools -->
+<script src="gw-graffy-draw.js?v=15770" onerror="this.remove()"></script><!-- Claude 9 Dec (owner): Graffy draws by itself when no local AI is connected (the website build) -->
 <script src="gw-book.js" onerror="this.remove()"></script>
 <script id="gw-project-settings">/* 7 Dec 2026 (Claude, owner: "we should have the option to save [the settings] into the current project ... when you hit
    save ... automatically saved inside the project, just like how TurboWarp does it"). The settings a project runs with (frame rate,
@@ -29862,7 +29862,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
     tick.gwRunCritical = true; setInterval(tick, 1000); // not slowed down by gw-run-throttle.js while a project runs
   }
 })();</script>
-<script src="gw-fast.js?v=15760" onerror="this.remove()"></script><script src="gw-warp.js?v=15760" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
+<script src="gw-fast.js?v=15770" onerror="this.remove()"></script><script src="gw-warp.js?v=15770" onerror="this.remove()"></script><!-- Claude 8 Dec 2026: run without screen refresh My Blocks as plain JavaScript (speed mission) --><!-- Claude 26 Nov: the Project Book (the scripts as plain data). Step 1a of team/claude/TURBO-STYLE-PLAN.md: nothing depends on it yet -->
 <script id="gw-claude-typed-undo">/* Claude (22 Nov, fuzzer find): a value typed into a block lives only in the input's .value, but undo snapshots copy the
    code area's HTML - so the snapshot kept the OLD value, typing never made an undo step, and Undo+Redo lost what was typed.
    Now every snapshot first writes the typed values into the HTML, and finishing an edit (change / Enter / Tab / leaving the
@@ -30064,7 +30064,7 @@ body.gwc-stage-sel #sec-motion > *:not(.gw9-cat-title):not(:first-child):not(#gw
   if (window.GW_MONITORS_OFF === true || !window.GW) return;
   const GW = window.GW, E = () => window.Engine || {}, by = id => document.getElementById(id);
   const META = {};                                     // variable name -> { mode, min, max, discrete, sprite }
-  const K = () => { const c = by('stageCanvas'), w = c && c.getBoundingClientRect().width; return w ? w / 480 : 1; };
+  const K = () => { const c = by('stageCanvas'), w = c && (c.offsetWidth || c.getBoundingClientRect().width); return w ? w / 480 : 1; };   // 12 Dec 2026 (Claude): layout size; a full-screen stage is already scaled by its frame
   const meta = n => META[n] || (META[n] = { mode: 'default', min: 0, max: 100, discrete: true, sprite: null });
   const owner = n => { const m = META[n]; if (!m || !m.sprite) return null; return (E().sprites || []).find(s => s && !s.isClone && s.name === m.sprite) || null; };
   const value = n => { const s = owner(n); if (s && s.localVars && s.localVars[n] !== undefined) return s.localVars[n]; return E().variables ? E().variables[n] : undefined; };
